@@ -4,7 +4,8 @@ import { useState, useEffect } from 'react';
 import { supabase, masterSupabase, isSchemaCacheOrMissingTableError } from '@/lib/supabaseClient';
 import Swal from 'sweetalert2';
 import { showToast } from '@/lib/toast';
-import { transformGoogleDriveUrl } from '@/lib/imageUrl';
+import { transformGoogleDriveUrl, getGoogleDriveThumbnailUrl } from '@/lib/imageUrl';
+import { uploadToDrive, isImageFile } from '@/lib/driveUpload';
 import AccountSettingsModal from './AccountSettingsModal';
 import AdminBackupView from './AdminBackupView';
 import NeuTabs, { TabItem } from '@/components/neu/NeuTabs';
@@ -52,6 +53,7 @@ export default function AdminConfigView({
     kop_npsn: '',
     logo_kiri: '',
     logo_kanan: '',
+    login_bg_url: '',
     ttd_kepsek_nama: '',
     ttd_kepsek_nip: '',
     status_kepala_sekolah: 'Definitif',
@@ -107,7 +109,38 @@ export default function AdminConfigView({
   };
 
   const [loading, setLoading] = useState(false);
+  const [uploadingLoginBg, setUploadingLoginBg] = useState(false);
   const [accountModalOpen, setAccountModalOpen] = useState(false);
+
+  const handleUploadLoginBg = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!isImageFile(file)) {
+      showToast('Format Tidak Didukung', 'Harap pilih file gambar (JPG, PNG, atau WEBP).', 'error');
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      showToast('Ukuran Terlalu Besar', 'Maksimal ukuran foto latar adalah 10 MB.', 'error');
+      return;
+    }
+    setUploadingLoginBg(true);
+    try {
+      const uploadedUrl = await uploadToDrive(
+        file,
+        config.kop_sekolah || 'Sekolah',
+        'Branding_Sekolah',
+        'LoginBG',
+        config.email_tujuan_upload || undefined
+      );
+      setConfig(prev => ({ ...prev, login_bg_url: uploadedUrl }));
+      showToast('Foto Diunggah', 'Foto latar login siap dipakai. Klik Simpan Pengaturan untuk menerapkan.', 'success');
+    } catch (err: any) {
+      showToast('Gagal Mengunggah', err?.message || 'Tidak dapat mengunggah foto latar.', 'error');
+    } finally {
+      setUploadingLoginBg(false);
+    }
+  };
 
   const tabs: TabItem[] = [
     { id: 'umum', label: 'Umum & Kalender', icon: 'fa-regular fa-calendar' },
@@ -549,6 +582,15 @@ export default function AdminConfigView({
               u.status_kepala_sekolah = saveConfig.status_kepala_sekolah;
               localStorage.setItem('sipjam_user', JSON.stringify(u));
             }
+            const trimmedLoginBg = (saveConfig.login_bg_url || '').trim();
+            if (trimmedLoginBg) {
+              localStorage.setItem('sipjam_login_bg_url', trimmedLoginBg);
+            } else {
+              localStorage.removeItem('sipjam_login_bg_url');
+            }
+            if (targetSekolahId) {
+              localStorage.setItem('sipjam_last_sekolah_id', targetSekolahId);
+            }
           } catch (_) {}
         }
       } catch (schoolErr) {
@@ -952,6 +994,68 @@ export default function AdminConfigView({
                                     />
                                   </div>
                                 )}
+                            </div>
+                        </div>
+
+                        {/* Foto Latar Halaman Login */}
+                        <div className="pt-2 border-t border-slate-200/70 dark:border-slate-700/60">
+                            <label htmlFor="admin-login-bg-url" className="block text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9] mb-1">
+                              Foto Latar Halaman Login (Opsional)
+                            </label>
+                            <div className="flex flex-col sm:flex-row gap-2">
+                              <input
+                                id="admin-login-bg-url"
+                                type="text"
+                                name="login_bg_url"
+                                value={config.login_bg_url}
+                                onChange={handleChange}
+                                className="neu-input flex-1 px-2.5 py-2 min-h-[40px] rounded-xl text-xs text-[#0F172A] dark:text-[#F1F5F9]"
+                                placeholder="Link Foto Sekolah / Google Drive (kosongkan untuk bawaan)"
+                              />
+                              <div className="flex items-center gap-2 shrink-0">
+                                <label className={`neu-btn px-3 py-2 min-h-[40px] rounded-xl text-xs text-[#0F766E] dark:text-teal-300 inline-flex items-center gap-1.5 cursor-pointer ${uploadingLoginBg ? 'opacity-60 pointer-events-none' : ''}`}>
+                                  <i className={`fa-solid ${uploadingLoginBg ? 'fa-circle-notch fa-spin' : 'fa-cloud-arrow-up'} text-xs`}></i>
+                                  <span>{uploadingLoginBg ? 'Mengunggah...' : 'Unggah Foto'}</span>
+                                  <input
+                                    type="file"
+                                    accept="image/*"
+                                    onChange={handleUploadLoginBg}
+                                    disabled={uploadingLoginBg}
+                                    className="hidden"
+                                  />
+                                </label>
+                                {config.login_bg_url && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setConfig(prev => ({ ...prev, login_bg_url: '' }))}
+                                    className="neu-btn px-3 py-2 min-h-[40px] rounded-xl text-xs text-slate-600 dark:text-slate-300 inline-flex items-center gap-1.5"
+                                    title="Kembalikan ke foto sekolah bawaan"
+                                  >
+                                    <i className="fa-solid fa-rotate-left text-xs"></i>
+                                    <span>Default</span>
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                            <div className="mt-2 flex flex-col sm:flex-row sm:items-center gap-2.5">
+                              <div className="neu-card-sm relative w-full sm:w-44 aspect-[16/9] rounded-xl overflow-hidden bg-slate-200 dark:bg-slate-800 shrink-0">
+                                <img
+                                  src={config.login_bg_url ? getGoogleDriveThumbnailUrl(config.login_bg_url, 800) : '/images/school-campus-bg.jpg'}
+                                  alt="Preview Foto Latar Login"
+                                  className="w-full h-full object-cover"
+                                  onError={(e) => {
+                                    const img = e.currentTarget;
+                                    if (!img.src.endsWith('/images/school-campus-bg.jpg')) {
+                                      img.src = '/images/school-campus-bg.jpg';
+                                    }
+                                  }}
+                                />
+                              </div>
+                              <p className="text-[11px] leading-relaxed text-[#475569] dark:text-[#94A3B8]">
+                                {config.login_bg_url
+                                  ? 'Menggunakan foto kustom sekolah. Klik Simpan Pengaturan agar tampil di halaman login.'
+                                  : 'Saat ini menggunakan foto sekolah bawaan. Unggah foto gedung/halaman sekolah Anda atau tempel tautan gambar.'}
+                              </p>
                             </div>
                         </div>
                     </div>
