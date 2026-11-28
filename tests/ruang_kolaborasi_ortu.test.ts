@@ -2,7 +2,17 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { getConsolidatedMenuItems, evaluateTabRBAC } from '../src/lib/navigation';
-import { isOrangTuaRole, expandDateRange, buildAbsensiRowsFromIzin } from '../src/lib/kolaborasiSync';
+import {
+  isOrangTuaRole,
+  expandDateRange,
+  buildAbsensiRowsFromIzin,
+  normalizeAttendanceStatus,
+  summarizeAbsensi,
+  summarizeNilai,
+  filterKolaborasiTopics,
+  filterKolaborasiIzin,
+  validateIzinPayload,
+} from '../src/lib/kolaborasiSync';
 
 console.log('Running Ruang Kolaborasi Guru & Orang Tua verification tests...');
 
@@ -61,7 +71,81 @@ assert.equal(absensiRows[0].status, 'Sakit');
 assert.equal(absensiRows[0].sumber_perubahan, 'Izin Orang Tua');
 assert.equal(absensiRows[1].tanggal, '2026-11-26');
 
-// 6. Migration SQL file exists and defines all 4 tables
+// 6. Attendance status normalization & summary
+assert.equal(normalizeAttendanceStatus('hadir'), 'Hadir');
+assert.equal(normalizeAttendanceStatus('S'), 'Sakit');
+assert.equal(normalizeAttendanceStatus('Izin'), 'Izin');
+assert.equal(normalizeAttendanceStatus('alpha'), 'Alpa');
+assert.equal(normalizeAttendanceStatus(''), null);
+
+const attSummary = summarizeAbsensi([
+  { status: 'Hadir' },
+  { status: 'hadir' },
+  { status: 'Sakit' },
+  { status: 'Alpa' },
+]);
+assert.deepEqual(attSummary, { Hadir: 2, Sakit: 1, Izin: 0, Alpa: 1, total: 4, hadirPct: 50 });
+
+// 7. Nilai summary
+const nilaiSummary = summarizeNilai([
+  { nilai: 80 },
+  { nilai: 90 },
+  { nilai: null },
+  { nilai: '85' },
+]);
+assert.deepEqual(nilaiSummary, { count: 3, average: 85, highest: 90, lowest: 80 });
+assert.deepEqual(summarizeNilai([]), { count: 0, average: null, highest: null, lowest: null });
+
+// 8. Topic filtering (Guru default selectedSiswaId = '' sees ALL topics, search & status work)
+const sampleTopics = [
+  { id: 't1', siswa_id: 's1', kelas: 'X-A', judul: 'Tugas Matematika', kategori: 'Akademik', status: 'Terbuka', dibuat_oleh_nama: 'Ibu Budi' },
+  { id: 't2', siswa_id: 's2', kelas: 'X-B', judul: 'Absensi Minggu Ini', kategori: 'Kehadiran', status: 'Selesai', dibuat_oleh_nama: 'Ayah Siti' },
+];
+assert.equal(
+  filterKolaborasiTopics(sampleTopics, { filterKelas: 'ALL', selectedSiswaId: '', isOrtu: false }).length,
+  2,
+  'Guru with empty selectedSiswaId must see all topics'
+);
+assert.equal(
+  filterKolaborasiTopics(sampleTopics, { filterKelas: 'X-A', statusFilter: 'Terbuka' }).length,
+  1
+);
+assert.equal(
+  filterKolaborasiTopics(sampleTopics, {
+    searchQuery: 'siti',
+    studentNameLookup: { s1: 'Budi', s2: 'Siti Aminah' },
+  })[0].id,
+  't2'
+);
+
+// 9. Izin filtering & validation
+const sampleIzin = [
+  { id: 'i1', siswa_id: 's1', kelas: 'X-A', status: 'Menunggu' },
+  { id: 'i2', siswa_id: 's2', kelas: 'X-B', status: 'Disetujui' },
+];
+assert.equal(filterKolaborasiIzin(sampleIzin, { filterKelas: 'X-A' }).length, 1);
+assert.equal(filterKolaborasiIzin(sampleIzin, { statusFilter: 'Menunggu' }).length, 1);
+
+assert.equal(validateIzinPayload({ siswaId: '', tanggalMulai: '2026-11-25', tanggalSelesai: '2026-11-25', alasan: 'Sakit' }).valid, false);
+assert.equal(validateIzinPayload({ siswaId: 's1', tanggalMulai: '2026-11-27', tanggalSelesai: '2026-11-25', alasan: 'Sakit' }).valid, false);
+assert.equal(validateIzinPayload({ siswaId: 's1', tanggalMulai: '2026-11-01', tanggalSelesai: '2026-12-15', alasan: 'Panjang' }).valid, false);
+assert.equal(validateIzinPayload({ siswaId: 's1', tanggalMulai: '2026-11-25', tanggalSelesai: '2026-11-27', alasan: 'Demam' }).valid, true);
+
+// 10. Static verification on KolaborasiOrtuView.tsx (no XSS Swal HTML modal, realtime, semantic badges, upload, absensi sync error check)
+const kolabViewSrc = fs.readFileSync(path.join(process.cwd(), 'src', 'components', 'KolaborasiOrtuView.tsx'), 'utf8');
+assert.ok(!kolabViewSrc.includes('swal-kolab-siswa'), 'Create topic modal must use React state, not raw HTML Swal');
+assert.ok(kolabViewSrc.includes('postgres_changes'), 'KolaborasiOrtuView must subscribe to Supabase Realtime');
+assert.ok(kolabViewSrc.includes('uploadToDrive'), 'KolaborasiOrtuView must support file upload via uploadToDrive');
+assert.ok(kolabViewSrc.includes('getAttendanceBadgeClasses'), 'KolaborasiOrtuView must render semantic attendance badges');
+assert.ok(kolabViewSrc.includes('syncErrors'), 'handleProcessIzin must track and surface absensi sync errors');
+
+// 11. Static verification on AdminPenggunaView.tsx (Ortu role label, unlink/link students, delete Ortu, no TU/BK/NIP27 on Ortu)
+const adminUsersSrc = fs.readFileSync(path.join(process.cwd(), 'src', 'components', 'AdminPenggunaView.tsx'), 'utf8');
+assert.ok(adminUsersSrc.includes("item.role === 'orang_tua' ? 'Orang Tua / Wali'"), 'AdminPenggunaView must show friendly Orang Tua / Wali role label');
+assert.ok(adminUsersSrc.includes('handleManageOrtuLinks'), 'AdminPenggunaView must support managing linked students for Ortu accounts');
+assert.ok(adminUsersSrc.includes('handleDeleteOrtu'), 'AdminPenggunaView must support deleting Ortu accounts');
+
+// 12. Migration SQL file exists and defines all 4 tables
 const migrationPath = path.join(process.cwd(), 'supabase', 'migrations', '20261125_ruang_kolaborasi_ortu.sql');
 assert.ok(fs.existsSync(migrationPath), 'Migration file must exist');
 const sql = fs.readFileSync(migrationPath, 'utf8');

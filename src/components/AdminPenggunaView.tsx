@@ -866,6 +866,147 @@ export default function AdminPenggunaView({ user }: AdminPenggunaViewProps) {
     }
   };
 
+  // Handle Delete Orang Tua Account
+  const handleDeleteOrtu = async (item: TeacherAccountItem) => {
+    if (!isAdmin) return;
+    const result = await Swal.fire({
+      title: 'Hapus Akun Orang Tua?',
+      text: `Hapus akun "${item.nama}" (${item.username}) beserta tautan siswanya?`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#dc2626',
+      confirmButtonText: 'Ya, Hapus',
+      cancelButtonText: 'Batal'
+    });
+    if (result.isConfirmed) {
+      setLoading(true);
+      const { error: delErr } = await supabase.from('users').delete().eq('id', item.userId);
+      setLoading(false);
+      if (delErr) {
+        showToast('Gagal Menghapus', delErr.message, 'error');
+      } else {
+        showToast('Berhasil', 'Akun Orang Tua berhasil dihapus.', 'success');
+        handleLoadAndSync(false);
+      }
+    }
+  };
+
+  // Handle Manage Linked Students for Orang Tua Account
+  const handleManageOrtuLinks = async (item: TeacherAccountItem) => {
+    if (!isAdmin || !item.userId) return;
+    const targetSekolahId = item.sekolahId || user?.sekolah_id || 'a0000000-0000-0000-0000-000000000001';
+
+    const [{ data: existingLinks }, { data: siswaList }] = await Promise.all([
+      supabase
+        .from('orang_tua_siswa')
+        .select('id, siswa_id, hubungan')
+        .eq('sekolah_id', targetSekolahId)
+        .eq('user_id', item.userId),
+      supabase
+        .from('data_siswa')
+        .select('id, nama_siswa, nisn, kelas')
+        .eq('sekolah_id', targetSekolahId)
+        .order('kelas')
+        .order('nama_siswa'),
+    ]);
+
+    const siswaMap: Record<string, { nama_siswa: string; kelas: string; nisn: string }> = {};
+    (siswaList || []).forEach((s: any) => {
+      siswaMap[s.id] = { nama_siswa: s.nama_siswa || '-', kelas: s.kelas || '-', nisn: s.nisn || '-' };
+    });
+
+    const escapeHtml = (str: string) =>
+      str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+    const linkedIds = new Set((existingLinks || []).map((l: any) => l.siswa_id));
+    const availableSiswa = (siswaList || []).filter((s: any) => !linkedIds.has(s.id));
+
+    const currentLinksHtml = (existingLinks || []).length === 0
+      ? '<p class="text-slate-500 italic">Belum ada siswa tertaut.</p>'
+      : (existingLinks || [])
+          .map((l: any) => {
+            const s = siswaMap[l.siswa_id];
+            const label = s ? `${escapeHtml(s.nama_siswa)} (${escapeHtml(s.kelas)})` : escapeHtml(l.siswa_id);
+            return `<div class="flex items-center justify-between gap-2 py-1.5 px-2.5 rounded-lg bg-slate-100 dark:bg-slate-800">
+              <span><strong>${escapeHtml(l.hubungan)}</strong>: ${label}</span>
+              <button type="button" data-unlink-id="${escapeHtml(l.id)}" class="ortu-unlink-btn text-rose-600 font-bold hover:underline cursor-pointer">Lepas</button>
+            </div>`;
+          })
+          .join('');
+
+    const availableOptionsHtml = availableSiswa
+      .map((s: any) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.kelas || '-')} — ${escapeHtml(s.nama_siswa || '-')}</option>`)
+      .join('');
+
+    const { value: addForm } = await Swal.fire({
+      title: `Tautan Siswa: ${item.nama}`,
+      width: '480px',
+      html: `
+        <div class="text-left space-y-3 text-xs">
+          <div>
+            <div class="font-bold text-slate-700 dark:text-slate-300 mb-1.5">Siswa Tertaut Saat Ini:</div>
+            <div id="swal-ortu-current-links" class="space-y-1.5 max-h-40 overflow-y-auto">${currentLinksHtml}</div>
+          </div>
+          ${availableSiswa.length > 0 ? `
+          <div class="pt-2 border-t border-slate-200 dark:border-slate-700 space-y-2">
+            <div class="font-bold text-slate-700 dark:text-slate-300">Tambah Tautan Siswa Baru:</div>
+            <select id="swal-add-link-siswa" class="swal2-input !mt-0 !w-full text-xs">${availableOptionsHtml}</select>
+            <select id="swal-add-link-hub" class="swal2-input !mt-0 !w-full text-xs">
+              <option value="Ibu">Ibu</option>
+              <option value="Ayah">Ayah</option>
+              <option value="Wali">Wali</option>
+              <option value="Orang Tua">Orang Tua</option>
+            </select>
+          </div>
+          ` : '<p class="text-slate-500 pt-2 border-t border-slate-200">Semua siswa di sekolah ini sudah tertaut.</p>'}
+        </div>
+      `,
+      showCancelButton: true,
+      showConfirmButton: availableSiswa.length > 0,
+      confirmButtonText: '+ Tambah Tautan',
+      confirmButtonColor: '#0F766E',
+      cancelButtonText: 'Tutup',
+      didOpen: () => {
+        const container = document.getElementById('swal-ortu-current-links');
+        container?.querySelectorAll('.ortu-unlink-btn').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const linkId = btn.getAttribute('data-unlink-id');
+            if (!linkId) return;
+            const { error: unlErr } = await supabase.from('orang_tua_siswa').delete().eq('id', linkId);
+            if (unlErr) {
+              showToast('Gagal Melepas', unlErr.message, 'error');
+            } else {
+              btn.parentElement?.remove();
+              showToast('Berhasil', 'Tautan siswa dilepas.', 'success');
+              handleLoadAndSync(false);
+            }
+          });
+        });
+      },
+      preConfirm: () => {
+        const siswaId = (document.getElementById('swal-add-link-siswa') as HTMLSelectElement)?.value;
+        const hubungan = (document.getElementById('swal-add-link-hub') as HTMLSelectElement)?.value || 'Orang Tua';
+        if (!siswaId) return null;
+        return { siswaId, hubungan };
+      }
+    });
+
+    if (addForm?.siswaId) {
+      const { error: insErr } = await supabase.from('orang_tua_siswa').insert({
+        sekolah_id: targetSekolahId,
+        user_id: item.userId,
+        siswa_id: addForm.siswaId,
+        hubungan: addForm.hubungan,
+      });
+      if (insErr) {
+        showToast('Gagal Menautkan', insErr.message, 'error');
+      } else {
+        showToast('Berhasil', 'Siswa berhasil ditautkan ke akun Orang Tua.', 'success');
+        handleLoadAndSync(false);
+      }
+    }
+  };
+
   // Handle Edit Credentials Modal
   const handleOpenEditModal = async (item: TeacherAccountItem) => {
     if (!isAdmin) {
@@ -1386,7 +1527,7 @@ export default function AdminPenggunaView({ user }: AdminPenggunaViewProps) {
                               {item.nama}
                             </div>
                             <div className="text-[10px] text-[#475569] dark:text-[#94A3B8]">
-                              Role: <span className="text-[#0F766E] dark:text-teal-400 font-semibold">{isItemBk ? 'Guru BK' : item.role === 'tata_usaha' ? 'Tata Usaha' : item.role}</span>
+                              Role: <span className="text-[#0F766E] dark:text-teal-400 font-semibold">{isItemBk ? 'Guru BK' : item.role === 'tata_usaha' ? 'Tata Usaha' : item.role === 'orang_tua' ? 'Orang Tua / Wali' : item.role}</span>
                             </div>
                           </div>
                         </div>
@@ -1418,79 +1559,113 @@ export default function AdminPenggunaView({ user }: AdminPenggunaViewProps) {
                       </td>
                       <td className="py-2.5 px-3 text-center">
                         <div className="flex items-center justify-center gap-1.5 flex-wrap">
-                          <button
-                            type="button"
-                            onClick={() => handleToggleTuAssignment(item)}
-                            className={`btn-click neu-btn px-2 py-1 rounded-lg font-bold text-[11px] transition flex items-center gap-1 ${
-                              (item.role || '').toLowerCase().replace(/[\s_-]+/g, '') === 'tatausaha'
-                                ? 'text-sky-700 dark:text-sky-300'
-                                : 'text-[#0F766E] dark:text-teal-300'
-                            }`}
-                            title={
-                              (item.role || '').toLowerCase().replace(/[\s_-]+/g, '') === 'tatausaha'
-                                ? 'Kembalikan role ke Guru'
-                                : 'Tunjuk sebagai staf Tata Usaha'
-                            }
-                          >
-                            <i className={`fa-solid ${(item.role || '').toLowerCase().replace(/[\s_-]+/g, '') === 'tatausaha' ? 'fa-chalkboard-user' : 'fa-id-card-clip'} text-[10px]`}></i>
-                            <span>{(item.role || '').toLowerCase().replace(/[\s_-]+/g, '') === 'tatausaha' ? 'Ke Guru' : 'Tunjuk TU'}</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleToggleBkAssignment(item)}
-                            className={`btn-click neu-btn px-2 py-1 rounded-lg font-bold text-[11px] transition flex items-center gap-1 ${
-                              isItemBk
-                                ? 'text-sky-700 dark:text-sky-300'
-                                : 'text-rose-700 dark:text-rose-300'
-                            }`}
-                            title={
-                              isItemBk
-                                ? 'Kembalikan role ke Guru'
-                                : 'Tunjuk sebagai Guru BK'
-                            }
-                          >
-                            <i className={`fa-solid ${isItemBk ? 'fa-chalkboard-user' : 'fa-heart-pulse'} text-[10px]`}></i>
-                            <span>{isItemBk ? 'Ke Guru' : 'Tunjuk BK'}</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleOpenEditModal(item)}
-                            className="btn-click neu-btn-primary px-2.5 py-1 rounded-lg text-white font-bold text-[11px] flex items-center gap-1 transition"
-                            title="Ubah Username & Password"
-                          >
-                            <i className="fa-solid fa-key text-[10px]"></i>
-                            <span>Atur</span>
-                          </button>
-                          {item.role === 'tata_usaha' ? (
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteTu(item)}
-                              className="btn-click neu-btn px-2 py-1 rounded-lg text-rose-700 dark:text-rose-300 font-bold text-[11px] transition"
-                              title="Hapus akun Tata Usaha"
-                            >
-                              <i className="fa-solid fa-trash-can text-[10px]"></i>
-                              <span>Hapus</span>
-                            </button>
-                          ) : item.role === 'bk' ? (
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteBk(item)}
-                              className="btn-click neu-btn px-2 py-1 rounded-lg text-rose-700 dark:text-rose-300 font-bold text-[11px] transition"
-                              title="Hapus akun Guru BK"
-                            >
-                              <i className="fa-solid fa-trash-can text-[10px]"></i>
-                              <span>Hapus</span>
-                            </button>
+                          {item.role === 'orang_tua' ? (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => handleManageOrtuLinks(item)}
+                                className="btn-click neu-btn px-2 py-1 rounded-lg text-[#0F766E] dark:text-teal-300 font-bold text-[11px] transition flex items-center gap-1"
+                                title="Kelola tautan anak / siswa untuk akun Orang Tua"
+                              >
+                                <i className="fa-solid fa-link text-[10px]"></i>
+                                <span>Tautkan Siswa</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleOpenEditModal(item)}
+                                className="btn-click neu-btn-primary px-2.5 py-1 rounded-lg text-white font-bold text-[11px] flex items-center gap-1 transition"
+                                title="Ubah Username & Password"
+                              >
+                                <i className="fa-solid fa-key text-[10px]"></i>
+                                <span>Atur</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteOrtu(item)}
+                                className="btn-click neu-btn px-2 py-1 rounded-lg text-rose-700 dark:text-rose-300 font-bold text-[11px] transition flex items-center gap-1"
+                                title="Hapus akun Orang Tua"
+                              >
+                                <i className="fa-solid fa-trash-can text-[10px]"></i>
+                                <span>Hapus</span>
+                              </button>
+                            </>
                           ) : (
-                            <button
-                              type="button"
-                              onClick={() => handleQuickReset(item)}
-                              className="btn-click neu-btn px-2 py-1 rounded-lg text-amber-700 dark:text-amber-300 font-bold text-[11px] transition"
-                              title="Reset password ke default NIP27"
-                            >
-                              <i className="fa-solid fa-rotate-left text-[10px]"></i>
-                              <span>NIP27</span>
-                            </button>
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => handleToggleTuAssignment(item)}
+                                className={`btn-click neu-btn px-2 py-1 rounded-lg font-bold text-[11px] transition flex items-center gap-1 ${
+                                  (item.role || '').toLowerCase().replace(/[\s_-]+/g, '') === 'tatausaha'
+                                    ? 'text-sky-700 dark:text-sky-300'
+                                    : 'text-[#0F766E] dark:text-teal-300'
+                                }`}
+                                title={
+                                  (item.role || '').toLowerCase().replace(/[\s_-]+/g, '') === 'tatausaha'
+                                    ? 'Kembalikan role ke Guru'
+                                    : 'Tunjuk sebagai staf Tata Usaha'
+                                }
+                              >
+                                <i className={`fa-solid ${(item.role || '').toLowerCase().replace(/[\s_-]+/g, '') === 'tatausaha' ? 'fa-chalkboard-user' : 'fa-id-card-clip'} text-[10px]`}></i>
+                                <span>{(item.role || '').toLowerCase().replace(/[\s_-]+/g, '') === 'tatausaha' ? 'Ke Guru' : 'Tunjuk TU'}</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleToggleBkAssignment(item)}
+                                className={`btn-click neu-btn px-2 py-1 rounded-lg font-bold text-[11px] transition flex items-center gap-1 ${
+                                  isItemBk
+                                    ? 'text-sky-700 dark:text-sky-300'
+                                    : 'text-rose-700 dark:text-rose-300'
+                                }`}
+                                title={
+                                  isItemBk
+                                    ? 'Kembalikan role ke Guru'
+                                    : 'Tunjuk sebagai Guru BK'
+                                }
+                              >
+                                <i className={`fa-solid ${isItemBk ? 'fa-chalkboard-user' : 'fa-heart-pulse'} text-[10px]`}></i>
+                                <span>{isItemBk ? 'Ke Guru' : 'Tunjuk BK'}</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleOpenEditModal(item)}
+                                className="btn-click neu-btn-primary px-2.5 py-1 rounded-lg text-white font-bold text-[11px] flex items-center gap-1 transition"
+                                title="Ubah Username & Password"
+                              >
+                                <i className="fa-solid fa-key text-[10px]"></i>
+                                <span>Atur</span>
+                              </button>
+                              {item.role === 'tata_usaha' ? (
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteTu(item)}
+                                  className="btn-click neu-btn px-2 py-1 rounded-lg text-rose-700 dark:text-rose-300 font-bold text-[11px] transition"
+                                  title="Hapus akun Tata Usaha"
+                                >
+                                  <i className="fa-solid fa-trash-can text-[10px]"></i>
+                                  <span>Hapus</span>
+                                </button>
+                              ) : item.role === 'bk' ? (
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteBk(item)}
+                                  className="btn-click neu-btn px-2 py-1 rounded-lg text-rose-700 dark:text-rose-300 font-bold text-[11px] transition"
+                                  title="Hapus akun Guru BK"
+                                >
+                                  <i className="fa-solid fa-trash-can text-[10px]"></i>
+                                  <span>Hapus</span>
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => handleQuickReset(item)}
+                                  className="btn-click neu-btn px-2 py-1 rounded-lg text-amber-700 dark:text-amber-300 font-bold text-[11px] transition"
+                                  title="Reset password ke default NIP27"
+                                >
+                                  <i className="fa-solid fa-rotate-left text-[10px]"></i>
+                                  <span>NIP27</span>
+                                </button>
+                              )}
+                            </>
                           )}
                         </div>
                       </td>
