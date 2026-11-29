@@ -68,6 +68,7 @@ test('1. Guru KBM-only (Senin & Rabu): DL, Sakit, Izin multi-hari hanya dihitung
   assert.equal(res.stats.sakit, 2, 'Sakit harus 2 hari (Senin & Rabu)');
   assert.equal(res.stats.izin, 2, 'Izin harus 2 hari (Senin & Rabu)');
   assert.equal(res.stats.alpa, 0, 'Tidak ada Alpa karena semua hari KBM tertutup');
+  assert.equal(res.totalWajib, 9, 'Total wajib Nov 2026 (Senin & Rabu) harus 9 hari');
 });
 
 test('2. Guru KBM-only: Hadir di hari non-KBM tetap dihitung, Alpa eksplisit di hari non-KBM diabaikan', () => {
@@ -131,6 +132,7 @@ test('3. Guru wajib hadir setiap hari (isTeacherExempt=false) tetap menghitung p
 
   assert.equal(res.stats.dinasLuar, 5, 'Guru wajib setiap hari tetap terhitung 5 hari DL');
   assert.equal(res.stats.alpa, 0);
+  assert.equal(res.totalWajib, 21, 'Total wajib Nov 2026 (5 hari kerja/minggu) harus 21 hari');
 });
 
 test('4. evaluateTeacherWarningsSync untuk guru KBM-only hanya mengevaluasi hari KBM (mengabaikan piket non-KBM)', () => {

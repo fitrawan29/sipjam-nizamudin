@@ -34,6 +34,7 @@ export interface PersonalTelatConfig {
 
 export interface PersonalAttendanceStatsResult {
   stats: PersonalAttendanceCounts;
+  totalWajib: number;
   akumulasiTelat: {
     detik: number;
     alpa: number;
@@ -297,8 +298,22 @@ export function computePersonalAttendanceStatsSync(
     ? (batasDetik === 14400 ? Math.floor(totalDetik / 14400) : Math.floor(totalDetik / batasDetik)) * telatConfig.penaltiHari
     : 0;
 
+  let totalWajib = 0;
+  {
+    const curWajib = new Date(`${monthStart}T12:00:00+08:00`);
+    const endWajib = new Date(`${monthEnd}T12:00:00+08:00`);
+    while (curWajib <= endWajib) {
+      const dStr = getWitaDateStr(curWajib);
+      if (!isNonWorkday(dStr, hariSekolah, liburDates) && isRequiredDate(dStr)) {
+        totalWajib++;
+      }
+      curWajib.setDate(curWajib.getDate() + 1);
+    }
+  }
+
   return {
     stats,
+    totalWajib,
     akumulasiTelat: {
       detik: totalDetik,
       alpa: alpaPenalti,

@@ -60,6 +60,7 @@ export default function HomeViewGuru({
   });
   const [selectedMonth, setSelectedMonth] = useState(() => getWitaDateStr().substring(0, 7));
   const [akumulasiTelat, setAkumulasiTelat] = useState({ detik: 0, alpa: 0 });
+  const [totalWajib, setTotalWajib] = useState(0);
   const [telatConfig, setTelatConfig] = useState({ aktif: true, batasJam: 4, penaltiHari: 1 });
   const [configSyncTick, setConfigSyncTick] = useState(0);
   const [teacherWarnings, setTeacherWarnings] = useState<TeacherWarningSummary | null>(null);
@@ -154,6 +155,7 @@ export default function HomeViewGuru({
         selectedMonth,
       });
       setAttendanceStats(result.stats);
+      setTotalWajib(result.totalWajib || 0);
       setTelatConfig(result.telatConfig);
       setAkumulasiTelat(result.akumulasiTelat);
     } catch (err) {
@@ -732,9 +734,14 @@ export default function HomeViewGuru({
           {/* Section 1: Personal Attendance Stat Cards (H, TL, Izin, Sakit) */}
           <div className="clay-card p-4 sm:p-5 rounded-3xl">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                <h3 className="text-xs sm:text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
-                  <i className="fa-solid fa-chart-pie text-[#0F766E] dark:text-teal-400"></i> Statistik Presensi Pribadi
-                </h3>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-xs sm:text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
+                    <i className="fa-solid fa-chart-pie text-[#0F766E] dark:text-teal-400"></i> Statistik Presensi Pribadi
+                  </h3>
+                  <span className="text-[10px] sm:text-xs font-bold px-2.5 py-1 rounded-full neu-inset text-[#0F766E] dark:text-teal-300 font-num">
+                    Wajib Hadir: {totalWajib} Hari
+                  </span>
+                </div>
                 <input 
                   type="month" 
                   value={selectedMonth}
