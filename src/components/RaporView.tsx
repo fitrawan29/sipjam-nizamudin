@@ -1278,29 +1278,34 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
         loadPengaturanMap<RaporIdentitasData>(identitasKey),
         loadPengaturanMap<string>(kenaikanKey),
       ]);
-      // Merge DB data_siswa optional identity columns with pengaturan overrides
+      // Merge DB data_siswa optional identity columns with pengaturan overrides (prefer non-empty master base data)
+      const pickIdentitasVal = (dbVal?: string | null, cfgVal?: string | null) => {
+        const dbStr = (dbVal ?? '').trim();
+        if (dbStr) return dbVal ?? '';
+        return cfgVal ?? '';
+      };
       const mergedIdentitas: Record<string, RaporIdentitasData> = { ...loadedIdentitas };
       sortedStudents.forEach((st: StudentItem) => {
         const existing = mergedIdentitas[st.nisn] || {};
         mergedIdentitas[st.nisn] = {
-          nis: existing.nis ?? st.nis ?? '',
-          tempat_lahir: existing.tempat_lahir ?? st.tempat_lahir ?? '',
-          tanggal_lahir: existing.tanggal_lahir ?? st.tanggal_lahir ?? '',
-          status_keluarga: existing.status_keluarga ?? st.status_keluarga ?? '',
-          anak_ke: existing.anak_ke ?? st.anak_ke ?? '',
-          alamat: existing.alamat ?? st.alamat ?? '',
-          sekolah_asal: existing.sekolah_asal ?? st.sekolah_asal ?? '',
-          diterima_kelas: existing.diterima_kelas ?? st.diterima_kelas ?? '',
-          diterima_tanggal: existing.diterima_tanggal ?? st.diterima_tanggal ?? '',
-          nama_ayah: existing.nama_ayah ?? st.nama_ayah ?? '',
-          nama_ibu: existing.nama_ibu ?? st.nama_ibu ?? '',
-          alamat_ortu: existing.alamat_ortu ?? st.alamat_ortu ?? '',
-          pekerjaan_ayah: existing.pekerjaan_ayah ?? st.pekerjaan_ayah ?? '',
-          pekerjaan_ibu: existing.pekerjaan_ibu ?? st.pekerjaan_ibu ?? '',
-          nama_wali: existing.nama_wali ?? st.nama_wali ?? '',
-          alamat_wali: existing.alamat_wali ?? st.alamat_wali ?? '',
-          pekerjaan_wali: existing.pekerjaan_wali ?? st.pekerjaan_wali ?? '',
-          telp_wali: existing.telp_wali ?? st.telp_wali ?? '',
+          nis: pickIdentitasVal(st.nis, existing.nis),
+          tempat_lahir: pickIdentitasVal(st.tempat_lahir, existing.tempat_lahir),
+          tanggal_lahir: pickIdentitasVal(st.tanggal_lahir, existing.tanggal_lahir),
+          status_keluarga: pickIdentitasVal(st.status_keluarga, existing.status_keluarga),
+          anak_ke: pickIdentitasVal(st.anak_ke, existing.anak_ke),
+          alamat: pickIdentitasVal(st.alamat, existing.alamat),
+          sekolah_asal: pickIdentitasVal(st.sekolah_asal, existing.sekolah_asal),
+          diterima_kelas: pickIdentitasVal(st.diterima_kelas, existing.diterima_kelas),
+          diterima_tanggal: pickIdentitasVal(st.diterima_tanggal, existing.diterima_tanggal),
+          nama_ayah: pickIdentitasVal(st.nama_ayah, existing.nama_ayah),
+          nama_ibu: pickIdentitasVal(st.nama_ibu, existing.nama_ibu),
+          alamat_ortu: pickIdentitasVal(st.alamat_ortu, existing.alamat_ortu),
+          pekerjaan_ayah: pickIdentitasVal(st.pekerjaan_ayah, existing.pekerjaan_ayah),
+          pekerjaan_ibu: pickIdentitasVal(st.pekerjaan_ibu, existing.pekerjaan_ibu),
+          nama_wali: pickIdentitasVal(st.nama_wali, existing.nama_wali),
+          alamat_wali: pickIdentitasVal(st.alamat_wali, existing.alamat_wali),
+          pekerjaan_wali: pickIdentitasVal(st.pekerjaan_wali, existing.pekerjaan_wali),
+          telp_wali: pickIdentitasVal(st.telp_wali, existing.telp_wali),
         };
       });
       kokurikulerRef.current = loadedKokurikuler;

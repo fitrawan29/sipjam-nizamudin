@@ -33,7 +33,6 @@ import ClayButton from './ClayButton';
 import AccountSettingsModal from './AccountSettingsModal';
 import { renderUserAvatar } from '@/lib/avatars';
 import PWAInstallPrompt from './PWAInstallPrompt';
-import AIAssistant from '@/components/AIAssistant';
 import { OnboardingTutorial, STORAGE_KEY_GURU, STORAGE_KEY_ADMIN } from '@/components/Onboarding';
 import { TutorialModal } from '@/components/Tutorial';
 import TeacherReminderManager from './TeacherReminderManager';
@@ -63,13 +62,6 @@ import { usePiket } from '@/hooks/usePiket';
 import { useBroadcasts } from '@/hooks/useBroadcasts';
 import { useKepalaSekolah } from '@/hooks/useKepalaSekolah';
 import { formatKepalaSekolahLabel } from '@/utils/textUtils';
-
-declare module '@/components/AIAssistant' {
-  interface AIAssistantProps {
-    userRole?: string;
-    userName?: string;
-  }
-}
 
 const formatSchoolDisplayName = (name: string): string => {
   if (!name) return 'Sekolah';
@@ -330,34 +322,6 @@ export default function AppScreen({
     return false;
   });
   const [tutorialModalOpen, setTutorialModalOpen] = useState<boolean>(false);
-  const [showAiAssistant, setShowAiAssistant] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return true;
-    try {
-      return localStorage.getItem('sipjam_ai_assistant_visible') !== 'false';
-    } catch {
-      return true;
-    }
-  });
-
-  useEffect(() => {
-    const handleAiVis = (e: any) => {
-      const v = e?.detail?.visible;
-      if (typeof v === 'boolean') {
-        setShowAiAssistant(v);
-      }
-    };
-    window.addEventListener('sipjam:ai_assistant_visibility', handleAiVis);
-    return () => window.removeEventListener('sipjam:ai_assistant_visibility', handleAiVis);
-  }, []);
-
-  useEffect(() => {
-    if (tourOpen && !showAiAssistant) {
-      setShowAiAssistant(true);
-      try {
-        localStorage.setItem('sipjam_ai_assistant_visible', 'true');
-      } catch {}
-    }
-  }, [tourOpen, showAiAssistant]);
 
   useEffect(() => {
     const schoolId = user?.sekolah_id || 'a0000000-0000-0000-0000-000000000001';
@@ -1189,26 +1153,6 @@ export default function AppScreen({
               {!isCollapsed && <span className="truncate">Lihat Tutorial Lagi</span>}
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => {
-              const nextVal = !showAiAssistant;
-              setShowAiAssistant(nextVal);
-              try {
-                localStorage.setItem('sipjam_ai_assistant_visible', String(nextVal));
-              } catch {}
-              if (typeof window !== 'undefined') {
-                window.dispatchEvent(new CustomEvent('sipjam:ai_assistant_visibility', { detail: { visible: nextVal } }));
-              }
-            }}
-            className={`clay-btn clay-btn-secondary w-full ${isCollapsed ? 'justify-center px-2' : 'justify-start px-3'} gap-2.5 py-2.5 min-h-[44px] rounded-2xl text-xs font-semibold`}
-            title={showAiAssistant ? 'Sembunyikan tombol asisten AI di layar' : 'Tampilkan tombol asisten AI di layar'}
-          >
-            <span className="w-7 h-7 rounded-xl neu-inset flex items-center justify-center text-[#0F766E] dark:text-teal-300 shrink-0">
-              <i className={`fa-solid ${showAiAssistant ? 'fa-eye-slash text-slate-500 dark:text-slate-400' : 'fa-robot'} text-xs`}></i>
-            </span>
-            {!isCollapsed && <span className="truncate">{showAiAssistant ? 'Sembunyikan Tombol AI' : 'Tampilkan Tombol AI'}</span>}
-          </button>
         </div>
       </div>
     </div>
@@ -1808,13 +1752,6 @@ export default function AppScreen({
           if (onUserUpdate) onUserUpdate(updatedUser);
           setIsAccountModalOpen(false);
         }}
-      />
-      <AIAssistant
-        currentView={currentView}
-        userRole={isSuperadmin ? 'superadmin' : isAdmin ? 'admin' : 'guru'}
-        userName={user?.nama || user?.name}
-        visible={showAiAssistant}
-        onVisibilityChange={setShowAiAssistant}
       />
       <OnboardingTutorial
         userRole={isSuperadmin ? 'superadmin' : isAdmin ? 'admin' : 'guru'}

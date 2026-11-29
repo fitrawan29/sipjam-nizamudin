@@ -366,22 +366,6 @@ export const ClaySidebar: React.FC<ClaySidebarProps> = ({
                 <span>Lihat Tutorial Lagi</span>
               </button>
             )}
-
-            {onToggleAiAssistant && (
-              <button
-                type="button"
-                onClick={() => {
-                  onToggleAiAssistant();
-                }}
-                className="clay-btn clay-btn-secondary w-full justify-start gap-2.5 px-3.5 py-2.5 min-h-[44px] rounded-2xl text-xs font-semibold mt-1 mb-1"
-                title={showAiAssistant ? 'Sembunyikan tombol asisten AI di layar' : 'Tampilkan tombol asisten AI di layar'}
-              >
-                <div className="w-7 h-7 rounded-xl neu-inset flex items-center justify-center text-[#0F766E] dark:text-teal-300">
-                  <i className={`fa-solid ${showAiAssistant ? 'fa-eye-slash' : 'fa-robot'} text-xs`}></i>
-                </div>
-                <span>{showAiAssistant ? 'Sembunyikan Tombol AI' : 'Tampilkan Tombol AI'}</span>
-              </button>
-            )}
           </div>
         </div>
       </div>

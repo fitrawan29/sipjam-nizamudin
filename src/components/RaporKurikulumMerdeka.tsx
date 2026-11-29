@@ -81,21 +81,8 @@ export function RaporSampulPage({ school, student, identitas }: RaporSampulPageP
       data-testid="rapor-sampul-page"
       className="neu-inset bg-[var(--neu-inset)] rounded-2xl p-6 sm:p-10 mb-8 flex flex-col items-center justify-between min-h-[760px] text-center print:bg-white print:text-black print:border-2 print:border-black print:rounded-none print:shadow-none print:p-10 print:mb-0 print:min-h-[265mm] print:break-after-page"
     >
-      {/* Top: Logo & Title */}
+      {/* Top: Title */}
       <div className="w-full flex flex-col items-center pt-4">
-        {logoSrc ? (
-          <img
-            src={logoSrc}
-            alt={`Logo ${school.nama}`}
-            referrerPolicy="no-referrer"
-            className="w-24 h-24 sm:w-28 sm:h-28 object-contain mb-6"
-          />
-        ) : (
-          <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full border-2 border-slate-400 print:border-black flex items-center justify-center mb-6 text-slate-500 print:text-black">
-            <i className="fa-solid fa-graduation-cap text-4xl"></i>
-          </div>
-        )}
-
         <h2 className="text-lg sm:text-xl font-black uppercase tracking-wider text-slate-900 dark:text-white print:text-black">
           RAPOR
         </h2>
@@ -110,9 +97,22 @@ export function RaporSampulPage({ school, student, identitas }: RaporSampulPageP
         </p>
       </div>
 
-      {/* Center: Student Name & NIS/NISN Box */}
-      <div className="w-full max-w-md my-10 space-y-5">
-        <div>
+      {/* Center: Logo -> Student Name & NIS/NISN Box */}
+      <div className="w-full max-w-md my-8 flex flex-col items-center space-y-5">
+        {logoSrc ? (
+          <img
+            src={logoSrc}
+            alt={`Logo ${school.nama}`}
+            referrerPolicy="no-referrer"
+            className="w-24 h-24 sm:w-28 sm:h-28 object-contain mb-2"
+          />
+        ) : (
+          <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full border-2 border-slate-400 print:border-black flex items-center justify-center mb-2 text-slate-500 print:text-black">
+            <i className="fa-solid fa-graduation-cap text-4xl"></i>
+          </div>
+        )}
+
+        <div className="w-full">
           <p className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 print:text-black mb-2">
             Nama Peserta Didik
           </p>
@@ -123,7 +123,7 @@ export function RaporSampulPage({ school, student, identitas }: RaporSampulPageP
           </div>
         </div>
 
-        <div>
+        <div className="w-full">
           <p className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 print:text-black mb-2">
             NIS / NISN
           </p>

@@ -63,32 +63,6 @@ export default function AccountSettingsModal({
   const [autoReminderInterval, setAutoReminderInterval] = useState<number>(5);
   const [snoozeRemainingMinutes, setSnoozeRemainingMinutes] = useState<number>(0);
 
-  // AI Assistant floating button visibility state
-  const [showAiAssistant, setShowAiAssistant] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return true;
-    try {
-      return localStorage.getItem('sipjam_ai_assistant_visible') !== 'false';
-    } catch {
-      return true;
-    }
-  });
-
-  useEffect(() => {
-    if (!isOpen) return;
-    try {
-      setShowAiAssistant(localStorage.getItem('sipjam_ai_assistant_visible') !== 'false');
-    } catch {}
-
-    const handleAiVis = (e: any) => {
-      const v = e?.detail?.visible;
-      if (typeof v === 'boolean') {
-        setShowAiAssistant(v);
-      }
-    };
-    window.addEventListener('sipjam:ai_assistant_visibility', handleAiVis);
-    return () => window.removeEventListener('sipjam:ai_assistant_visibility', handleAiVis);
-  }, [isOpen]);
-
   const [saving, setSaving] = useState<boolean>(false);
 
   useEffect(() => {
@@ -821,41 +795,6 @@ export default function AccountSettingsModal({
                   )}
                 </div>
               </div>
-            </div>
-          </div>
-
-          {/* Section 6: AI Assistant Display Preference */}
-          <div className="neu-card-sm rounded-2xl p-3.5">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-start gap-2.5">
-                <div className="neu-inset w-9 h-9 rounded-xl text-[#0F766E] dark:text-teal-400 flex items-center justify-center shrink-0 mt-0.5">
-                  <i className="fa-solid fa-robot text-sm"></i>
-                </div>
-                <div>
-                  <h4 className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">Tombol Asisten AI</h4>
-                  <p className="text-[11px] text-[#475569] dark:text-[#94A3B8] mt-0.5">
-                    Tampilkan tombol mengambang Asisten AI di sudut kanan bawah aplikasi.
-                  </p>
-                </div>
-              </div>
-              <label className="relative inline-flex items-center cursor-pointer shrink-0">
-                <input
-                  type="checkbox"
-                  checked={showAiAssistant}
-                  onChange={(e) => {
-                    const checked = e.target.checked;
-                    setShowAiAssistant(checked);
-                    try {
-                      localStorage.setItem('sipjam_ai_assistant_visible', String(checked));
-                    } catch {}
-                    if (typeof window !== 'undefined') {
-                      window.dispatchEvent(new CustomEvent('sipjam:ai_assistant_visibility', { detail: { visible: checked } }));
-                    }
-                  }}
-                  className="sr-only peer"
-                />
-                <div className="w-9 h-5 neu-inset rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white dark:after:bg-slate-200 after:rounded-full after:h-4 after:w-4 after:shadow-xs after:transition-all peer-checked:bg-[#0F766E] dark:peer-checked:bg-teal-500"></div>
-              </label>
             </div>
           </div>
 

@@ -39,6 +39,66 @@ export interface AdminDataViewProps {
   initialTab?: string;
 }
 
+const STUDENT_OPTIONAL_IDENTITY_FIELDS: Array<{ key: string; label: string; placeholder: string }> = [
+  { key: 'nis', label: 'NIS', placeholder: 'NIS (opsional)' },
+  { key: 'tempat_lahir', label: 'Tempat Lahir', placeholder: 'mis. Jakarta' },
+  { key: 'tanggal_lahir', label: 'Tanggal Lahir', placeholder: 'mis. 15 Mei 2008' },
+  { key: 'status_keluarga', label: 'Status dalam Keluarga', placeholder: 'mis. Anak Kandung' },
+  { key: 'anak_ke', label: 'Anak ke-', placeholder: 'mis. 1' },
+  { key: 'alamat', label: 'Alamat Peserta Didik', placeholder: 'Alamat lengkap siswa' },
+  { key: 'sekolah_asal', label: 'Sekolah Asal', placeholder: 'SMP/MTs asal' },
+  { key: 'diterima_kelas', label: 'Diterima di Kelas', placeholder: 'mis. X / 10' },
+  { key: 'diterima_tanggal', label: 'Diterima pada Tanggal', placeholder: 'mis. 15 Juli 2024' },
+  { key: 'nama_ayah', label: 'Nama Ayah', placeholder: 'Nama ayah kandung' },
+  { key: 'nama_ibu', label: 'Nama Ibu', placeholder: 'Nama ibu kandung' },
+  { key: 'alamat_ortu', label: 'Alamat Orang Tua', placeholder: 'Alamat orang tua' },
+  { key: 'pekerjaan_ayah', label: 'Pekerjaan Ayah', placeholder: 'Pekerjaan ayah' },
+  { key: 'pekerjaan_ibu', label: 'Pekerjaan Ibu', placeholder: 'Pekerjaan ibu' },
+  { key: 'nama_wali', label: 'Nama Wali', placeholder: 'Nama wali (jika ada)' },
+  { key: 'alamat_wali', label: 'Alamat Wali', placeholder: 'Alamat wali (jika ada)' },
+  { key: 'pekerjaan_wali', label: 'Pekerjaan Wali', placeholder: 'Pekerjaan wali (jika ada)' },
+  { key: 'telp_wali', label: 'Telepon Wali', placeholder: 'No. HP wali (jika ada)' },
+];
+
+function escapeAttr(val?: string | null): string {
+  return String(val ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function renderOptionalStudentIdentityHtml(prefix: string, item?: Record<string, any>): string {
+  const inputsHtml = STUDENT_OPTIONAL_IDENTITY_FIELDS.map(
+    (f) => `
+      <div>
+        <label class="font-semibold text-gray-600 block mb-0.5 text-[11px]">${f.label}</label>
+        <input id="${prefix}-${f.key}" class="swal2-input !mt-0 !w-full text-xs !h-8" value="${escapeAttr(item?.[f.key])}" placeholder="${escapeAttr(f.placeholder)}">
+      </div>
+    `
+  ).join('');
+
+  return `
+    <details class="mt-3 pt-2 border-t border-gray-200">
+      <summary class="cursor-pointer font-bold text-[#0F766E] select-none py-1">
+        Biodata Pelengkap Rapor (Opsional — Tidak Wajib Diisi)
+      </summary>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2 max-h-56 overflow-y-auto pr-1">
+        ${inputsHtml}
+      </div>
+    </details>
+  `;
+}
+
+function extractOptionalStudentIdentity(prefix: string): Record<string, string | null> {
+  const result: Record<string, string | null> = {};
+  for (const f of STUDENT_OPTIONAL_IDENTITY_FIELDS) {
+    const val = (document.getElementById(`${prefix}-${f.key}`) as HTMLInputElement)?.value?.trim();
+    result[f.key] = val ? val : null;
+  }
+  return result;
+}
+
 export function normalizeAdminTab(tab?: string): string {
   if (!tab) return 'Data_Siswa';
   const clean = tab.trim().toLowerCase();
@@ -1057,6 +1117,7 @@ export default function AdminDataView({ user, initialTab }: AdminDataViewProps) 
               <label class="font-bold text-gray-700 block mb-1">No HP Orang Tua</label>
               <input id="swal-hp" class="swal2-input !mt-0 !w-full text-xs" placeholder="Contoh: 081234567890">
             </div>
+            ${renderOptionalStudentIdentityHtml('swal-opt')}
           </div>
         `,
         focusConfirm: false,
@@ -1093,7 +1154,8 @@ export default function AdminDataView({ user, initialTab }: AdminDataViewProps) 
             agama,
             status: 'Aktif',
             no_hp_ortu,
-            qr_code: nisn || crypto.randomUUID()
+            qr_code: nisn || crypto.randomUUID(),
+            ...extractOptionalStudentIdentity('swal-opt')
           };
         }
       });
@@ -1894,6 +1956,7 @@ export default function AdminDataView({ user, initialTab }: AdminDataViewProps) 
               <label class="font-bold text-gray-700 block mb-1">No HP Orang Tua</label>
               <input id="swal-edit-hp" class="swal2-input !mt-0 !w-full text-xs" value="${item.no_hp_ortu || ''}" placeholder="Contoh: 081234567890">
             </div>
+            ${renderOptionalStudentIdentityHtml('swal-edit-opt', item)}
           </div>
         `,
         focusConfirm: false,
@@ -1929,7 +1992,8 @@ export default function AdminDataView({ user, initialTab }: AdminDataViewProps) 
             agama,
             status,
             no_hp_ortu,
-            qr_code: item.qr_code || nisn || item.id
+            qr_code: item.qr_code || nisn || item.id,
+            ...extractOptionalStudentIdentity('swal-edit-opt')
           };
         }
       });

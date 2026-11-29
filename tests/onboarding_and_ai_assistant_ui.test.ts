@@ -60,22 +60,20 @@ const guruSteps = getStepsForRole('guru');
 assert(guruSteps.length >= 5, `Guru flow has >= 5 steps (actual: ${guruSteps.length})`);
 
 const guruTargets = guruSteps.map((s) => s.targetTourId);
-assert(guruTargets.includes('hamburger-btn'), 'Guru flow includes "hamburger-btn" target');
+assert(guruTargets.includes('view-home'), 'Guru flow includes "view-home" target');
 assert(guruTargets.includes('view-guru-presensi'), 'Guru flow includes "view-guru-presensi" target');
 assert(guruTargets.includes('view-guru-jurnal'), 'Guru flow includes "view-guru-jurnal" target');
-assert(guruTargets.includes('view-piket'), 'Guru flow includes "view-piket" target');
-assert(guruTargets.includes('ai-assistant-btn'), 'Guru flow includes "ai-assistant-btn" target');
-assert(guruTargets.includes('view-rapor'), 'Guru flow includes "view-rapor" target');
+assert(guruTargets.includes('view-dokumen'), 'Guru flow includes "view-dokumen" target');
+assert(guruTargets.includes('view-gradebook'), 'Guru flow includes "view-gradebook" target');
+assert(guruTargets.includes('view-kolaborasi'), 'Guru flow includes "view-kolaborasi" target');
+assert(!guruTargets.includes('ai-assistant-btn'), 'Guru flow does not include removed "ai-assistant-btn" target');
 
 // Verify sidebar coordination flags for Guru
-const guruStep1 = guruSteps.find((s) => s.targetTourId === 'hamburger-btn');
-assert(guruStep1?.requiresSidebarOpen === false, 'Guru hamburger-btn has requiresSidebarOpen: false');
+const guruStep1 = guruSteps.find((s) => s.targetTourId === 'view-home');
+assert(guruStep1?.requiresSidebarOpen === true, 'Guru dashboard step has requiresSidebarOpen: true');
 
 const guruStep2 = guruSteps.find((s) => s.targetTourId === 'view-guru-presensi');
 assert(guruStep2?.requiresSidebarOpen === true, 'Guru presensi step has requiresSidebarOpen: true');
-
-const guruAiStep = guruSteps.find((s) => s.targetTourId === 'ai-assistant-btn');
-assert(guruAiStep?.requiresSidebarOpen === false, 'Guru AI assistant step has requiresSidebarOpen: false');
 
 // ----------------------------------------------------
 // Section 4: Admin Flow Steps Verification (Minimum 6 steps)
@@ -86,18 +84,16 @@ assert(adminSteps.length >= 6, `Admin flow has >= 6 steps (actual: ${adminSteps.
 
 const adminTargets = adminSteps.map((s) => s.targetTourId);
 assert(adminTargets.includes('view-admin-verif'), 'Admin flow includes "view-admin-verif" target');
-assert(adminTargets.includes('view-sistem-blok'), 'Admin flow includes "view-sistem-blok" target');
+assert(adminTargets.includes('view-piket'), 'Admin flow includes "view-piket" target');
 assert(adminTargets.includes('view-admin-data'), 'Admin flow includes "view-admin-data" target');
-assert(adminTargets.includes('view-analitik'), 'Admin flow includes "view-analitik" target');
+assert(adminTargets.includes('view-admin-rekap'), 'Admin flow includes "view-admin-rekap" target');
+assert(adminTargets.includes('view-rekap-siswa'), 'Admin flow includes "view-rekap-siswa" target');
 assert(adminTargets.includes('view-admin-config'), 'Admin flow includes "view-admin-config" target');
-assert(adminTargets.includes('ai-assistant-btn'), 'Admin flow includes "ai-assistant-btn" target');
+assert(!adminTargets.includes('ai-assistant-btn'), 'Admin flow does not include removed "ai-assistant-btn" target');
 
 // Verify sidebar coordination flags for Admin
 const adminStep1 = adminSteps.find((s) => s.targetTourId === 'view-admin-verif');
 assert(adminStep1?.requiresSidebarOpen === true, 'Admin verifikasi step has requiresSidebarOpen: true');
-
-const adminAiStep = adminSteps.find((s) => s.targetTourId === 'ai-assistant-btn');
-assert(adminAiStep?.requiresSidebarOpen === false, 'Admin AI assistant step has requiresSidebarOpen: false');
 
 // ----------------------------------------------------
 // Section 5: Superadmin Exemption
@@ -195,7 +191,7 @@ const guruHtml = renderToString(
 );
 assert(guruHtml.length > 0, 'Renders non-empty HTML for Guru when isOpen is true');
 assert(guruHtml.includes(`Langkah 1 dari ${guruSteps.length}`), `Guru HTML includes "Langkah 1 dari ${guruSteps.length}" counter badge`);
-assert(guruHtml.includes('Menu Navigasi'), 'Guru HTML includes Step 1 title "Menu Navigasi"');
+assert(guruHtml.includes('Dashboard Guru'), 'Guru HTML includes Step 1 title "Dashboard Guru"');
 assert(guruHtml.includes('Lewati'), 'Guru HTML includes "Lewati" skip action');
 assert(guruHtml.includes('Lanjut'), 'Guru HTML includes "Lanjut" next action');
 
@@ -210,7 +206,7 @@ const adminHtml = renderToString(
 );
 assert(adminHtml.length > 0, 'Renders non-empty HTML for Admin when isOpen is true');
 assert(adminHtml.includes('Langkah 1 dari 6'), 'Admin HTML includes "Langkah 1 dari 6" counter badge');
-assert(adminHtml.includes('Menu Verifikasi'), 'Admin HTML includes Step 1 title "Menu Verifikasi"');
+assert(adminHtml.includes('Pusat Verifikasi &amp; Supervisi') || adminHtml.includes('Pusat Verifikasi & Supervisi'), 'Admin HTML includes Step 1 title "Pusat Verifikasi & Supervisi"');
 assert(adminHtml.includes('Lewati'), 'Admin HTML includes "Lewati" skip action');
 assert(adminHtml.includes('Lanjut'), 'Admin HTML includes "Lanjut" next action');
 
