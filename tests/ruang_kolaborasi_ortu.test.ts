@@ -131,10 +131,14 @@ assert.equal(validateIzinPayload({ siswaId: 's1', tanggalMulai: '2026-11-27', ta
 assert.equal(validateIzinPayload({ siswaId: 's1', tanggalMulai: '2026-11-01', tanggalSelesai: '2026-12-15', alasan: 'Panjang' }).valid, false);
 assert.equal(validateIzinPayload({ siswaId: 's1', tanggalMulai: '2026-11-25', tanggalSelesai: '2026-11-27', alasan: 'Demam' }).valid, true);
 
-// 10. Static verification on KolaborasiOrtuView.tsx (no XSS Swal HTML modal, realtime, semantic badges, upload, absensi sync error check)
+// 10. Static verification on KolaborasiOrtuView.tsx (no XSS Swal HTML modal, zero Realtime WebSocket burden, explicit column projection + limits, anti N+1 batch sync, TTL cache, semantic badges, upload)
 const kolabViewSrc = fs.readFileSync(path.join(process.cwd(), 'src', 'components', 'KolaborasiOrtuView.tsx'), 'utf8');
 assert.ok(!kolabViewSrc.includes('swal-kolab-siswa'), 'Create topic modal must use React state, not raw HTML Swal');
-assert.ok(kolabViewSrc.includes('postgres_changes'), 'KolaborasiOrtuView must subscribe to Supabase Realtime');
+assert.ok(!kolabViewSrc.includes('postgres_changes') && !kolabViewSrc.includes('.channel('), 'KolaborasiOrtuView must not hold persistent Supabase Realtime WebSocket channels');
+assert.ok(!kolabViewSrc.includes(".select('*')"), 'KolaborasiOrtuView must use explicit column projection instead of SELECT * to minimize Supabase egress');
+assert.ok(kolabViewSrc.includes('visibilitychange'), 'KolaborasiOrtuView must use throttled visibility-aware refresh');
+assert.ok(kolabViewSrc.includes('monitorCacheRef'), 'KolaborasiOrtuView must cache Monitoring tab queries with TTL');
+assert.ok(kolabViewSrc.includes(".in('tanggal', dates)"), 'handleProcessIzin must batch-query existing attendance rows instead of N+1 loop');
 assert.ok(kolabViewSrc.includes('uploadToDrive'), 'KolaborasiOrtuView must support file upload via uploadToDrive');
 assert.ok(kolabViewSrc.includes('getAttendanceBadgeClasses'), 'KolaborasiOrtuView must render semantic attendance badges');
 assert.ok(kolabViewSrc.includes('syncErrors'), 'handleProcessIzin must track and surface absensi sync errors');

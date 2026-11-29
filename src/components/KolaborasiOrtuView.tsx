@@ -152,6 +152,11 @@ export default function KolaborasiOrtuView({ user }: { user: AppUser }) {
   const [uploadProgress, setUploadProgress] = useState(0);
   const [submittingIzin, setSubmittingIzin] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const monitorCacheRef = useRef<
+    Map<string, { ts: number; absensi: any[]; gerbang: any[]; nilai: any[] }>
+  >(new Map());
+  const lastTopicsFetchRef = useRef<number>(0);
+  const lastManualRefreshRef = useRef<number>(0);
 
   const selectedStudent = useMemo(
     () => students.find((s) => s.id === selectedSiswaId) || null,
@@ -252,7 +257,7 @@ export default function KolaborasiOrtuView({ user }: { user: AppUser }) {
     }
   }, [isOrtu, sekolahId, user?.id]);
 
-  // 2. Load topics & izin list
+  // 2. Load topics & izin list (parallel, explicit column projection, bounded limits)
   const loadTopicsAndIzin = useCallback(async () => {
     if (isOrtu && students.length === 0) {
       setTopics([]);
@@ -264,27 +269,31 @@ export default function KolaborasiOrtuView({ user }: { user: AppUser }) {
     try {
       let topQuery = supabase
         .from('kolaborasi_topik')
-        .select('*')
+        .select('id, sekolah_id, siswa_id, kelas, judul, kategori, dibuat_oleh_id, dibuat_oleh_nama, dibuat_oleh_role, status, last_message_at, created_at')
         .eq('sekolah_id', sekolahId)
-        .order('last_message_at', { ascending: false });
+        .order('last_message_at', { ascending: false })
+        .limit(100);
       if (allowedIds) {
         topQuery = topQuery.in('siswa_id', allowedIds);
       }
-      const { data: topData, error: topErr } = await topQuery;
-      if (topErr) throw topErr;
-      setTopics((topData || []) as TopikItem[]);
 
       let izinQuery = supabase
         .from('izin_siswa_ortu')
-        .select('*')
+        .select('id, sekolah_id, siswa_id, nisn, nama_siswa, kelas, orang_tua_id, orang_tua_nama, tanggal_mulai, tanggal_selesai, jenis, alasan, lampiran_url, status, catatan_guru, diproses_oleh, diproses_at, created_at')
         .eq('sekolah_id', sekolahId)
-        .order('created_at', { ascending: false });
+        .order('created_at', { ascending: false })
+        .limit(100);
       if (allowedIds) {
         izinQuery = izinQuery.in('siswa_id', allowedIds);
       }
-      const { data: izinData, error: izinErr } = await izinQuery;
-      if (izinErr) throw izinErr;
-      setIzinList((izinData || []) as IzinItem[]);
+
+      const [topRes, izinRes] = await Promise.all([topQuery, izinQuery]);
+      if (topRes.error) throw topRes.error;
+      if (izinRes.error) throw izinRes.error;
+
+      setTopics((topRes.data || []) as TopikItem[]);
+      setIzinList((izinRes.data || []) as IzinItem[]);
+      lastTopicsFetchRef.current = Date.now();
       setLoadError(null);
     } catch (err: any) {
       console.error('[KolaborasiOrtuView] loadTopicsAndIzin error:', err);
@@ -300,7 +309,7 @@ export default function KolaborasiOrtuView({ user }: { user: AppUser }) {
     loadTopicsAndIzin();
   }, [loadTopicsAndIzin]);
 
-  // 3. Load messages for selected topic
+  // 3. Load messages for selected topic (explicit column projection + bounded limit)
   const loadMessages = useCallback(async (topicId: string | null) => {
     if (!topicId) {
       setMessages([]);
@@ -310,9 +319,10 @@ export default function KolaborasiOrtuView({ user }: { user: AppUser }) {
     try {
       const { data, error } = await supabase
         .from('kolaborasi_pesan')
-        .select('*')
+        .select('id, topik_id, pengirim_id, pengirim_nama, pengirim_role, isi, lampiran_url, created_at')
         .eq('topik_id', topicId)
-        .order('created_at', { ascending: true });
+        .order('created_at', { ascending: true })
+        .limit(150);
       if (error) throw error;
       setMessages((data || []) as PesanItem[]);
     } catch (err: any) {
@@ -334,42 +344,23 @@ export default function KolaborasiOrtuView({ user }: { user: AppUser }) {
     }
   }, [messages.length, selectedTopicId]);
 
-  // Supabase Realtime subscription for live 2-way updates
+  // Lightweight visibility-aware refresh (0 persistent WebSocket connections; throttled >= 30s)
   useEffect(() => {
-    if (!sekolahId) return;
-    const channel = supabase
-      .channel(`kolaborasi-live-${sekolahId}`)
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'kolaborasi_topik', filter: `sekolah_id=eq.${sekolahId}` },
-        () => {
-          loadTopicsAndIzin();
-        }
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'kolaborasi_pesan', filter: `sekolah_id=eq.${sekolahId}` },
-        (payload: any) => {
-          const changedTopicId = payload?.new?.topik_id || payload?.old?.topik_id;
-          if (selectedTopicId && changedTopicId === selectedTopicId) {
-            loadMessages(selectedTopicId);
-          }
-          loadTopicsAndIzin();
-        }
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'izin_siswa_ortu', filter: `sekolah_id=eq.${sekolahId}` },
-        () => {
-          loadTopicsAndIzin();
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
+    if (typeof document === 'undefined') return;
+    const VISIBILITY_THROTTLE_MS = 30_000;
+    const handleVisibilityChange = () => {
+      if (document.visibilityState !== 'visible') return;
+      if (Date.now() - lastTopicsFetchRef.current < VISIBILITY_THROTTLE_MS) return;
+      loadTopicsAndIzin();
+      if (selectedTopicId) {
+        loadMessages(selectedTopicId);
+      }
     };
-  }, [sekolahId, selectedTopicId, loadTopicsAndIzin, loadMessages]);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [loadTopicsAndIzin, loadMessages, selectedTopicId]);
 
   // Sync izinSiswaId when parent changes header student selector
   useEffect(() => {
@@ -390,90 +381,112 @@ export default function KolaborasiOrtuView({ user }: { user: AppUser }) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [showCreateModal, creatingTopic]);
 
-  // 4. Load monitoring data when tab === 'monitoring' or selectedSiswaId changes
-  const fetchMonitorData = useCallback(async (student: StudentOption | null, signal?: { cancelled: boolean }) => {
-    if (!student) {
-      setAbsensiRows([]);
-      setPresensiGerbangRows([]);
-      setNilaiRows([]);
+  // 4. Load monitoring data with 60s per-student TTL cache & explicit column projections
+  const fetchMonitorData = useCallback(
+    async (student: StudentOption | null, signal?: { cancelled: boolean }, forceRefresh = false) => {
+      if (!student) {
+        setAbsensiRows([]);
+        setPresensiGerbangRows([]);
+        setNilaiRows([]);
+        setMonitorError(null);
+        return;
+      }
+
+      const MONITOR_CACHE_TTL_MS = 60_000;
+      const cached = monitorCacheRef.current.get(student.id);
+      if (!forceRefresh && cached && Date.now() - cached.ts < MONITOR_CACHE_TTL_MS) {
+        setAbsensiRows(cached.absensi);
+        setPresensiGerbangRows(cached.gerbang);
+        setNilaiRows(cached.nilai);
+        setMonitorError(null);
+        return;
+      }
+
+      setLoadingMonitor(true);
       setMonitorError(null);
-      return;
-    }
-    setLoadingMonitor(true);
-    setMonitorError(null);
-    try {
-      const [absRes, presRes, nilRes] = await Promise.all([
-        supabase
-          .from('absensi')
-          .select('*')
-          .eq('sekolah_id', sekolahId)
-          .eq('siswa_id', student.id)
-          .order('tanggal', { ascending: false })
-          .limit(30),
-        supabase
-          .from('presensi_siswa')
-          .select('*')
-          .eq('sekolah_id', sekolahId)
-          .eq('siswa_id', student.id)
-          .order('tanggal', { ascending: false })
-          .limit(20),
-        supabase
-          .from('nilai_siswa')
-          .select('*, asesmen_kolom(nama, kategori)')
-          .eq('sekolah_id', sekolahId)
-          .eq('siswa_id', student.id)
-          .order('updated_at', { ascending: false })
-          .limit(40),
-      ]);
+      try {
+        const [absRes, presRes, nilRes] = await Promise.all([
+          supabase
+            .from('absensi')
+            .select('id, tanggal, status, keterangan, sumber_perubahan')
+            .eq('sekolah_id', sekolahId)
+            .eq('siswa_id', student.id)
+            .order('tanggal', { ascending: false })
+            .limit(30),
+          supabase
+            .from('presensi_siswa')
+            .select('id, tanggal, jam, status')
+            .eq('sekolah_id', sekolahId)
+            .eq('siswa_id', student.id)
+            .order('tanggal', { ascending: false })
+            .limit(20),
+          supabase
+            .from('nilai_siswa')
+            .select('id, mapel, nilai, nama_guru, catatan, asesmen_kolom(nama, kategori)')
+            .eq('sekolah_id', sekolahId)
+            .eq('siswa_id', student.id)
+            .order('updated_at', { ascending: false })
+            .limit(40),
+        ]);
 
-      let finalAbs = absRes.data || [];
-      if (finalAbs.length === 0 && student.nisn && student.nisn !== '-') {
-        const { data: fbAbs } = await supabase
-          .from('absensi')
-          .select('*')
-          .eq('sekolah_id', sekolahId)
-          .eq('nisn', student.nisn)
-          .order('tanggal', { ascending: false })
-          .limit(30);
-        if (fbAbs && fbAbs.length > 0) finalAbs = fbAbs;
-      }
+        let finalAbs = absRes.data || [];
+        if (finalAbs.length === 0 && student.nisn && student.nisn !== '-') {
+          const { data: fbAbs } = await supabase
+            .from('absensi')
+            .select('id, tanggal, status, keterangan, sumber_perubahan')
+            .eq('sekolah_id', sekolahId)
+            .eq('nisn', student.nisn)
+            .order('tanggal', { ascending: false })
+            .limit(30);
+          if (fbAbs && fbAbs.length > 0) finalAbs = fbAbs;
+        }
 
-      let finalNil = nilRes.data || [];
-      if (nilRes.error) {
-        // Fallback without relation join if PostgREST relationship cache is stale
-        const { data: plainNil } = await supabase
-          .from('nilai_siswa')
-          .select('*')
-          .eq('sekolah_id', sekolahId)
-          .eq('siswa_id', student.id)
-          .order('updated_at', { ascending: false })
-          .limit(40);
-        finalNil = plainNil || [];
-      }
-      if (finalNil.length === 0 && student.nisn && student.nisn !== '-') {
-        const { data: fbNil } = await supabase
-          .from('nilai_siswa')
-          .select('*')
-          .eq('sekolah_id', sekolahId)
-          .eq('nisn', student.nisn)
-          .order('updated_at', { ascending: false })
-          .limit(40);
-        if (fbNil && fbNil.length > 0) finalNil = fbNil;
-      }
+        let finalNil: any[] = nilRes.data || [];
+        if (nilRes.error) {
+          // Fallback without relation join if PostgREST relationship cache is stale
+          const { data: plainNil } = await supabase
+            .from('nilai_siswa')
+            .select('id, mapel, nilai, nama_guru, catatan')
+            .eq('sekolah_id', sekolahId)
+            .eq('siswa_id', student.id)
+            .order('updated_at', { ascending: false })
+            .limit(40);
+          finalNil = plainNil || [];
+        }
+        if (finalNil.length === 0 && student.nisn && student.nisn !== '-') {
+          const { data: fbNil } = await supabase
+            .from('nilai_siswa')
+            .select('id, mapel, nilai, nama_guru, catatan')
+            .eq('sekolah_id', sekolahId)
+            .eq('nisn', student.nisn)
+            .order('updated_at', { ascending: false })
+            .limit(40);
+          if (fbNil && fbNil.length > 0) finalNil = fbNil;
+        }
 
-      if (!signal?.cancelled) {
-        setAbsensiRows(finalAbs);
-        setPresensiGerbangRows(presRes.data || []);
-        setNilaiRows(finalNil);
+        const finalGerbang = presRes.data || [];
+        monitorCacheRef.current.set(student.id, {
+          ts: Date.now(),
+          absensi: finalAbs,
+          gerbang: finalGerbang,
+          nilai: finalNil,
+        });
+
+        if (!signal?.cancelled) {
+          setAbsensiRows(finalAbs);
+          setPresensiGerbangRows(finalGerbang);
+          setNilaiRows(finalNil);
+        }
+      } catch (err: any) {
+        if (!signal?.cancelled) {
+          setMonitorError(err?.message || 'Gagal memuat data monitoring siswa.');
+        }
+      } finally {
+        if (!signal?.cancelled) setLoadingMonitor(false);
       }
-    } catch (err: any) {
-      if (!signal?.cancelled) {
-        setMonitorError(err?.message || 'Gagal memuat data monitoring siswa.');
-      }
-    } finally {
-      if (!signal?.cancelled) setLoadingMonitor(false);
-    }
-  }, [sekolahId]);
+    },
+    [sekolahId]
+  );
 
   useEffect(() => {
     if (activeTab !== 'monitoring') return;
@@ -484,14 +497,17 @@ export default function KolaborasiOrtuView({ user }: { user: AppUser }) {
     };
   }, [activeTab, selectedStudent, fetchMonitorData]);
 
-  // Manual refresh handler
+  // Manual refresh handler with 3s cooldown to prevent spam clicks
   const handleManualRefresh = async () => {
+    const now = Date.now();
+    if (refreshing || now - lastManualRefreshRef.current < 3000) return;
+    lastManualRefreshRef.current = now;
     setRefreshing(true);
     try {
       await loadTopicsAndIzin();
       if (selectedTopicId) await loadMessages(selectedTopicId);
       if (activeTab === 'monitoring' && selectedStudent) {
-        await fetchMonitorData(selectedStudent);
+        await fetchMonitorData(selectedStudent, undefined, true);
       }
     } finally {
       setRefreshing(false);
@@ -550,14 +566,18 @@ export default function KolaborasiOrtuView({ user }: { user: AppUser }) {
         throw new Error(topErr?.message || 'Gagal membuat topik diskusi.');
       }
 
-      const { error: msgErr } = await supabase.from('kolaborasi_pesan').insert({
-        sekolah_id: sekolahId,
-        topik_id: insertedTopic.id,
-        pengirim_id: user.id,
-        pengirim_nama: user.nama,
-        pengirim_role: isOrtu ? 'Orang Tua' : user.role || 'Guru',
-        isi: isiClean,
-      });
+      const { data: insertedMsg, error: msgErr } = await supabase
+        .from('kolaborasi_pesan')
+        .insert({
+          sekolah_id: sekolahId,
+          topik_id: insertedTopic.id,
+          pengirim_id: user.id,
+          pengirim_nama: user.nama,
+          pengirim_role: isOrtu ? 'Orang Tua' : user.role || 'Guru',
+          isi: isiClean,
+        })
+        .select('id, topik_id, pengirim_id, pengirim_nama, pengirim_role, isi, lampiran_url, created_at')
+        .single();
 
       if (msgErr) {
         // Roll back orphaned topic so no empty ghost thread remains
@@ -567,7 +587,11 @@ export default function KolaborasiOrtuView({ user }: { user: AppUser }) {
 
       setShowCreateModal(false);
       showToast('Berhasil', 'Topik diskusi berhasil dibuat.', 'success');
-      await loadTopicsAndIzin();
+      // Direct local state update (0 redundant full-table re-fetch queries)
+      setTopics((prev) => [insertedTopic as TopikItem, ...prev.filter((t) => t.id !== insertedTopic.id)]);
+      if (insertedMsg) {
+        setMessages([insertedMsg as PesanItem]);
+      }
       setSelectedTopicId(insertedTopic.id);
     } catch (err: any) {
       showToast('Gagal Membuat Topik', err?.message || 'Terjadi kesalahan.', 'error');
@@ -576,21 +600,25 @@ export default function KolaborasiOrtuView({ user }: { user: AppUser }) {
     }
   };
 
-  // Send reply
+  // Send reply (direct local state update — 0 redundant re-fetches)
   const handleSendReply = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!selectedTopicId || !replyText.trim() || sendingReply) return;
     setSendingReply(true);
     try {
       const nowIso = new Date().toISOString();
-      const { error } = await supabase.from('kolaborasi_pesan').insert({
-        sekolah_id: sekolahId,
-        topik_id: selectedTopicId,
-        pengirim_id: user.id,
-        pengirim_nama: user.nama,
-        pengirim_role: isOrtu ? 'Orang Tua' : user.role || 'Guru',
-        isi: replyText.trim(),
-      });
+      const { data: insertedMsg, error } = await supabase
+        .from('kolaborasi_pesan')
+        .insert({
+          sekolah_id: sekolahId,
+          topik_id: selectedTopicId,
+          pengirim_id: user.id,
+          pengirim_nama: user.nama,
+          pengirim_role: isOrtu ? 'Orang Tua' : user.role || 'Guru',
+          isi: replyText.trim(),
+        })
+        .select('id, topik_id, pengirim_id, pengirim_nama, pengirim_role, isi, lampiran_url, created_at')
+        .single();
       if (error) throw error;
 
       const { error: updErr } = await supabase
@@ -602,8 +630,13 @@ export default function KolaborasiOrtuView({ user }: { user: AppUser }) {
       }
 
       setReplyText('');
-      await loadMessages(selectedTopicId);
-      await loadTopicsAndIzin();
+      if (insertedMsg) {
+        setMessages((prev) => [...prev, insertedMsg as PesanItem]);
+      }
+      setTopics((prev) => {
+        const updated = prev.map((t) => (t.id === selectedTopicId ? { ...t, last_message_at: nowIso } : t));
+        return updated.sort((a, b) => (b.last_message_at || '').localeCompare(a.last_message_at || ''));
+      });
     } catch (err: any) {
       showToast('Gagal Mengirim', err?.message || 'Terjadi kesalahan.', 'error');
     } finally {
@@ -622,7 +655,7 @@ export default function KolaborasiOrtuView({ user }: { user: AppUser }) {
       return;
     }
     showToast('Status Diperbarui', `Topik ditandai ${nextStatus}.`, 'success');
-    await loadTopicsAndIzin();
+    setTopics((prev) => prev.map((t) => (t.id === topic.id ? { ...t, status: nextStatus } : t)));
   };
 
   // Upload attachment for parent leave request using existing driveUpload utility
@@ -675,26 +708,32 @@ export default function KolaborasiOrtuView({ user }: { user: AppUser }) {
     }
     setSubmittingIzin(true);
     try {
-      const { error } = await supabase.from('izin_siswa_ortu').insert({
-        sekolah_id: sekolahId,
-        siswa_id: targetStudent.id,
-        nisn: targetStudent.nisn,
-        nama_siswa: targetStudent.nama_siswa,
-        kelas: targetStudent.kelas,
-        orang_tua_id: user.id,
-        orang_tua_nama: user.nama,
-        tanggal_mulai: izinMulai,
-        tanggal_selesai: izinSelesai,
-        jenis: izinJenis,
-        alasan: izinAlasan.trim(),
-        lampiran_url: izinLampiran.trim() || null,
-        status: 'Menunggu',
-      });
+      const { data: insertedIzin, error } = await supabase
+        .from('izin_siswa_ortu')
+        .insert({
+          sekolah_id: sekolahId,
+          siswa_id: targetStudent.id,
+          nisn: targetStudent.nisn,
+          nama_siswa: targetStudent.nama_siswa,
+          kelas: targetStudent.kelas,
+          orang_tua_id: user.id,
+          orang_tua_nama: user.nama,
+          tanggal_mulai: izinMulai,
+          tanggal_selesai: izinSelesai,
+          jenis: izinJenis,
+          alasan: izinAlasan.trim(),
+          lampiran_url: izinLampiran.trim() || null,
+          status: 'Menunggu',
+        })
+        .select('id, sekolah_id, siswa_id, nisn, nama_siswa, kelas, orang_tua_id, orang_tua_nama, tanggal_mulai, tanggal_selesai, jenis, alasan, lampiran_url, status, catatan_guru, diproses_oleh, diproses_at, created_at')
+        .single();
       if (error) throw error;
       setIzinAlasan('');
       setIzinLampiran('');
       showToast('Pengajuan Terkirim', 'Permohonan izin berhasil dikirim ke pihak sekolah.', 'success');
-      await loadTopicsAndIzin();
+      if (insertedIzin) {
+        setIzinList((prev) => [insertedIzin as IzinItem, ...prev]);
+      }
     } catch (err: any) {
       showToast('Gagal Mengajukan', err?.message || 'Terjadi kesalahan.', 'error');
     } finally {
@@ -724,10 +763,10 @@ export default function KolaborasiOrtuView({ user }: { user: AppUser }) {
       return;
     }
     showToast('Dibatalkan', 'Pengajuan izin berhasil dibatalkan.', 'success');
-    await loadTopicsAndIzin();
+    setIzinList((prev) => prev.filter((i) => i.id !== item.id));
   };
 
-  // Teacher/Admin approve or reject leave request with verified absensi sync
+  // Teacher/Admin approve or reject leave request with batched absensi sync (anti N+1)
   const handleProcessIzin = async (item: IzinItem, decision: 'Disetujui' | 'Ditolak') => {
     const { value: catatan, isConfirmed } = await Swal.fire({
       title: decision === 'Disetujui' ? 'Setujui Pengajuan Izin?' : 'Tolak Pengajuan Izin?',
@@ -751,11 +790,12 @@ export default function KolaborasiOrtuView({ user }: { user: AppUser }) {
 
     try {
       const nowIso = new Date().toISOString();
+      const catatanClean = (catatan || '').trim() || null;
       const { error: updErr } = await supabase
         .from('izin_siswa_ortu')
         .update({
           status: decision,
-          catatan_guru: (catatan || '').trim() || null,
+          catatan_guru: catatanClean,
           diproses_oleh: user.nama,
           diproses_at: nowIso,
           updated_at: nowIso,
@@ -763,6 +803,15 @@ export default function KolaborasiOrtuView({ user }: { user: AppUser }) {
         .eq('id', item.id);
 
       if (updErr) throw updErr;
+
+      // Update local state immediately (0 full-table re-fetch)
+      setIzinList((prev) =>
+        prev.map((i) =>
+          i.id === item.id
+            ? { ...i, status: decision, catatan_guru: catatanClean, diproses_oleh: user.nama, diproses_at: nowIso }
+            : i
+        )
+      );
 
       if (decision === 'Disetujui') {
         const rows = buildAbsensiRowsFromIzin({
@@ -778,37 +827,56 @@ export default function KolaborasiOrtuView({ user }: { user: AppUser }) {
           diubahOleh: user.nama,
         });
 
+        const dates = rows.map((r) => r.tanggal);
         const syncErrors: string[] = [];
-        for (const r of rows) {
-          const { data: existing, error: findErr } = await supabase
-            .from('absensi')
-            .select('id')
-            .eq('sekolah_id', sekolahId)
-            .eq('siswa_id', r.siswa_id)
-            .eq('tanggal', r.tanggal)
-            .maybeSingle();
 
-          if (findErr) {
-            syncErrors.push(`${r.tanggal}: ${findErr.message}`);
-            continue;
+        // 1 single query to fetch all existing attendance rows in the date range
+        const { data: existingRows, error: findErr } = await supabase
+          .from('absensi')
+          .select('id, tanggal')
+          .eq('sekolah_id', sekolahId)
+          .eq('siswa_id', item.siswa_id)
+          .in('tanggal', dates);
+
+        if (findErr) {
+          syncErrors.push(findErr.message);
+        } else {
+          const existingByDate = new Map<string, string>();
+          (existingRows || []).forEach((e: any) => {
+            if (e.tanggal && e.id) existingByDate.set(e.tanggal, e.id);
+          });
+
+          const toInsert = rows.filter((r) => !existingByDate.has(r.tanggal));
+          const toUpdate = rows
+            .filter((r) => existingByDate.has(r.tanggal))
+            .map((r) => ({ id: existingByDate.get(r.tanggal)!, row: r }));
+
+          // 1 single batch insert for all new dates
+          if (toInsert.length > 0) {
+            const { error: insErr } = await supabase.from('absensi').insert(toInsert);
+            if (insErr) syncErrors.push(insErr.message);
           }
 
-          if (existing?.id) {
-            const { error: absUpdErr } = await supabase.from('absensi').update(r).eq('id', existing.id);
-            if (absUpdErr) syncErrors.push(`${r.tanggal}: ${absUpdErr.message}`);
-          } else {
-            const { error: absInsErr } = await supabase.from('absensi').insert(r);
-            if (absInsErr) syncErrors.push(`${r.tanggal}: ${absInsErr.message}`);
+          // Parallel updates only for pre-existing dates
+          if (toUpdate.length > 0) {
+            const updateResults = await Promise.all(
+              toUpdate.map(({ id, row }) => supabase.from('absensi').update(row).eq('id', id))
+            );
+            updateResults.forEach((res, idx) => {
+              if (res.error) syncErrors.push(`${toUpdate[idx].row.tanggal}: ${res.error.message}`);
+            });
           }
         }
+
+        // Invalidate Monitoring cache for this student so next view shows updated attendance
+        monitorCacheRef.current.delete(item.siswa_id);
 
         if (syncErrors.length > 0) {
           showToast(
             'Disetujui dengan Peringatan',
-            `Status izin disetujui, namun ${syncErrors.length} tanggal gagal sinkron ke absensi (${syncErrors[0]}).`,
+            `Status izin disetujui, namun sinkron absensi mengalami kendala (${syncErrors[0]}).`,
             'warning'
           );
-          await loadTopicsAndIzin();
           return;
         }
       }
@@ -820,7 +888,6 @@ export default function KolaborasiOrtuView({ user }: { user: AppUser }) {
           : 'Pengajuan izin telah ditolak.',
         'success'
       );
-      await loadTopicsAndIzin();
     } catch (err: any) {
       showToast('Gagal Memproses', err?.message || 'Terjadi kesalahan.', 'error');
     }

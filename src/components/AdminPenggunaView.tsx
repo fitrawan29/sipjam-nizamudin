@@ -938,6 +938,7 @@ export default function AdminPenggunaView({ user }: AdminPenggunaViewProps) {
       .map((s: any) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.kelas || '-')} — ${escapeHtml(s.nama_siswa || '-')}</option>`)
       .join('');
 
+    let didUnlink = false;
     const { value: addForm } = await Swal.fire({
       title: `Tautan Siswa: ${item.nama}`,
       width: '480px',
@@ -976,9 +977,9 @@ export default function AdminPenggunaView({ user }: AdminPenggunaViewProps) {
             if (unlErr) {
               showToast('Gagal Melepas', unlErr.message, 'error');
             } else {
+              didUnlink = true;
               btn.parentElement?.remove();
               showToast('Berhasil', 'Tautan siswa dilepas.', 'success');
-              handleLoadAndSync(false);
             }
           });
         });
@@ -1000,10 +1001,13 @@ export default function AdminPenggunaView({ user }: AdminPenggunaViewProps) {
       });
       if (insErr) {
         showToast('Gagal Menautkan', insErr.message, 'error');
+        if (didUnlink) handleLoadAndSync(false);
       } else {
         showToast('Berhasil', 'Siswa berhasil ditautkan ke akun Orang Tua.', 'success');
         handleLoadAndSync(false);
       }
+    } else if (didUnlink) {
+      handleLoadAndSync(false);
     }
   };
 
