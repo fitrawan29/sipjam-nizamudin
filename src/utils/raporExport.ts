@@ -20,11 +20,23 @@ export interface ClassComparisonItem {
 
 export interface RaporExportPayload {
   schoolName?: string;
+  schoolNpsn?: string;
+  schoolAddress?: string;
   namaSiswa: string;
   nisn: string;
   kelas: string;
+  fase?: string;
   semester: string;
   tahunAjaran: string;
+  identitas?: {
+    nis?: string | null;
+    tempat_lahir?: string | null;
+    tanggal_lahir?: string | null;
+    alamat?: string | null;
+    nama_ayah?: string | null;
+    nama_ibu?: string | null;
+    sekolah_asal?: string | null;
+  };
   scores: RaporExportSubject[];
   kokurikuler: string;
   ekstrakurikuler: EkstrakurikulerItem[];
@@ -34,6 +46,9 @@ export interface RaporExportPayload {
     alpa: number;
   };
   catatanWali: string;
+  kenaikanKelas?: string;
+  verificationCode?: string;
+  verificationUrl?: string;
   classComparison?: ClassComparisonItem[];
   waliNama: string;
   waliNip?: string | null;
@@ -374,17 +389,19 @@ export async function buildRaporDocxBuffer(payload: RaporExportPayload): Promise
   if (payload.schoolName) {
     bodyParts.push(docxParagraph(payload.schoolName.toUpperCase(), { bold: true, align: 'center', size: 24, spaceAfter: 40 }));
   }
-  bodyParts.push(docxParagraph('LAPORAN HASIL BELAJAR (E-RAPOR SMA)', { bold: true, align: 'center', size: 26, spaceAfter: 40 }));
-  bodyParts.push(docxParagraph(`KURIKULUM DEEP LEARNING — SEMESTER ${payload.semester.toUpperCase()} TAHUN AJARAN ${payload.tahunAjaran}`, { bold: true, align: 'center', size: 20, spaceAfter: 180 }));
+  bodyParts.push(docxParagraph('LAPORAN HASIL BELAJAR (RAPOR)', { bold: true, align: 'center', size: 26, spaceAfter: 40 }));
+  bodyParts.push(docxParagraph(`KURIKULUM MERDEKA — SEMESTER ${payload.semester.toUpperCase()} TAHUN PELAJARAN ${payload.tahunAjaran}`, { bold: true, align: 'center', size: 20, spaceAfter: 180 }));
 
+  const nisNisnDocx = [payload.identitas?.nis?.trim(), payload.nisn].filter(Boolean).join(' / ') || '-';
   bodyParts.push(docxTable([
-    `<w:tr>${docxCell('Nama Siswa', { width: 1800, bold: true, noBorder: true })}${docxCell(`: ${payload.namaSiswa}`, { width: 3200, bold: true, noBorder: true })}${docxCell('Kelas', { width: 1600, bold: true, noBorder: true })}${docxCell(`: ${payload.kelas}`, { width: 3038, bold: true, noBorder: true })}</w:tr>`,
-    `<w:tr>${docxCell('NISN', { width: 1800, bold: true, noBorder: true })}${docxCell(`: ${payload.nisn}`, { width: 3200, noBorder: true })}${docxCell('Semester', { width: 1600, bold: true, noBorder: true })}${docxCell(`: ${payload.semester}`, { width: 3038, noBorder: true })}</w:tr>`,
-    `<w:tr>${docxCell('Tahun Ajaran', { width: 1800, bold: true, noBorder: true })}${docxCell(`: ${payload.tahunAjaran}`, { width: 3200, noBorder: true })}${docxCell('', { width: 1600, noBorder: true })}${docxCell('', { width: 3038, noBorder: true })}</w:tr>`
+    `<w:tr>${docxCell('Nama Peserta Didik', { width: 1800, bold: true, noBorder: true })}${docxCell(`: ${payload.namaSiswa}`, { width: 3200, bold: true, noBorder: true })}${docxCell('Kelas', { width: 1600, bold: true, noBorder: true })}${docxCell(`: ${payload.kelas}`, { width: 3038, bold: true, noBorder: true })}</w:tr>`,
+    `<w:tr>${docxCell('NIS / NISN', { width: 1800, bold: true, noBorder: true })}${docxCell(`: ${nisNisnDocx}`, { width: 3200, noBorder: true })}${docxCell('Fase', { width: 1600, bold: true, noBorder: true })}${docxCell(`: ${payload.fase || '-'}`, { width: 3038, noBorder: true })}</w:tr>`,
+    `<w:tr>${docxCell('Sekolah', { width: 1800, bold: true, noBorder: true })}${docxCell(`: ${payload.schoolName || '-'}`, { width: 3200, noBorder: true })}${docxCell('Semester', { width: 1600, bold: true, noBorder: true })}${docxCell(`: ${payload.semester}`, { width: 3038, noBorder: true })}</w:tr>`,
+    `<w:tr>${docxCell('Alamat', { width: 1800, bold: true, noBorder: true })}${docxCell(`: ${payload.schoolAddress || '-'}`, { width: 3200, noBorder: true })}${docxCell('Tahun Pelajaran', { width: 1600, bold: true, noBorder: true })}${docxCell(`: ${payload.tahunAjaran}`, { width: 3038, noBorder: true })}</w:tr>`
   ], false));
 
   bodyParts.push(docxParagraph('', { spaceAfter: 120 }));
-  bodyParts.push(docxParagraph('A. NILAI CAPAIAN PEMBELAJARAN', { bold: true, size: 22, spaceAfter: 80 }));
+  bodyParts.push(docxParagraph('A. NILAI DAN CAPAIAN KOMPETENSI', { bold: true, size: 22, spaceAfter: 80 }));
 
   const scoreRows = [
     `<w:tr>${docxCell('No', { width: 650, bold: true, align: 'center', shade: 'E2E8F0' })}${docxCell('Mata Pelajaran', { width: 2500, bold: true, shade: 'E2E8F0' })}${docxCell('Nilai Akhir', { width: 1150, bold: true, align: 'center', shade: 'E2E8F0' })}${docxCell('Capaian Kompetensi / Capaian Pembelajaran', { width: 5338, bold: true, shade: 'E2E8F0' })}</w:tr>`
@@ -432,6 +449,14 @@ export async function buildRaporDocxBuffer(payload: RaporExportPayload): Promise
     `<w:tr>${docxCell(payload.catatanWali, { width: 9638, italic: true })}</w:tr>`
   ], true));
 
+  if (payload.kenaikanKelas) {
+    bodyParts.push(docxParagraph('', { spaceAfter: 120 }));
+    bodyParts.push(docxParagraph('KETERANGAN KENAIKAN KELAS / KELULUSAN', { bold: true, size: 22, spaceAfter: 80 }));
+    bodyParts.push(docxTable([
+      `<w:tr>${docxCell(payload.kenaikanKelas, { width: 9638, bold: true })}</w:tr>`
+    ], true));
+  }
+
   if (payload.classComparison && payload.classComparison.length > 0) {
     bodyParts.push(docxParagraph('', { spaceAfter: 120 }));
     bodyParts.push(docxParagraph('F. PERKEMBANGAN MURID VS RATA-RATA KELAS', { bold: true, size: 22, spaceAfter: 80 }));
@@ -455,6 +480,16 @@ export async function buildRaporDocxBuffer(payload: RaporExportPayload): Promise
         `<w:tr>${docxCell('\n\n...........................................', { width: 4819, align: 'center', noBorder: true })}${docxCell(`\n\n${payload.waliNama}${payload.waliNip ? `\nNIP. ${payload.waliNip}` : ''}`, { width: 4819, align: 'center', bold: true, noBorder: true })}</w:tr>`
       ];
   bodyParts.push(docxTable(sigCols, false));
+
+  if (payload.verificationCode) {
+    bodyParts.push(docxParagraph('', { spaceAfter: 120 }));
+    bodyParts.push(
+      docxParagraph(
+        `Kode Verifikasi Rapor Resmi: ${payload.verificationCode}${payload.verificationUrl ? ` (${payload.verificationUrl})` : ''}`,
+        { size: 18, italic: true, spaceAfter: 40 }
+      )
+    );
+  }
 
   const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">

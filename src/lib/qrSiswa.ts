@@ -100,6 +100,7 @@ const QR_SPECS_L: QrVersionSpec[] = [
   { version: 2, totalCodewords: 44, dataCodewords: 34, ecCodewords: 10, alignCoords: [6, 18] },
   { version: 3, totalCodewords: 70, dataCodewords: 55, ecCodewords: 15, alignCoords: [6, 22] },
   { version: 4, totalCodewords: 100, dataCodewords: 80, ecCodewords: 20, alignCoords: [6, 26] },
+  { version: 5, totalCodewords: 134, dataCodewords: 108, ecCodewords: 26, alignCoords: [6, 30] },
 ];
 
 function encodeQrData(text: string): { spec: QrVersionSpec; codewords: Uint8Array } {
@@ -109,7 +110,7 @@ function encodeQrData(text: string): { spec: QrVersionSpec; codewords: Uint8Arra
 
   const spec = QR_SPECS_L.find(s => s.dataCodewords >= byteLength);
   if (!spec) {
-    throw new Error(`Data too large for QR generator (${text.length} chars). Maximum is 78 bytes.`);
+    throw new Error(`Data too large for QR generator (${text.length} chars). Maximum is 106 bytes.`);
   }
 
   const data = new Uint8Array(spec.dataCodewords);
@@ -1130,3 +1131,84 @@ export function printStudentQrCardWithSchool({
   `);
   printWindow.document.close();
 }
+
+// ============================================================================
+// 4. RAPOR KURIKULUM MERDEKA VERIFICATION QR HELPERS
+// ============================================================================
+
+export interface RaporVerificationParams {
+  nisn: string;
+  kelas: string;
+  semester: string;
+  tahunAjaran: string;
+  sekolahId?: string | null;
+  avgScore?: number | null;
+}
+
+/**
+ * Generates a deterministic 12-character verification code for an official Rapor.
+ */
+export function computeRaporVerificationCode(params: RaporVerificationParams): string {
+  const canonical = [
+    'SIPJAM-KM-V1',
+    (params.nisn || '').trim(),
+    (params.kelas || '').trim().toUpperCase(),
+    (params.semester || '').trim().toLowerCase(),
+    (params.tahunAjaran || '').trim(),
+    (params.sekolahId || '').trim(),
+    typeof params.avgScore === 'number' && Number.isFinite(params.avgScore) ? params.avgScore.toFixed(1) : '-',
+  ].join('|');
+
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b9;
+  for (let i = 0; i < canonical.length; i++) {
+    const ch = canonical.charCodeAt(i);
+    h1 ^= ch;
+    h1 = Math.imul(h1, 0x01000193) >>> 0;
+    h2 ^= ch + (i * 17);
+    h2 = Math.imul(h2, 0x85ebca6b) >>> 0;
+  }
+  const part1 = h1.toString(36).toUpperCase().padStart(6, '0').slice(0, 6);
+  const part2 = h2.toString(36).toUpperCase().padStart(6, '0').slice(0, 6);
+  return `${part1}-${part2}`;
+}
+
+export function verifyRaporVerificationCode(params: RaporVerificationParams, code: string): boolean {
+  if (!code) return false;
+  return computeRaporVerificationCode(params) === code.trim().toUpperCase();
+}
+
+/**
+ * Builds a compact QR payload (URL to /verif-rapor, falling back to compact token if > 106 bytes).
+ */
+export function buildRaporQrPayload(
+  origin: string,
+  params: RaporVerificationParams & { namaSiswa?: string; schoolName?: string }
+): { qrText: string; verificationCode: string; verificationUrl: string } {
+  const verificationCode = computeRaporVerificationCode(params);
+  const semCode = (params.semester || '').toLowerCase().includes('genap') ? '2' : '1';
+  const taCode = (params.tahunAjaran || '').replace(/[^0-9]/g, '').slice(0, 8);
+  const avgStr = typeof params.avgScore === 'number' && Number.isFinite(params.avgScore) ? params.avgScore.toFixed(1) : '';
+  const query = new URLSearchParams({
+    n: (params.nisn || '').trim(),
+    k: (params.kelas || '').trim(),
+    sm: semCode,
+    ta: taCode,
+    c: verificationCode,
+  });
+  if (avgStr) query.set('a', avgStr);
+  if (params.sekolahId) query.set('sid', params.sekolahId.slice(0, 8));
+
+  const cleanOrigin = (origin || '').replace(/\/+$/, '');
+  const fullUrl = cleanOrigin ? `${cleanOrigin}/verif-rapor?${query.toString()}` : `/verif-rapor?${query.toString()}`;
+  const byteLen = new TextEncoder().encode(fullUrl).length;
+
+  if (byteLen <= 106) {
+    return { qrText: fullUrl, verificationCode, verificationUrl: fullUrl };
+  }
+
+  // Fallback compact payload guaranteed <= 106 bytes for QR Version 5-L
+  const compact = `SIPJAM-RAPOR|${(params.nisn || '').trim()}|${(params.kelas || '').trim()}|${semCode}|${taCode}|${verificationCode}`;
+  return { qrText: compact, verificationCode, verificationUrl: fullUrl };
+}
+

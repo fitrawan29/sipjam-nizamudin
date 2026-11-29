@@ -15,6 +15,14 @@ import { formatKepalaSekolahLabel, formatRaporSubjectName } from '@/utils/textUt
 import { downloadRaporXlsx, downloadRaporDocx, RaporExportPayload, EkstrakurikulerItem } from '@/utils/raporExport';
 import { checkIsKepalaSekolah } from '@/hooks/useKepalaSekolah';
 import { isMatchingWaliGuru, findLastKbmJournal, resolveDailyStudentAttendance } from '@/lib/presensiIntervensi';
+import { buildRaporQrPayload, generateStudentQrDataUrl } from '@/lib/qrSiswa';
+import {
+  RaporSampulPage,
+  RaporIdentitasPage,
+  RaporIdentitasData,
+  RaporSchoolProfile,
+  resolveKurikulumMerdekaFase,
+} from './RaporKurikulumMerdeka';
 
 const ROMAN_TO_NUM: Record<string, string> = {
   xii: '12', xi: '11', x: '10', ix: '9', viii: '8', vii: '7',
@@ -73,6 +81,25 @@ interface StudentItem {
   kelas: string;
   gender?: string | null;
   agama?: string | null;
+  no_hp_ortu?: string | null;
+  nis?: string | null;
+  tempat_lahir?: string | null;
+  tanggal_lahir?: string | null;
+  status_keluarga?: string | null;
+  anak_ke?: string | null;
+  alamat?: string | null;
+  sekolah_asal?: string | null;
+  diterima_kelas?: string | null;
+  diterima_tanggal?: string | null;
+  nama_ayah?: string | null;
+  nama_ibu?: string | null;
+  alamat_ortu?: string | null;
+  pekerjaan_ayah?: string | null;
+  pekerjaan_ibu?: string | null;
+  nama_wali?: string | null;
+  alamat_wali?: string | null;
+  pekerjaan_wali?: string | null;
+  telp_wali?: string | null;
 }
 
 interface SubjectScoreItem {
@@ -181,6 +208,13 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
   const [catatanWaliMap, setCatatanWaliMap] = useState<Record<string, string>>({});
   const [kokurikulerMap, setKokurikulerMap] = useState<Record<string, string>>({});
   const [ekstrakurikulerMap, setEkstrakurikulerMap] = useState<Record<string, EkstrakurikulerItem[]>>({});
+  const [identitasMap, setIdentitasMap] = useState<Record<string, RaporIdentitasData>>({});
+  const [kenaikanKelasMap, setKenaikanKelasMap] = useState<Record<string, string>>({});
+  const [includeSampul, setIncludeSampul] = useState<boolean>(true);
+  const [includeIdentitas, setIncludeIdentitas] = useState<boolean>(true);
+  const [schoolProfile, setSchoolProfile] = useState<RaporSchoolProfile>({
+    nama: user?.sekolah_nama || 'SMA NIZAMUDIN',
+  });
   const [editingEkskulStudent, setEditingEkskulStudent] = useState<StudentItem | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isPrinting, setIsPrinting] = useState<boolean>(false);
@@ -204,12 +238,18 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
   const catatanDebounceRef = useRef<NodeJS.Timeout | null>(null);
   const kokurikulerDebounceRef = useRef<NodeJS.Timeout | null>(null);
   const ekskulDebounceRef = useRef<NodeJS.Timeout | null>(null);
+  const identitasDebounceRef = useRef<NodeJS.Timeout | null>(null);
+  const kenaikanDebounceRef = useRef<NodeJS.Timeout | null>(null);
   const catatanRef = useRef(catatanWaliMap);
   catatanRef.current = catatanWaliMap;
   const kokurikulerRef = useRef(kokurikulerMap);
   kokurikulerRef.current = kokurikulerMap;
   const ekskulRef = useRef(ekstrakurikulerMap);
   ekskulRef.current = ekstrakurikulerMap;
+  const identitasRef = useRef(identitasMap);
+  identitasRef.current = identitasMap;
+  const kenaikanRef = useRef(kenaikanKelasMap);
+  kenaikanRef.current = kenaikanKelasMap;
   const hasInitializedConfig = useRef(false);
   const selectedTahunAjaranRef = useRef(selectedTahunAjaran);
   selectedTahunAjaranRef.current = selectedTahunAjaran;
@@ -227,6 +267,8 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
       if (catatanDebounceRef.current) clearTimeout(catatanDebounceRef.current);
       if (kokurikulerDebounceRef.current) clearTimeout(kokurikulerDebounceRef.current);
       if (ekskulDebounceRef.current) clearTimeout(ekskulDebounceRef.current);
+      if (identitasDebounceRef.current) clearTimeout(identitasDebounceRef.current);
+      if (kenaikanDebounceRef.current) clearTimeout(kenaikanDebounceRef.current);
     };
   }, []);
 
@@ -351,13 +393,36 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
       if (!error && data && data.length > 0) {
         let activeTa = '';
         let activeSem = '';
+        const cfgMap: Record<string, string> = {};
 
         data.forEach((item: any) => {
           const k = item.key?.toLowerCase();
+          if (k && item.value) cfgMap[k] = item.value;
           if (k === 'tahun_ajaran' && item.value) activeTa = item.value;
           if (k === 'semester' && item.value) activeSem = item.value;
           if (item.tahun_ajaran && !activeTa) activeTa = item.tahun_ajaran;
           if (item.semester && !activeSem) activeSem = item.semester;
+        });
+
+        let schoolRow: any = null;
+        if (sekolahId) {
+          const { data: sData } = await supabase.from('sekolah').select('*').eq('id', sekolahId).maybeSingle();
+          schoolRow = sData;
+        }
+        setSchoolProfile({
+          nama: cfgMap.kop_sekolah || cfgMap.nama_sekolah || schoolRow?.nama || user?.sekolah_nama || 'SMA NIZAMUDIN',
+          npsn: cfgMap.kop_npsn || cfgMap.npsn || schoolRow?.npsn || null,
+          alamat: cfgMap.kop_alamat || cfgMap.alamat_sekolah || schoolRow?.alamat || null,
+          kelurahan: cfgMap.kop_kelurahan || cfgMap.kelurahan || null,
+          kecamatan: cfgMap.kop_kecamatan || cfgMap.kecamatan || null,
+          kota_kabupaten: cfgMap.kop_kota || cfgMap.kota_kabupaten || schoolRow?.kota_kabupaten || null,
+          provinsi: cfgMap.kop_provinsi || cfgMap.provinsi || schoolRow?.provinsi || null,
+          website: cfgMap.kop_website || cfgMap.website || schoolRow?.website || null,
+          email: cfgMap.kop_email || cfgMap.email || schoolRow?.email || null,
+          telepon: schoolRow?.telepon || null,
+          logo_url: cfgMap.logo_yayasan || cfgMap.logo_kiri || schoolRow?.logo_kiri_url || schoolRow?.logo_url || null,
+          nama_kepala_sekolah: cfgMap.ttd_kepsek_nama || cfgMap.nama_kepsek || cfgMap.nama_kepala_sekolah || schoolRow?.nama_kepala_sekolah || null,
+          nip_kepala_sekolah: cfgMap.ttd_kepsek_nip || cfgMap.nip_kepsek || cfgMap.nip_kepala_sekolah || schoolRow?.nip_kepala_sekolah || null,
         });
 
         const normSem: 'Ganjil' | 'Genap' | null =
@@ -1205,14 +1270,47 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
 
       const kokurikulerKey = `sipjam_rapor_kokurikuler_${selectedKelas}_${selectedSemester}_${selectedTahunAjaran}`;
       const ekskulKey = `sipjam_rapor_ekskul_${selectedKelas}_${selectedSemester}_${selectedTahunAjaran}`;
-      const [loadedKokurikuler, loadedEkskul] = await Promise.all([
+      const identitasKey = `sipjam_rapor_identitas_${selectedKelas}_${selectedTahunAjaran}`;
+      const kenaikanKey = `sipjam_rapor_kenaikan_${selectedKelas}_${selectedSemester}_${selectedTahunAjaran}`;
+      const [loadedKokurikuler, loadedEkskul, loadedIdentitas, loadedKenaikan] = await Promise.all([
         loadPengaturanMap<string>(kokurikulerKey),
-        loadPengaturanMap<EkstrakurikulerItem[]>(ekskulKey)
+        loadPengaturanMap<EkstrakurikulerItem[]>(ekskulKey),
+        loadPengaturanMap<RaporIdentitasData>(identitasKey),
+        loadPengaturanMap<string>(kenaikanKey),
       ]);
+      // Merge DB data_siswa optional identity columns with pengaturan overrides
+      const mergedIdentitas: Record<string, RaporIdentitasData> = { ...loadedIdentitas };
+      sortedStudents.forEach((st: StudentItem) => {
+        const existing = mergedIdentitas[st.nisn] || {};
+        mergedIdentitas[st.nisn] = {
+          nis: existing.nis ?? st.nis ?? '',
+          tempat_lahir: existing.tempat_lahir ?? st.tempat_lahir ?? '',
+          tanggal_lahir: existing.tanggal_lahir ?? st.tanggal_lahir ?? '',
+          status_keluarga: existing.status_keluarga ?? st.status_keluarga ?? '',
+          anak_ke: existing.anak_ke ?? st.anak_ke ?? '',
+          alamat: existing.alamat ?? st.alamat ?? '',
+          sekolah_asal: existing.sekolah_asal ?? st.sekolah_asal ?? '',
+          diterima_kelas: existing.diterima_kelas ?? st.diterima_kelas ?? '',
+          diterima_tanggal: existing.diterima_tanggal ?? st.diterima_tanggal ?? '',
+          nama_ayah: existing.nama_ayah ?? st.nama_ayah ?? '',
+          nama_ibu: existing.nama_ibu ?? st.nama_ibu ?? '',
+          alamat_ortu: existing.alamat_ortu ?? st.alamat_ortu ?? '',
+          pekerjaan_ayah: existing.pekerjaan_ayah ?? st.pekerjaan_ayah ?? '',
+          pekerjaan_ibu: existing.pekerjaan_ibu ?? st.pekerjaan_ibu ?? '',
+          nama_wali: existing.nama_wali ?? st.nama_wali ?? '',
+          alamat_wali: existing.alamat_wali ?? st.alamat_wali ?? '',
+          pekerjaan_wali: existing.pekerjaan_wali ?? st.pekerjaan_wali ?? '',
+          telp_wali: existing.telp_wali ?? st.telp_wali ?? '',
+        };
+      });
       kokurikulerRef.current = loadedKokurikuler;
       setKokurikulerMap(loadedKokurikuler);
       ekskulRef.current = loadedEkskul;
       setEkstrakurikulerMap(loadedEkskul);
+      identitasRef.current = mergedIdentitas;
+      setIdentitasMap(mergedIdentitas);
+      kenaikanRef.current = loadedKenaikan;
+      setKenaikanKelasMap(loadedKenaikan);
     } catch (err: any) {
       if (currentReqId === fetchClassRequestId.current) {
         console.error('Error fetching class data for rapor:', err);
@@ -1321,6 +1419,51 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
     [savePengaturanMap, selectedKelas, selectedSemester, selectedTahunAjaran]
   );
 
+  const saveIdentitasToSupabase = useCallback(
+    async (dataToSave: Record<string, RaporIdentitasData>, options: { throwOnError?: boolean } = {}) => {
+      const ok = await savePengaturanMap(`sipjam_rapor_identitas_${selectedKelas}_${selectedTahunAjaran}`, dataToSave, options);
+      // Best-effort sync to data_siswa optional columns (gracefully ignores schema cache mismatch if migration pending)
+      if (!isTataUsaha && selectedStudent?.id && dataToSave[selectedStudent.nisn]) {
+        const d = dataToSave[selectedStudent.nisn];
+        try {
+          await supabase
+            .from('data_siswa')
+            .update({
+              nis: d.nis || null,
+              tempat_lahir: d.tempat_lahir || null,
+              tanggal_lahir: d.tanggal_lahir || null,
+              status_keluarga: d.status_keluarga || null,
+              anak_ke: d.anak_ke || null,
+              alamat: d.alamat || null,
+              sekolah_asal: d.sekolah_asal || null,
+              diterima_kelas: d.diterima_kelas || null,
+              diterima_tanggal: d.diterima_tanggal || null,
+              nama_ayah: d.nama_ayah || null,
+              nama_ibu: d.nama_ibu || null,
+              alamat_ortu: d.alamat_ortu || null,
+              pekerjaan_ayah: d.pekerjaan_ayah || null,
+              pekerjaan_ibu: d.pekerjaan_ibu || null,
+              nama_wali: d.nama_wali || null,
+              alamat_wali: d.alamat_wali || null,
+              pekerjaan_wali: d.pekerjaan_wali || null,
+              telp_wali: d.telp_wali || null,
+            })
+            .eq('id', selectedStudent.id);
+        } catch {
+          // Schema-cache resilient: pengaturan already persisted
+        }
+      }
+      return ok;
+    },
+    [isTataUsaha, savePengaturanMap, selectedKelas, selectedStudent, selectedTahunAjaran]
+  );
+
+  const saveKenaikanToSupabase = useCallback(
+    (dataToSave: Record<string, string>, options: { throwOnError?: boolean } = {}) =>
+      savePengaturanMap(`sipjam_rapor_kenaikan_${selectedKelas}_${selectedSemester}_${selectedTahunAjaran}`, dataToSave, options),
+    [savePengaturanMap, selectedKelas, selectedSemester, selectedTahunAjaran]
+  );
+
   // Handle Catatan Change with Debounced Auto-save
   const handleCatatanChange = (nisn: string, text: string) => {
     const updated = { ...catatanRef.current, [nisn]: text };
@@ -1378,6 +1521,35 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
     }, 800);
   };
 
+  const handleIdentitasChange = (nisn: string, field: keyof RaporIdentitasData, value: string) => {
+    const prevStudent = identitasRef.current[nisn] || {};
+    const updated = { ...identitasRef.current, [nisn]: { ...prevStudent, [field]: value } };
+    identitasRef.current = updated;
+    setIdentitasMap(updated);
+    const identitasKey = `sipjam_rapor_identitas_${selectedKelas}_${selectedTahunAjaran}`;
+    if (typeof window !== 'undefined') {
+      try { localStorage.setItem(identitasKey, JSON.stringify(updated)); } catch {}
+    }
+    if (identitasDebounceRef.current) clearTimeout(identitasDebounceRef.current);
+    identitasDebounceRef.current = setTimeout(() => {
+      saveIdentitasToSupabase(updated);
+    }, 800);
+  };
+
+  const handleKenaikanChange = (nisn: string, value: string) => {
+    const updated = { ...kenaikanRef.current, [nisn]: value };
+    kenaikanRef.current = updated;
+    setKenaikanKelasMap(updated);
+    const kenaikanKey = `sipjam_rapor_kenaikan_${selectedKelas}_${selectedSemester}_${selectedTahunAjaran}`;
+    if (typeof window !== 'undefined') {
+      try { localStorage.setItem(kenaikanKey, JSON.stringify(updated)); } catch {}
+    }
+    if (kenaikanDebounceRef.current) clearTimeout(kenaikanDebounceRef.current);
+    kenaikanDebounceRef.current = setTimeout(() => {
+      saveKenaikanToSupabase(updated);
+    }, 800);
+  };
+
   // Manual save trigger for Admin & Wali Kelas
   const handleManualSave = async () => {
     if (isTataUsaha) return;
@@ -1389,14 +1561,18 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
       if (catatanDebounceRef.current) clearTimeout(catatanDebounceRef.current);
       if (kokurikulerDebounceRef.current) clearTimeout(kokurikulerDebounceRef.current);
       if (ekskulDebounceRef.current) clearTimeout(ekskulDebounceRef.current);
+      if (identitasDebounceRef.current) clearTimeout(identitasDebounceRef.current);
+      if (kenaikanDebounceRef.current) clearTimeout(kenaikanDebounceRef.current);
       setIsSaving(true);
-      const [catatanOk, kokurikulerOk, ekskulOk] = await Promise.all([
+      const [catatanOk, kokurikulerOk, ekskulOk, identitasOk, kenaikanOk] = await Promise.all([
         saveCatatanToSupabase(catatanRef.current, { throwOnError: true }),
         saveKokurikulerToSupabase(kokurikulerRef.current, { throwOnError: true }),
-        saveEkskulToSupabase(ekskulRef.current, { throwOnError: true })
+        saveEkskulToSupabase(ekskulRef.current, { throwOnError: true }),
+        saveIdentitasToSupabase(identitasRef.current, { throwOnError: true }),
+        saveKenaikanToSupabase(kenaikanRef.current, { throwOnError: true }),
       ]);
-      if (catatanOk && kokurikulerOk && ekskulOk) {
-        showToast('Tersimpan', 'Catatan wali, kokurikuler, dan ekstrakurikuler berhasil disimpan ke database.', 'success');
+      if (catatanOk && kokurikulerOk && ekskulOk && identitasOk && kenaikanOk) {
+        showToast('Tersimpan', 'Identitas, catatan wali, kokurikuler, dan ekstrakurikuler berhasil disimpan ke database.', 'success');
       } else {
         showToast('Penyimpanan Lokal', 'Data disimpan di penyimpanan lokal.', 'info');
       }
@@ -1640,13 +1816,31 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
         rataRataKelas: classSubjectAverageMap[sc.namaMapel] ?? sc.nilaiAkhir
       }));
 
-      const payload: RaporExportPayload = {
-        schoolName,
-        namaSiswa: selectedStudent.nama_siswa,
+      const origin = typeof window !== 'undefined' ? window.location.origin : '';
+      const rawAvg = studentAverageMap[selectedStudent.nisn]?.avg;
+      const avgScore = typeof rawAvg === 'number' && Number.isFinite(rawAvg) ? rawAvg : null;
+      const qrInfo = buildRaporQrPayload(origin, {
         nisn: selectedStudent.nisn,
         kelas: selectedKelas,
         semester: selectedSemester,
         tahunAjaran: selectedTahunAjaran,
+        sekolahId,
+        avgScore,
+        namaSiswa: selectedStudent.nama_siswa,
+        schoolName,
+      });
+
+      const payload: RaporExportPayload = {
+        schoolName: schoolProfile.nama || schoolName,
+        schoolNpsn: schoolProfile.npsn || undefined,
+        schoolAddress: schoolProfile.alamat || undefined,
+        namaSiswa: selectedStudent.nama_siswa,
+        nisn: selectedStudent.nisn,
+        kelas: selectedKelas,
+        fase: resolveKurikulumMerdekaFase(selectedKelas),
+        semester: selectedSemester,
+        tahunAjaran: selectedTahunAjaran,
+        identitas: identitasMap[selectedStudent.nisn] || undefined,
         scores: gradedScores,
         kokurikuler: kokurikulerText,
         ekstrakurikuler: ekskulList,
@@ -1654,6 +1848,9 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
         catatanWali:
           catatanWaliMap[selectedStudent.nisn] ||
           'Menunjukkan perkembangan belajar yang positif. Tingkatkan terus kedisiplinan dan pertahankan motivasi belajar untuk capaian yang lebih baik.',
+        kenaikanKelas: selectedSemester === 'Genap' ? (kenaikanKelasMap[selectedStudent.nisn] || undefined) : undefined,
+        verificationCode: qrInfo.verificationCode,
+        verificationUrl: qrInfo.verificationUrl,
         classComparison,
         waliNama: assignedWaliInfo?.nama_guru || (!isAdmin && !isTataUsaha ? user?.nama : '') || '...........................................',
         waliNip: assignedWaliInfo?.nip ?? (!isAdmin && !isTataUsaha ? user?.nip : undefined),
@@ -2050,46 +2247,114 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
           /* TAB 2: CETAK INDIVIDU RAPOR KURIKULUM MERDEKA */
           selectedStudent ? (
             <div className="neu-card-sm bg-[var(--neu-surface)] rounded-2xl p-4 sm:p-8 lg:p-10 print:bg-white print:text-black print:p-0 print:border-none print:shadow-none print:rounded-none">
+              {/* PRINT SECTION TOGGLES */}
+              <div className="no-print mb-6 pb-4 border-b border-slate-300/60 dark:border-slate-700/60 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-4 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                  <span className="font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-[11px]">
+                    Bagian Cetak:
+                  </span>
+                  <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={includeSampul}
+                      onChange={(e) => setIncludeSampul(e.target.checked)}
+                      className="rounded border-slate-400 text-[#0F766E] focus:ring-[#0F766E]"
+                    />
+                    <span>Sampul Rapor</span>
+                  </label>
+                  <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={includeIdentitas}
+                      onChange={(e) => setIncludeIdentitas(e.target.checked)}
+                      className="rounded border-slate-400 text-[#0F766E] focus:ring-[#0F766E]"
+                    />
+                    <span>Identitas Sekolah &amp; Siswa</span>
+                  </label>
+                </div>
+                <span className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-[#0F766E]/10 text-[#0F766E] dark:text-[#14B8A6]">
+                  Kurikulum Merdeka • Fase {resolveKurikulumMerdekaFase(selectedKelas)}
+                </span>
+              </div>
+
+              {/* HALAMAN 1: SAMPUL RESMI KURIKULUM MERDEKA */}
+              {includeSampul && (
+                <RaporSampulPage
+                  school={schoolProfile}
+                  student={selectedStudent}
+                  identitas={identitasMap[selectedStudent.nisn] || {}}
+                />
+              )}
+
+              {/* HALAMAN 2: IDENTITAS SATUAN PENDIDIKAN & PESERTA DIDIK */}
+              {includeIdentitas && (
+                <RaporIdentitasPage
+                  school={schoolProfile}
+                  student={selectedStudent}
+                  identitas={identitasMap[selectedStudent.nisn] || {}}
+                  canEdit={!isTataUsaha}
+                  effectiveStatus={effectiveStatus}
+                  onChangeField={(field, val) => handleIdentitasChange(selectedStudent.nisn, field, val)}
+                />
+              )}
+
+              {/* HALAMAN 3+: LAPORAN HASIL BELAJAR */}
               {/* SCHOOL PRINT HEADER */}
               <PrintHeader sekolahId={sekolahId} user={user} />
 
               <div className="text-center my-6">
                 <h2 className="text-base sm:text-lg font-black uppercase tracking-wider text-slate-900 dark:text-white print:text-black">
-                  LAPORAN HASIL BELAJAR (E-RAPOR SMA)
+                  LAPORAN HASIL BELAJAR (RAPOR)
                 </h2>
                 <p className="text-xs text-slate-600 dark:text-slate-300 print:text-black font-semibold mt-1 font-num">
-                  KURIKULUM DEEP LEARNING — SEMESTER {selectedSemester.toUpperCase()} TAHUN AJARAN {selectedTahunAjaran}
+                  KURIKULUM MERDEKA — SEMESTER {selectedSemester.toUpperCase()} TAHUN PELAJARAN {selectedTahunAjaran}
                 </p>
               </div>
 
-              {/* STUDENT IDENTITY GRID */}
+              {/* STUDENT IDENTITY GRID (OFFICIAL KURIKULUM MERDEKA) */}
               <div className="neu-inset bg-[var(--neu-inset)] grid grid-cols-1 sm:grid-cols-2 print:grid-cols-2 gap-x-6 gap-y-2 text-xs p-4 rounded-xl mb-6 print:bg-white print:text-black print:border print:border-black print:shadow-none print:rounded-none">
                 <div className="flex flex-wrap sm:flex-nowrap min-w-0 gap-1">
-                  <span className="w-28 shrink-0 font-bold text-slate-600 dark:text-slate-400 print:text-black">Nama Siswa</span>
+                  <span className="w-32 shrink-0 font-bold text-slate-600 dark:text-slate-400 print:text-black">Nama Peserta Didik</span>
                   <span className="font-extrabold text-slate-900 dark:text-white print:text-black min-w-0 break-words">: {selectedStudent.nama_siswa}</span>
                 </div>
                 <div className="flex flex-wrap sm:flex-nowrap min-w-0 gap-1">
-                  <span className="w-28 shrink-0 font-bold text-slate-600 dark:text-slate-400 print:text-black">Kelas</span>
+                  <span className="w-32 shrink-0 font-bold text-slate-600 dark:text-slate-400 print:text-black">Kelas</span>
                   <span className="font-extrabold text-slate-900 dark:text-white print:text-black min-w-0 break-words">: {selectedKelas}</span>
                 </div>
                 <div className="flex flex-wrap sm:flex-nowrap min-w-0 gap-1">
-                  <span className="w-28 shrink-0 font-bold text-slate-600 dark:text-slate-400 print:text-black">NISN</span>
-                  <span className="font-mono font-num text-slate-800 dark:text-slate-200 print:text-black min-w-0 break-words">: {selectedStudent.nisn}</span>
+                  <span className="w-32 shrink-0 font-bold text-slate-600 dark:text-slate-400 print:text-black">NIS / NISN</span>
+                  <span className="font-mono font-num text-slate-800 dark:text-slate-200 print:text-black min-w-0 break-words">
+                    : {[identitasMap[selectedStudent.nisn]?.nis?.trim(), selectedStudent.nisn].filter(Boolean).join(' / ') || '-'}
+                  </span>
                 </div>
                 <div className="flex flex-wrap sm:flex-nowrap min-w-0 gap-1">
-                  <span className="w-28 shrink-0 font-bold text-slate-600 dark:text-slate-400 print:text-black">Semester</span>
+                  <span className="w-32 shrink-0 font-bold text-slate-600 dark:text-slate-400 print:text-black">Fase</span>
+                  <span className="font-bold text-slate-800 dark:text-slate-200 print:text-black min-w-0 break-words">
+                    : {resolveKurikulumMerdekaFase(selectedKelas)}
+                  </span>
+                </div>
+                <div className="flex flex-wrap sm:flex-nowrap min-w-0 gap-1">
+                  <span className="w-32 shrink-0 font-bold text-slate-600 dark:text-slate-400 print:text-black">Sekolah</span>
+                  <span className="text-slate-800 dark:text-slate-200 print:text-black min-w-0 break-words">: {schoolProfile.nama}</span>
+                </div>
+                <div className="flex flex-wrap sm:flex-nowrap min-w-0 gap-1">
+                  <span className="w-32 shrink-0 font-bold text-slate-600 dark:text-slate-400 print:text-black">Semester</span>
                   <span className="text-slate-800 dark:text-slate-200 print:text-black min-w-0 break-words">: {selectedSemester}</span>
                 </div>
                 <div className="flex flex-wrap sm:flex-nowrap min-w-0 gap-1">
-                  <span className="w-28 shrink-0 font-bold text-slate-600 dark:text-slate-400 print:text-black">Tahun Ajaran</span>
+                  <span className="w-32 shrink-0 font-bold text-slate-600 dark:text-slate-400 print:text-black">Alamat</span>
+                  <span className="text-slate-800 dark:text-slate-200 print:text-black min-w-0 break-words">: {schoolProfile.alamat || '-'}</span>
+                </div>
+                <div className="flex flex-wrap sm:flex-nowrap min-w-0 gap-1">
+                  <span className="w-32 shrink-0 font-bold text-slate-600 dark:text-slate-400 print:text-black">Tahun Pelajaran</span>
                   <span className="font-num text-slate-800 dark:text-slate-200 print:text-black min-w-0 break-words">: {selectedTahunAjaran}</span>
                 </div>
               </div>
 
-              {/* SUBJECT SCORES & CAPAIAN PEMBELAJARAN TABLE */}
+              {/* SUBJECT SCORES & CAPAIAN KOMPETENSI TABLE */}
               <div className="mb-6">
                 <h3 className="text-xs font-black uppercase text-slate-900 dark:text-white print:text-black mb-2">
-                  A. Nilai Capaian Pembelajaran
+                  A. Nilai dan Capaian Kompetensi
                 </h3>
                 <div className="neu-inset bg-[var(--neu-inset)] p-2 rounded-xl print:bg-white print:text-black print:p-0 print:border print:border-black print:shadow-none print:rounded-none">
                   <div className="overflow-x-auto rounded-lg print:overflow-visible print:rounded-none">
@@ -2462,6 +2727,30 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
                 );
               })()}
 
+              {/* KETERANGAN KENAIKAN KELAS / KELULUSAN (KHUSUS SEMESTER GENAP) */}
+              {selectedSemester === 'Genap' && (
+                <div className="mb-6 print-avoid-break">
+                  <h3 className="text-xs font-black uppercase text-slate-900 dark:text-white print:text-black mb-2">
+                    Keterangan Kenaikan Kelas / Kelulusan
+                  </h3>
+                  <div className="neu-inset bg-[var(--neu-inset)] rounded-xl p-3 text-xs print:bg-white print:text-black print:border print:border-black print:shadow-none print:rounded-none">
+                    {!isTataUsaha && (
+                      <input
+                        type="text"
+                        aria-label="Keterangan Kenaikan Kelas"
+                        value={kenaikanKelasMap[selectedStudent.nisn] ?? ''}
+                        onChange={(e) => handleKenaikanChange(selectedStudent.nisn, e.target.value)}
+                        placeholder="mis. Naik ke kelas XI / Lulus dari Satuan Pendidikan"
+                        className="neu-input w-full px-3 py-2 rounded-xl text-xs text-slate-800 dark:text-slate-200 print:hidden"
+                      />
+                    )}
+                    <p className={`${isTataUsaha ? 'block' : 'hidden print:block'} font-bold text-slate-900 dark:text-white print:text-black`}>
+                      {kenaikanKelasMap[selectedStudent.nisn] || 'Naik ke kelas berikutnya / Lulus sesuai kriteria satuan pendidikan.'}
+                    </p>
+                  </div>
+                </div>
+              )}
+
               {/* PRINT SIGNATURE (PALING AKHIR) */}
               <PrintSignature
                 leftTitle="Mengetahui,"
@@ -2476,6 +2765,49 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
                 sekolahId={sekolahId || undefined}
                 statusKepalaSekolah={statusKepalaSekolah}
               />
+
+              {/* QR CODE VERIFIKASI DOKUMEN RESMI */}
+              {(() => {
+                const origin = typeof window !== 'undefined' ? window.location.origin : '';
+                const rawAvg = studentAverageMap[selectedStudent.nisn]?.avg;
+                const avgScore = typeof rawAvg === 'number' && Number.isFinite(rawAvg) ? rawAvg : null;
+                const { qrText, verificationCode } = buildRaporQrPayload(origin, {
+                  nisn: selectedStudent.nisn,
+                  kelas: selectedKelas,
+                  semester: selectedSemester,
+                  tahunAjaran: selectedTahunAjaran,
+                  sekolahId,
+                  avgScore,
+                  namaSiswa: selectedStudent.nama_siswa,
+                  schoolName: schoolProfile.nama,
+                });
+                const qrDataUrl = generateStudentQrDataUrl(qrText, { size: 96, margin: 2, fgColor: '#0F172A', bgColor: '#FFFFFF' });
+                return (
+                  <div
+                    data-testid="rapor-qr-verification"
+                    className="mt-6 pt-4 border-t border-slate-300/60 dark:border-slate-700/60 print:border-black flex flex-wrap items-center justify-between gap-4 print-avoid-break"
+                  >
+                    <div className="flex items-center gap-3.5">
+                      <img
+                        src={qrDataUrl}
+                        alt={`QR Verifikasi Rapor ${selectedStudent.nama_siswa}`}
+                        className="w-20 h-20 rounded-lg border border-slate-300 dark:border-slate-600 print:border-black bg-white p-1 shrink-0"
+                      />
+                      <div className="text-[11px] leading-snug text-slate-600 dark:text-slate-300 print:text-black">
+                        <p className="font-black uppercase tracking-wider text-slate-900 dark:text-white print:text-black">
+                          QR Code Verifikasi Rapor Resmi
+                        </p>
+                        <p className="mt-0.5">
+                          Pindai QR Code untuk memverifikasi keabsahan rapor Kurikulum Merdeka.
+                        </p>
+                        <p className="mt-1 font-mono font-bold text-slate-800 dark:text-slate-200 print:text-black">
+                          Kode Verifikasi: {verificationCode}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
 
               {/* ACTION BAR AT BOTTOM */}
               <div className="mt-8 pt-4 border-t border-slate-300/60 dark:border-slate-700/60 flex flex-wrap justify-between items-center gap-3 no-print">

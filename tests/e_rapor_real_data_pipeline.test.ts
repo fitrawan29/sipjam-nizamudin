@@ -190,7 +190,7 @@ async function main() {
       !content.includes('Observasi Kurikulum Deep Learning'),
       'Must remove Observasi Kurikulum Deep Learning'
     );
-    const idxMapel = content.indexOf('A. Nilai Capaian Pembelajaran');
+    const idxMapel = content.indexOf('A. Nilai dan Capaian Kompetensi');
     const idxKokurikuler = content.indexOf('B. Kokurikuler');
     const idxEkskul = content.indexOf('C. Ekstrakurikuler');
     const idxAbsen = content.indexOf('D. Ketidakhadiran');

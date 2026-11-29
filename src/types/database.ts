@@ -328,39 +328,93 @@ export type Database = {
       data_siswa: {
         Row: {
           agama: string | null
+          alamat: string | null
+          alamat_ortu: string | null
+          alamat_wali: string | null
+          anak_ke: string | null
+          diterima_kelas: string | null
+          diterima_tanggal: string | null
           gender: string | null
           id: string
           kelas: string | null
+          nama_ayah: string | null
+          nama_ibu: string | null
           nama_siswa: string | null
+          nama_wali: string | null
+          nis: string | null
           nisn: string | null
           no_hp_ortu: string | null
+          pekerjaan_ayah: string | null
+          pekerjaan_ibu: string | null
+          pekerjaan_wali: string | null
           qr_code: string | null
+          sekolah_asal: string | null
           sekolah_id: string
           status: string | null
+          status_keluarga: string | null
+          tanggal_lahir: string | null
+          telp_wali: string | null
+          tempat_lahir: string | null
         }
         Insert: {
           agama?: string | null
+          alamat?: string | null
+          alamat_ortu?: string | null
+          alamat_wali?: string | null
+          anak_ke?: string | null
+          diterima_kelas?: string | null
+          diterima_tanggal?: string | null
           gender?: string | null
           id?: string
           kelas?: string | null
+          nama_ayah?: string | null
+          nama_ibu?: string | null
           nama_siswa?: string | null
+          nama_wali?: string | null
+          nis?: string | null
           nisn?: string | null
           no_hp_ortu?: string | null
+          pekerjaan_ayah?: string | null
+          pekerjaan_ibu?: string | null
+          pekerjaan_wali?: string | null
           qr_code?: string | null
+          sekolah_asal?: string | null
           sekolah_id?: string
           status?: string | null
+          status_keluarga?: string | null
+          tanggal_lahir?: string | null
+          telp_wali?: string | null
+          tempat_lahir?: string | null
         }
         Update: {
           agama?: string | null
+          alamat?: string | null
+          alamat_ortu?: string | null
+          alamat_wali?: string | null
+          anak_ke?: string | null
+          diterima_kelas?: string | null
+          diterima_tanggal?: string | null
           gender?: string | null
           id?: string
           kelas?: string | null
+          nama_ayah?: string | null
+          nama_ibu?: string | null
           nama_siswa?: string | null
+          nama_wali?: string | null
+          nis?: string | null
           nisn?: string | null
           no_hp_ortu?: string | null
+          pekerjaan_ayah?: string | null
+          pekerjaan_ibu?: string | null
+          pekerjaan_wali?: string | null
           qr_code?: string | null
+          sekolah_asal?: string | null
           sekolah_id?: string
           status?: string | null
+          status_keluarga?: string | null
+          tanggal_lahir?: string | null
+          telp_wali?: string | null
+          tempat_lahir?: string | null
         }
         Relationships: [
           {

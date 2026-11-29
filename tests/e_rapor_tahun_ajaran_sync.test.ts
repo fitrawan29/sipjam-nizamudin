@@ -156,11 +156,11 @@ async function main() {
 
   runTest('R3-02: Printed sheet explicitly displays accurate Semester and Tahun Ajaran', () => {
     assert.ok(
-      raporContent.includes('KURIKULUM DEEP LEARNING — SEMESTER {selectedSemester.toUpperCase()} TAHUN AJARAN {selectedTahunAjaran}'),
+      raporContent.includes('KURIKULUM MERDEKA — SEMESTER {selectedSemester.toUpperCase()} TAHUN PELAJARAN {selectedTahunAjaran}'),
       'Print header must include selectedSemester and selectedTahunAjaran'
     );
     assert.ok(
-      raporContent.includes('Tahun Ajaran</span>') &&
+      raporContent.includes('Tahun Pelajaran</span>') &&
       raporContent.includes('{selectedTahunAjaran}</span>'),
       'Student identity grid must include Tahun Ajaran field'
     );
