@@ -1,5 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { evaluateAndApplyAutoAlpa, evaluateAndApplyAutoCheckout } from '@/lib/attendanceAlpa';
+import {
+  evaluateAndApplyAutoAlpa,
+  evaluateAndApplyAutoAlpaThroughYesterday,
+  evaluateAndApplyAutoCheckout,
+  getWitaYesterdayStr,
+} from '@/lib/attendanceAlpa';
 
 export async function GET(req: NextRequest) {
   try {
@@ -10,13 +15,18 @@ export async function GET(req: NextRequest) {
 
     const { searchParams } = new URL(req.url);
     const dateParam = searchParams.get('date') || undefined;
+    const monthParam = searchParams.get('month') || undefined;
     const sekolahParam = searchParams.get('sekolah_id') || undefined;
     const forceParam = searchParams.get('force') === 'true';
 
-    const result = await evaluateAndApplyAutoAlpa(dateParam, sekolahParam, { force: forceParam });
+    const result = dateParam
+      ? await evaluateAndApplyAutoAlpa(dateParam, sekolahParam, { force: forceParam })
+      : await evaluateAndApplyAutoAlpaThroughYesterday(sekolahParam, monthParam);
+
+    const checkoutTargetDate = dateParam || getWitaYesterdayStr();
     let checkoutResult = null;
     try {
-      checkoutResult = await evaluateAndApplyAutoCheckout(dateParam, sekolahParam, { force: forceParam });
+      checkoutResult = await evaluateAndApplyAutoCheckout(checkoutTargetDate, sekolahParam, { force: forceParam });
     } catch (checkoutErr) {
       console.warn('[API /api/attendance/auto-alpa] Auto-checkout evaluation warning:', checkoutErr);
     }
@@ -43,12 +53,16 @@ export async function POST(req: NextRequest) {
   }
 
     const body = await req.json().catch(() => ({}));
-    const { date, sekolah_id, force } = body;
+    const { date, month, sekolah_id, force } = body;
 
-    const result = await evaluateAndApplyAutoAlpa(date, sekolah_id, { force: Boolean(force) });
+    const result = date
+      ? await evaluateAndApplyAutoAlpa(date, sekolah_id, { force: Boolean(force) })
+      : await evaluateAndApplyAutoAlpaThroughYesterday(sekolah_id, month);
+
+    const checkoutTargetDate = date || getWitaYesterdayStr();
     let checkoutResult = null;
     try {
-      checkoutResult = await evaluateAndApplyAutoCheckout(date, sekolah_id, { force: Boolean(force) });
+      checkoutResult = await evaluateAndApplyAutoCheckout(checkoutTargetDate, sekolah_id, { force: Boolean(force) });
     } catch (checkoutErr) {
       console.warn('[API /api/attendance/auto-alpa] Auto-checkout evaluation warning:', checkoutErr);
     }

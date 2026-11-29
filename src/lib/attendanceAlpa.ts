@@ -14,9 +14,11 @@ import {
   isJurnalMatchJadwal,
   isLateArrival,
   isBkAccount,
+  isTuAccount,
   isPresensiCoveringDate,
   isTeacherNameEquivalent,
   isTeacherRecordMatch,
+  resolveLinkedUserForTeacher,
   resolveSchoolLegacyGhmList,
   resolveSchoolAturanKehadiran,
   resolveTeacherAttendancePolicy
@@ -63,6 +65,16 @@ export function normalizeDateStr(dateStr?: string): string {
 }
 
 /**
+ * Mengembalikan tanggal kemarin dalam zona WITA (YYYY-MM-DD).
+ */
+export function getWitaYesterdayStr(baseDateStr?: string): string {
+  const base = normalizeDateStr(baseDateStr);
+  const dt = new Date(`${base}T12:00:00+08:00`);
+  dt.setDate(dt.getDate() - 1);
+  return getWitaDateStr(dt);
+}
+
+/**
  * Mendapatkan nama hari Indonesia dari string YYYY-MM-DD (WITA-aware, pakai jam 12:00).
  */
 function getDayNameFromDate(dateStr: string): string {
@@ -72,9 +84,10 @@ function getDayNameFromDate(dateStr: string): string {
 }
 
 /**
- * Evaluates attendance submissions for a given date against the school's jam_pulang_akhir cutoff.
+ * Evaluates attendance submissions for a given date after midnight rollover (00:00 WITA).
  * - Converts rejected-but-unresubmitted records to 'Alpa'.
- * - Inserts new 'Alpa' records for teachers with no attendance record at all on that day.
+ * - Inserts new 'Alpa' records for teachers, Guru BK, Wali Kelas, and Tata Usaha
+ *   with no attendance record at all on that day.
  */
 export async function evaluateAndApplyAutoAlpa(
   targetDateStr?: string,
@@ -83,28 +96,18 @@ export async function evaluateAndApplyAutoAlpa(
 ): Promise<AutoAlpaResult> {
   const evaluatedDate = normalizeDateStr(targetDateStr);
   const todayWita = getWitaDateStr();
-  const currentTimeWita = getWitaTimeStr();
+  const cutoffTime = '00:00';
 
-  // 1. Fetch jam_pulang_akhir from pengaturan
-  let configQuery = supabase.from('pengaturan').select('*').eq('key', 'jam_pulang_akhir');
-  if (sekolahId) {
-    configQuery = configQuery.eq('sekolah_id', sekolahId);
-  }
-  const { data: configData } = await configQuery.maybeSingle();
-  const cutoffTime = configData?.value || '22:00';
-
-  // 2. Pre-cutoff early exit (F6-B2)
-  // If target date is today and current time is before cutoff, exit without changes unless forced
-  if (evaluatedDate === todayWita && !options?.force) {
-    if (isBeforeCutoff(currentTimeWita, cutoffTime)) {
-      return {
-        affectedCount: 0,
-        details: [],
-        cutoffTime,
-        evaluatedDate,
-        reason: `Cutoff time (${cutoffTime} WITA) has not been reached yet for today (${currentTimeWita} WITA).`
-      };
-    }
+  // 1. Auto-alpa hanya berlaku tepat pergantian hari (00:00 WITA),
+  // sehingga tanggal hari ini / masa depan belum dievaluasi kecuali dipaksa (force: true).
+  if (evaluatedDate >= todayWita && !options?.force) {
+    return {
+      affectedCount: 0,
+      details: [],
+      cutoffTime,
+      evaluatedDate,
+      reason: `Auto-alpa menunggu pergantian hari (00:00 WITA) untuk tanggal ${evaluatedDate}.`
+    };
   }
 
   // 3. Query all presensi_guru records for the evaluated date
@@ -332,17 +335,54 @@ export async function evaluateAndApplyAutoAlpa(
   const { data: allWeeklyJadwalRaw } = await allWeeklyJadwalQuery;
   const allWeeklyJadwal = (allWeeklyJadwalRaw || []).filter((j: any) => !isInvalidMapel(j.mata_pelajaran || j.mapel));
 
-  // Fetch semua guru aktif
+  // Fetch semua guru aktif & gabungkan akun BK / Tata Usaha / Wali Kelas di users yang belum tertaut di data_guru
   let guruQuery = supabase
     .from('data_guru')
     .select('*')
     .eq('status', 'Aktif');
+  let usersQuery = supabase
+    .from('users')
+    .select('id, nama, username, role, sekolah_id');
   if (sekolahId) {
     guruQuery = guruQuery.eq('sekolah_id', sekolahId);
+    usersQuery = usersQuery.eq('sekolah_id', sekolahId);
   }
-  const { data: guruList } = await guruQuery;
+  const [{ data: guruListRaw }, usersRes] = await Promise.all([
+    guruQuery,
+    Promise.resolve(usersQuery).then((res: any) => (res?.error ? [] : res?.data || []), () => [])
+  ]);
+  const baseGuruList = guruListRaw || [];
+  const linkedUserIds = new Set(
+    baseGuruList
+      .map((g: any) => resolveLinkedUserForTeacher(g, usersRes)?.id)
+      .filter(Boolean)
+      .map((id: any) => String(id))
+  );
+  const unlinkedStaff = (usersRes || [])
+    .filter((u: any) => {
+      if (!u?.id || linkedUserIds.has(String(u.id))) return false;
+      const r = (u.role || '').toLowerCase().replace(/[\s_-]+/g, '');
+      const isEligibleRole =
+        isBkAccount(u.role) ||
+        isTuAccount(u) ||
+        r === 'guru' ||
+        r === 'walikelas';
+      return isEligibleRole && Boolean((u.nama || '').trim());
+    })
+    .map((u: any) => ({
+      id: `user-${u.id}`,
+      user_id: u.id,
+      username: u.username,
+      nip: u.username || '-',
+      nama_guru: (u.nama || u.username || '').trim(),
+      mata_pelajaran: isTuAccount(u) ? 'Tata Usaha' : isBkAccount(u.role) ? 'BK' : '',
+      sekolah_id: u.sekolah_id || sekolahId || null,
+      wajib_hadir_hanya_mengajar: false,
+      _linkedUser: u,
+    }));
+  const guruList = [...baseGuruList, ...unlinkedStaff];
 
-  for (const guru of guruList || []) {
+  for (const guru of guruList) {
     if (!guru.nama_guru) continue;
 
     // Per-school Saturday check if batch evaluating across schools
@@ -494,6 +534,82 @@ export async function evaluateAndApplyAutoAlpa(
     details,
     cutoffTime,
     evaluatedDate
+  };
+}
+
+export interface AutoAlpaRangeResult {
+  affectedCount: number;
+  details: AutoAlpaResult['details'];
+  evaluatedDates: string[];
+  cutoffTime: string;
+  reason?: string;
+}
+
+/**
+ * Mengevaluasi dan menerapkan Auto-Alpa secara idempoten untuk seluruh hari kerja
+ * yang sudah melewati pergantian hari dalam bulan terpilih (YYYY-MM-01 s/d kemarin,
+ * atau seluruh bulan jika bulan lampau).
+ */
+export async function evaluateAndApplyAutoAlpaThroughYesterday(
+  sekolahId?: string,
+  monthStr?: string
+): Promise<AutoAlpaRangeResult> {
+  const todayWita = getWitaDateStr();
+  const currentMonth = todayWita.substring(0, 7);
+  const targetMonth = (monthStr && /^\d{4}-\d{2}$/.test(monthStr)) ? monthStr : currentMonth;
+
+  if (targetMonth > currentMonth) {
+    return {
+      affectedCount: 0,
+      details: [],
+      evaluatedDates: [],
+      cutoffTime: '00:00',
+      reason: `Bulan ${targetMonth} belum berjalan.`
+    };
+  }
+
+  const [yStr, mStr] = targetMonth.split('-');
+  const year = parseInt(yStr, 10);
+  const month = parseInt(mStr, 10);
+  const lastDayOfMonth = new Date(year, month, 0).getDate();
+  const monthStart = `${targetMonth}-01`;
+  const monthEnd = `${targetMonth}-${String(lastDayOfMonth).padStart(2, '0')}`;
+  const yesterdayWita = getWitaYesterdayStr(todayWita);
+
+  const endDate = targetMonth === currentMonth ? yesterdayWita : monthEnd;
+  if (endDate < monthStart) {
+    return {
+      affectedCount: 0,
+      details: [],
+      evaluatedDates: [],
+      cutoffTime: '00:00',
+      reason: `Belum ada hari lampau pada bulan ${targetMonth} (hari ini tanggal 1).`
+    };
+  }
+
+  const allDetails: AutoAlpaResult['details'] = [];
+  const evaluatedDates: string[] = [];
+  const cur = new Date(`${monthStart}T12:00:00+08:00`);
+  const end = new Date(`${endDate}T12:00:00+08:00`);
+
+  while (cur <= end) {
+    const dStr = getWitaDateStr(cur);
+    const dayName = getDayNameFromDate(dStr);
+    if (dayName !== 'Minggu') {
+      const res = await evaluateAndApplyAutoAlpa(dStr, sekolahId);
+      evaluatedDates.push(dStr);
+      if (res.details.length > 0) {
+        allDetails.push(...res.details);
+      }
+    }
+    cur.setDate(cur.getDate() + 1);
+  }
+
+  return {
+    affectedCount: allDetails.length,
+    details: allDetails,
+    evaluatedDates,
+    cutoffTime: '00:00',
   };
 }
 

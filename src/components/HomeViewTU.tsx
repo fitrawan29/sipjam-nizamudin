@@ -14,6 +14,7 @@ import { supabase } from '@/lib/supabaseClient';
 import { renderUserAvatar } from '@/lib/avatars';
 import { AppUser } from '@/types/user';
 import { fetchUserRejectedItemsWithin7Days, RejectedRepairItem, getVerifStatusBadgeMeta } from '@/lib/workflow';
+import { fetchPersonalAttendanceStats } from '@/lib/personalAttendanceStats';
 
 export interface HomeViewTUProps {
   user: AppUser;
@@ -422,62 +423,15 @@ export default function HomeViewTU({
         canPresensiPulang,
       });
 
-      // 4. Compute Monthly Attendance Stats & Accumulated Tardiness
-      let h = 0;
-      let dl = 0;
-      let iz = 0;
-      let sk = 0;
-      let al = 0;
-      let totalDetik = 0;
-
-      (presensiList || []).forEach((p: any) => {
-        if (!matchWitaMonth(p.timestamp, selectedMonth)) return;
-        if (p.status_verifikasi === 'Ditolak') return;
-
-        const tipe = (p.tipe_absen || 'Datang').toLowerCase();
-        const jenis = (p.jenis_presensi || '').toLowerCase();
-        const detail = (p.detail_izin || '').toLowerCase();
-        const statusVerif = (p.status_verifikasi || '').toLowerCase();
-
-        if (tipe === 'pulang') return;
-
-        if (jenis === 'alpa' || statusVerif === 'alpa') {
-          al++;
-          return;
-        }
-
-        const detik = Number(p.keterlambatan_detik) || 0;
-        totalDetik += detik;
-
-        if (jenis === 'izin') {
-          if (detail.includes('sakit')) {
-            sk++;
-          } else {
-            iz++;
-          }
-        } else if (jenis === 'sakit') {
-          sk++;
-        } else if (jenis === 'dinas luar') {
-          dl++;
-        } else {
-          h++;
-        }
+      // 4. Compute Monthly Attendance Stats & Accumulated Tardiness (via shared engine, no 100-row cutoff, respects midnight auto-alpa & prior elapsed workdays)
+      const personalResult = await fetchPersonalAttendanceStats({
+        user,
+        selectedMonth,
+        isTu: true,
       });
-
-      setAttendanceStats({
-        hadir: h,
-        dinasLuar: dl,
-        izin: iz,
-        sakit: sk,
-        alpa: al,
-      });
-
-      const batasDetik = Math.round(batasJamTelat * 3600);
-      const alpaPenalti = aktifTelat && batasDetik > 0
-        ? Math.floor(totalDetik / batasDetik) * penaltiHariTelat
-        : 0;
-
-      setAkumulasiTelat({ detik: totalDetik, alpa: alpaPenalti });
+      setAttendanceStats(personalResult.stats);
+      setTelatConfig(personalResult.telatConfig);
+      setAkumulasiTelat(personalResult.akumulasiTelat);
 
       // 5. Fetch Monthly Jurnal Count for TU
       let monthlyJurnalQ = supabase
