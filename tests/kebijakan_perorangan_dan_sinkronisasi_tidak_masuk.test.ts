@@ -151,10 +151,10 @@ check('5.1: attendanceAlpa menyinkronkan jurnal/piket saat Alpa dan mendukung Cu
   assert.ok(src.includes("'Cuti'"), 'attendanceAlpa harus mendukung status Cuti');
 });
 
-check('5.2: AdminRekapView menghitung hari piket pada guru Hadir KBM dan mendukung status Cuti', () => {
+check('5.2: AdminRekapView menghitung hari wajib KBM-only secara ketat dari jadwal KBM dan mendukung status Cuti', () => {
   const src = fs.readFileSync(path.join(root, 'src', 'components', 'AdminRekapView.tsx'), 'utf8');
   assert.ok(src.includes("'Cuti'") || src.includes('"Cuti"'), 'AdminRekapView harus menangani status Cuti');
-  assert.ok(src.includes('piketDays') || src.includes('isTeacherPiket') || src.includes('teacherPiket'), 'AdminRekapView harus menyertakan hari piket ke totalWajib guru Hadir KBM');
+  assert.ok(src.includes('kbmPolicy?.isExempt') && src.includes('kbmPolicy.kbmDays'), 'AdminRekapView harus menghitung totalWajib guru Hadir KBM strictly dari kbmDays');
 });
 
 check('5.3: send-reminders mengecualikan guru Sakit/Izin/Cuti/Alpa dari reminder jurnal, piket, & pulang', () => {

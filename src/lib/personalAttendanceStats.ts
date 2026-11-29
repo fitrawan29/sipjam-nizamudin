@@ -156,6 +156,13 @@ export function computePersonalAttendanceStatsSync(
   const { monthStart, monthEnd } = getMonthBounds(selectedMonth);
   const dateStatusMap = new Map<string, DayCategory>();
   const lateSecondsByDate = new Map<string, number>();
+  const isExempt = Boolean(input.isTeacherExempt);
+  const allowedDays = input.allowedDayNames;
+  const isRequiredDate = (dateStr: string): boolean => {
+    if (!isExempt) return true;
+    const dayNameLower = getWitaDayName(new Date(`${dateStr}T12:00:00+08:00`)).toLowerCase();
+    return Boolean(allowedDays && allowedDays.has(dayNameLower));
+  };
 
   for (const p of input.presensiRecords || []) {
     if (!p) continue;
@@ -209,7 +216,7 @@ export function computePersonalAttendanceStatsSync(
         if (!isNaN(cur.getTime()) && !isNaN(end.getTime())) {
           while (cur <= end) {
             const dStr = getWitaDateStr(cur);
-            if (dStr >= monthStart && dStr <= monthEnd && !isNonWorkday(dStr, hariSekolah, liburDates)) {
+            if (dStr >= monthStart && dStr <= monthEnd && !isNonWorkday(dStr, hariSekolah, liburDates) && isRequiredDate(dStr)) {
               setDateCategory(dateStatusMap, dStr, category);
             }
             cur.setDate(cur.getDate() + 1);
@@ -217,7 +224,7 @@ export function computePersonalAttendanceStatsSync(
         }
       } else {
         const pDate = extractWitaDateStr(p.timestamp) || (p.timestamp ? String(p.timestamp).trim().substring(0, 10) : '');
-        if (pDate && pDate >= monthStart && pDate <= monthEnd) {
+        if (pDate && pDate >= monthStart && pDate <= monthEnd && !isNonWorkday(pDate, hariSekolah, liburDates) && isRequiredDate(pDate)) {
           setDateCategory(dateStatusMap, pDate, category);
         }
       }
@@ -228,7 +235,9 @@ export function computePersonalAttendanceStatsSync(
     if (!pDate || pDate < monthStart || pDate > monthEnd) continue;
 
     if (isExplicitAlpa) {
-      setDateCategory(dateStatusMap, pDate, 'alpa');
+      if (!isNonWorkday(pDate, hariSekolah, liburDates) && isRequiredDate(pDate)) {
+        setDateCategory(dateStatusMap, pDate, 'alpa');
+      }
       continue;
     }
 
@@ -256,17 +265,11 @@ export function computePersonalAttendanceStatsSync(
   if (alpaEndDate) {
     const cur = new Date(`${monthStart}T12:00:00+08:00`);
     const end = new Date(`${alpaEndDate}T12:00:00+08:00`);
-    const isExempt = Boolean(input.isTeacherExempt);
-    const allowedDays = input.allowedDayNames;
 
     while (cur <= end) {
       const dStr = getWitaDateStr(cur);
-      if (!isNonWorkday(dStr, hariSekolah, liburDates)) {
-        const dayNameLower = getWitaDayName(cur).toLowerCase();
-        const isRequiredDay = !isExempt || Boolean(allowedDays && allowedDays.has(dayNameLower));
-        if (isRequiredDay && !dateStatusMap.has(dStr)) {
-          dateStatusMap.set(dStr, 'alpa');
-        }
+      if (!isNonWorkday(dStr, hariSekolah, liburDates) && isRequiredDate(dStr) && !dateStatusMap.has(dStr)) {
+        dateStatusMap.set(dStr, 'alpa');
       }
       cur.setDate(cur.getDate() + 1);
     }
@@ -509,20 +512,6 @@ export async function fetchPersonalAttendanceStats(
     for (const j of validJadwal) {
       if (j?.hari && isTeacherRecordMatch(j, teacherProfile, user, { allowSingleWordFirstToken: true })) {
         allowedDayNames.add(String(j.hari).trim().toLowerCase());
-      }
-    }
-    for (const pk of penugasanRows || []) {
-      if (pk?.hari && isTeacherRecordMatch(pk, teacherProfile, user, { allowSingleWordFirstToken: true })) {
-        allowedDayNames.add(String(pk.hari).trim().toLowerCase());
-      }
-    }
-    for (const jp of jadwalPiketRows || []) {
-      if (
-        jp?.hari &&
-        (isGuruDiPiket(jp.daftar_guru || '', teacherProfile.nama_guru || '') ||
-          Boolean(user?.nama && isGuruDiPiket(jp.daftar_guru || '', user.nama)))
-      ) {
-        allowedDayNames.add(String(jp.hari).trim().toLowerCase());
       }
     }
   }

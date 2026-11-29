@@ -537,6 +537,34 @@ export default function AdminRekapView({
         return matchedUser ? { canonicalNama, matchedUser } : { canonicalNama };
       };
 
+      // Precompute KBM-only attendance policy per teacher (strictly from jadwal_pelajaran)
+      const teacherKbmPolicyMap = new Map<string, { isExempt: boolean; kbmDays: Set<string> }>();
+      teacherEntries.forEach((entry) => {
+        const policy = resolveTeacherAttendancePolicy({
+          teacher: entry.teacher,
+          linkedUser: entry.linkedUser,
+          weeklySchedules: allSchoolJadwal || [],
+          guruHanyaMengajarList: legacyGhmList,
+          preferLegacyListWhenGlobalKbm: true,
+        });
+        const kbmDays = new Set<string>(
+          (allSchoolJadwal || [])
+            .filter((s: any) => s?.hari && isTeacherRecordMatch(s, entry.teacher, entry.linkedUser, { allowSingleWordFirstToken: true }))
+            .map((s: any) => String(s.hari).trim().toLowerCase())
+        );
+        teacherKbmPolicyMap.set(entry.canonicalName, {
+          isExempt: policy.isTeacherExempt,
+          kbmDays,
+        });
+      });
+
+      const isRequiredKbmDateForPerson = (canonicalNama: string, dateStr: string): boolean => {
+        const pol = teacherKbmPolicyMap.get(canonicalNama);
+        if (!pol || !pol.isExempt) return true;
+        const dayNameLower = getWitaDayName(new Date(`${dateStr}T12:00:00+08:00`)).toLowerCase();
+        return pol.kbmDays.has(dayNameLower);
+      };
+
       // Seed map with all teachers and staff from data_guru (excluding test accounts)
       const pMap: Record<string, any> = {};
       teacherEntries.forEach(({ teacher: g, linkedUser, canonicalName: cName }) => {
@@ -546,6 +574,7 @@ export default function AdminRekapView({
             nama: cName,
             isTU: isTuPerson,
             hadir: 0,
+            hadirKbm: 0,
             izin: 0,
             sakit: 0,
             dinasLuar: 0,
@@ -576,6 +605,7 @@ export default function AdminRekapView({
             nama: canonicalNama,
             isTU: isTuPerson,
             hadir: 0,
+            hadirKbm: 0,
             izin: 0,
             sakit: 0,
             dinasLuar: 0,
@@ -658,6 +688,7 @@ export default function AdminRekapView({
                     dStr <= endDateStr &&
                     !isWeekend &&
                     !liburDates.has(dStr) &&
+                    isRequiredKbmDateForPerson(canonicalNama, dStr) &&
                     !creditedLeaveDates[canonicalNama].has(dStr)
                   ) {
                     creditedLeaveDates[canonicalNama].add(dStr);
@@ -669,7 +700,13 @@ export default function AdminRekapView({
               }
             } else {
               const pDate = extractWitaDateStr(p.timestamp) || (p.timestamp ? String(p.timestamp).trim().substring(0, 10) : '');
-              if (pDate && pDate >= startDateStr && pDate <= endDateStr && !creditedLeaveDates[canonicalNama].has(pDate)) {
+              if (
+                pDate &&
+                pDate >= startDateStr &&
+                pDate <= endDateStr &&
+                isRequiredKbmDateForPerson(canonicalNama, pDate) &&
+                !creditedLeaveDates[canonicalNama].has(pDate)
+              ) {
                 creditedLeaveDates[canonicalNama].add(pDate);
                 if (isSakit) pMap[canonicalNama].sakit++;
                 else pMap[canonicalNama].izin++;
@@ -690,7 +727,14 @@ export default function AdminRekapView({
                   const dayNameWita = getWitaDayName(curDl);
                   const dStr = getWitaDateStr(curDl);
                   const isWeekend = dayNameWita === 'Minggu' || (hariSekolah === 5 && dayNameWita === 'Sabtu');
-                  if (dStr >= startDateStr && dStr <= endDateStr && !isWeekend && !liburDates.has(dStr) && !creditedLeaveDates[canonicalNama].has(dStr)) {
+                  if (
+                    dStr >= startDateStr &&
+                    dStr <= endDateStr &&
+                    !isWeekend &&
+                    !liburDates.has(dStr) &&
+                    isRequiredKbmDateForPerson(canonicalNama, dStr) &&
+                    !creditedLeaveDates[canonicalNama].has(dStr)
+                  ) {
                     creditedLeaveDates[canonicalNama].add(dStr);
                     pMap[canonicalNama].dinasLuar++;
                     if (detailLower !== 'cuti') datangWorkDates[canonicalNama].add(dStr);
@@ -699,10 +743,12 @@ export default function AdminRekapView({
                 }
               }
             } else {
-              pMap[canonicalNama].dinasLuar++;
               const dStr = extractWitaDateStr(p.timestamp) || (p.timestamp ? String(p.timestamp).substring(0, 10) : '');
-              if (dStr && dStr >= startDateStr && dStr <= endDateStr && detailLower !== 'cuti') {
-                datangWorkDates[canonicalNama].add(dStr);
+              if (dStr && dStr >= startDateStr && dStr <= endDateStr && isRequiredKbmDateForPerson(canonicalNama, dStr)) {
+                pMap[canonicalNama].dinasLuar++;
+                if (detailLower !== 'cuti') {
+                  datangWorkDates[canonicalNama].add(dStr);
+                }
               }
             }
           } else if (
@@ -713,7 +759,8 @@ export default function AdminRekapView({
             pMap[canonicalNama].hadir++;
             pMap[canonicalNama].telatDetik += (p.keterlambatan_detik || 0);
             const dStr = extractWitaDateStr(p.timestamp) || (p.timestamp ? String(p.timestamp).substring(0, 10) : '');
-            if (dStr && dStr >= startDateStr && dStr <= endDateStr) {
+            if (dStr && dStr >= startDateStr && dStr <= endDateStr && isRequiredKbmDateForPerson(canonicalNama, dStr)) {
+              pMap[canonicalNama].hadirKbm++;
               datangWorkDates[canonicalNama].add(dStr);
             }
           }
@@ -759,10 +806,10 @@ export default function AdminRekapView({
         const pcDates = new Set<string>();
         const normals = normalPulangDates[k];
         for (const dStr of explicitPulangCepatDates[k] || []) {
-          if (!normals?.has(dStr)) pcDates.add(dStr);
+          if (!normals?.has(dStr) && isRequiredKbmDateForPerson(k, dStr)) pcDates.add(dStr);
         }
         for (const dStr of datangWorkDates[k] || []) {
-          if ((dStr < todayWita || (dStr === todayWita && isTodayPastCutoff)) && !normals?.has(dStr)) {
+          if ((dStr < todayWita || (dStr === todayWita && isTodayPastCutoff)) && !normals?.has(dStr) && isRequiredKbmDateForPerson(k, dStr)) {
             pcDates.add(dStr);
           }
         }
@@ -792,45 +839,21 @@ export default function AdminRekapView({
       const pArr = Object.keys(pMap)
         .filter(k => !isTestGuruName(k))
         .map(k => {
-          const { hadir, dinasLuar, sakit, izin, telatDetik } = pMap[k];
-          const matchedEntry = teacherEntries.find(e => e.canonicalName === k);
+          const { hadir, hadirKbm, dinasLuar, sakit, izin, telatDetik } = pMap[k];
+          const kbmPolicy = teacherKbmPolicyMap.get(k);
           let totalHariKerja = schoolWorkdays;
-          if (matchedEntry) {
-            const policy = resolveTeacherAttendancePolicy({
-              teacher: matchedEntry.teacher,
-              linkedUser: matchedEntry.linkedUser,
-              weeklySchedules: allSchoolJadwal || [],
-              guruHanyaMengajarList: legacyGhmList,
-              preferLegacyListWhenGlobalKbm: true,
-            });
-            if (policy.isTeacherExempt) {
-              const teacherDays = new Set<string>(
-                (allSchoolJadwal || [])
-                  .filter((s: any) => s?.hari && isTeacherRecordMatch(s, matchedEntry.teacher, matchedEntry.linkedUser, { allowSingleWordFirstToken: true }))
-                  .map((s: any) => String(s.hari).trim().toLowerCase())
-              );
-              const teacherPiketDays = [
-                ...(penugasanPiketRows || []).filter((pk: any) => pk?.hari && isTeacherRecordMatch(pk, matchedEntry.teacher, matchedEntry.linkedUser, { allowSingleWordFirstToken: true })),
-                ...(jadwalPiketRows || []).filter((jp: any) => jp?.hari && (
-                  isGuruDiPiket(jp.daftar_guru, matchedEntry.teacher?.nama_guru || '') ||
-                  Boolean(matchedEntry.linkedUser?.nama && isGuruDiPiket(jp.daftar_guru, matchedEntry.linkedUser.nama))
-                ))
-              ].map((pk: any) => String(pk.hari).trim().toLowerCase());
-              teacherPiketDays.forEach(d => teacherDays.add(d));
-              if (teacherDays.size > 0) {
-                totalHariKerja = countWorkdays(startDateStr, endDateStr, hariSekolah, liburDates, teacherDays);
-              } else {
-                totalHariKerja = 0;
-              }
-            }
+          if (kbmPolicy?.isExempt) {
+            totalHariKerja = kbmPolicy.kbmDays.size > 0
+              ? countWorkdays(startDateStr, endDateStr, hariSekolah, liburDates, kbmPolicy.kbmDays)
+              : 0;
           }
           // Keterlambatan >= batasJam (default 4 jam / 14400 detik) dihitung sebagai penalti alpa otomatis
           const alpaOtomatis = telatPenaltiAktif && batasDetikPenalti > 0
             ? (batasDetikPenalti === 14400 ? Math.floor((telatDetik || 0) / 14400) : Math.floor((telatDetik || 0) / batasDetikPenalti)) * penaltiHariAlpa
             : 0;
           const hadirEfektif = Math.max(0, hadir - alpaOtomatis);
-          // Alpa = Selisih hari kerja wajib dari kehadiran aktual + penalti alpa otomatis (tanpa double-counting)
-          const alpaMurni = Math.max(0, totalHariKerja - hadir - dinasLuar - sakit - izin);
+          // Alpa = Selisih hari kerja wajib dari kehadiran aktual pada hari wajib + penalti alpa otomatis (tanpa double-counting)
+          const alpaMurni = Math.max(0, totalHariKerja - hadirKbm - dinasLuar - sakit - izin);
           const alpa = alpaMurni + alpaOtomatis;
           return {
             ...pMap[k],

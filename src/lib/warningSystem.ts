@@ -155,7 +155,7 @@ export function evaluateTeacherWarningsSync(
     const isPiketDay = isTeacherPiketOnDay(dayName);
 
     if (isExempt) {
-      if (!hasTeachingClass && !isPiketDay) {
+      if (!hasTeachingClass) {
         continue;
       }
     }
@@ -242,7 +242,7 @@ export function evaluateTeacherWarningsSync(
     const isPiketDay = isTeacherPiketOnDay(dayName);
 
     if (isExempt) {
-      if (scheduledOnDay.length === 0 && !isPiketDay) {
+      if (scheduledOnDay.length === 0) {
         continue;
       }
     }

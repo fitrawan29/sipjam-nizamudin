@@ -926,13 +926,13 @@ export async function evaluateAndApplyAutoCheckout(
 
   let jadwalQuery = client
     .from('jadwal_pelajaran')
-    .select('id, nama_guru, user_id, sekolah_id, kelas, mapel, mata_pelajaran, jam_mulai, jam_selesai')
-    .eq('hari', hariEvaluasi);
+    .select('id, hari, nama_guru, user_id, sekolah_id, kelas, mapel, mata_pelajaran, jam_mulai, jam_selesai');
   if (sekolahId) {
     jadwalQuery = jadwalQuery.eq('sekolah_id', sekolahId);
   }
-  const { data: allJadwalTodayRaw, error: jadwalErr } = await jadwalQuery;
-  const allJadwalToday = (allJadwalTodayRaw || []).filter((j: any) => !isInvalidMapel(j.mata_pelajaran || j.mapel));
+  const { data: allJadwalRaw, error: jadwalErr } = await jadwalQuery;
+  const allSchoolJadwal = (allJadwalRaw || []).filter((j: any) => !isInvalidMapel(j.mata_pelajaran || j.mapel));
+  const allJadwalToday = allSchoolJadwal.filter((j: any) => j.hari === hariEvaluasi);
   if (jadwalErr) {
     console.error('[attendanceAlpa] Error fetching schedules for auto-checkout:', jadwalErr.message);
   }
@@ -949,28 +949,37 @@ export async function evaluateAndApplyAutoCheckout(
     console.error('[attendanceAlpa] Error fetching journals for auto-checkout:', jurnalErr.message);
   }
 
-  // Safely identify BK accounts so unfilled-duty fallback does not misclassify BK without sessions
+  // Safely identify BK accounts and teacher attendance policies
   const bkIdentifiers = new Set<string>();
   const bkNames: string[] = [];
+  let dataGuruRows: any[] = [];
+  let userRows: any[] = [];
+  let cfgRows: any[] = [];
   try {
-    let dgQ: any = client.from('data_guru').select('user_id, nama, role, mata_pelajaran');
+    let dgQ: any = client.from('data_guru').select('*');
     if (sekolahId && typeof dgQ?.eq === 'function') dgQ = dgQ.eq('sekolah_id', sekolahId);
     const dgRes = await dgQ;
-    for (const r of dgRes?.data || []) {
+    dataGuruRows = dgRes?.data || [];
+    for (const r of dataGuruRows) {
       if (isBkAccount(r?.role, r?.mata_pelajaran)) {
         if (r?.user_id) bkIdentifiers.add(String(r.user_id).trim());
         if (r?.nama) bkNames.push(r.nama);
       }
     }
-    let usrQ: any = client.from('users').select('id, nama, role, mata_pelajaran');
+    let usrQ: any = client.from('users').select('id, nama, role, mata_pelajaran, wajib_hadir_hanya_mengajar');
     if (sekolahId && typeof usrQ?.eq === 'function') usrQ = usrQ.eq('sekolah_id', sekolahId);
     const usrRes = await usrQ;
-    for (const u of usrRes?.data || []) {
+    userRows = usrRes?.data || [];
+    for (const u of userRows) {
       if (isBkAccount(u?.role, u?.mata_pelajaran)) {
         if (u?.id) bkIdentifiers.add(String(u.id).trim());
         if (u?.nama) bkNames.push(u.nama);
       }
     }
+    let cfgQ: any = client.from('pengaturan').select('key, value, sekolah_id').in('key', ['aturan_kehadiran', 'guru_hanya_mengajar']);
+    if (sekolahId && typeof cfgQ?.eq === 'function') cfgQ = cfgQ.eq('sekolah_id', sekolahId);
+    const cfgRes = await cfgQ;
+    cfgRows = cfgRes?.data || [];
   } catch (_) {}
 
   // Group by teacher - consolidate records that share user_id or match normalized teacher name
@@ -1015,6 +1024,33 @@ export async function evaluateAndApplyAutoCheckout(
     // Check if employee already has a non-rejected Pulang record
     const hasPulang = teacherRecs.some((r: any) => r.tipe_absen === 'Pulang' && r.status_verifikasi !== 'Ditolak');
     if (hasPulang) continue;
+
+    // Skip Pulang Cepat / auto-checkout on non-KBM days for KBM-only teachers
+    const matchedGuru = dataGuruRows.find((g: any) =>
+      (!validDatang.sekolah_id || !g.sekolah_id || g.sekolah_id === validDatang.sekolah_id) &&
+      isTeacherRecordMatch(validDatang, g, null)
+    );
+    const matchedUser = userRows.find((u: any) =>
+      (validDatang.user_id && u.id === validDatang.user_id) ||
+      (matchedGuru?.user_id && u.id === matchedGuru.user_id)
+    );
+    const schoolCfg = cfgRows.filter((c: any) => !validDatang.sekolah_id || !c.sekolah_id || c.sekolah_id === validDatang.sekolah_id);
+    const schoolJadwal = allSchoolJadwal.filter((j: any) => !validDatang.sekolah_id || !j.sekolah_id || j.sekolah_id === validDatang.sekolah_id);
+    const policy = resolveTeacherAttendancePolicy({
+      teacher: matchedGuru || validDatang,
+      linkedUser: matchedUser || null,
+      weeklySchedules: schoolJadwal,
+      aturanGlobal: resolveSchoolAturanKehadiran(schoolCfg),
+      guruHanyaMengajarList: resolveSchoolLegacyGhmList(schoolCfg),
+      preferLegacyListWhenGlobalKbm: true,
+    });
+    const hasTeachingToday = (allJadwalToday || []).some((s: any) =>
+      (!validDatang.sekolah_id || !s.sekolah_id || s.sekolah_id === validDatang.sekolah_id) &&
+      isTeacherScheduleMatch({ nama_guru: validDatang.nama_guru, user_id: validDatang.user_id, sekolah_id: validDatang.sekolah_id }, s)
+    );
+    if (policy.isTeacherExempt && !hasTeachingToday) {
+      continue;
+    }
 
     // Evaluate Pulang Cepat
     const evalResult = evaluatePulangCepatDanJurnal(
