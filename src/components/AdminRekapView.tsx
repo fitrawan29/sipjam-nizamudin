@@ -219,13 +219,25 @@ export default function AdminRekapView({
         fetchAllRows(() => {
           let userQuery = supabase
             .from('users')
-            .select('id, nama, username, role');
+            .select('id, nama, username, role, wajib_hadir_hanya_mengajar');
           if (user?.sekolah_id) {
             userQuery = userQuery.eq('sekolah_id', user.sekolah_id);
           }
           return userQuery;
         }).then(
-          (res: any) => (res?.error ? { data: [] } : res),
+          async (res: any) => {
+            if (!res?.error) return res;
+            const fb = await fetchAllRows(() => {
+              let fbQuery = supabase
+                .from('users')
+                .select('id, nama, username, role');
+              if (user?.sekolah_id) {
+                fbQuery = fbQuery.eq('sekolah_id', user.sekolah_id);
+              }
+              return fbQuery;
+            });
+            return fb?.error ? { data: [] } : fb;
+          },
           () => ({ data: [] })
         )
       ]);
@@ -237,11 +249,9 @@ export default function AdminRekapView({
           let presensiQuery = supabase
             .from('presensi_guru')
             .select('*')
-            .not('nama_guru', 'ilike', '%test guru%')
-            .not('nama_guru', 'ilike', '%guru test%')
             .gte('timestamp', start)
             .lte('timestamp', end)
-            .in('status_verifikasi', ['Disetujui', 'Diverifikasi', 'Pulang Cepat', 'Sakit', 'Izin', 'Cuti'])
+            .neq('status_verifikasi', 'Ditolak')
             .order('timestamp', { ascending: true });
           if (user?.sekolah_id) {
             presensiQuery = presensiQuery.eq('sekolah_id', user.sekolah_id);
@@ -252,11 +262,9 @@ export default function AdminRekapView({
           let multiDayQuery = supabase
             .from('presensi_guru')
             .select('*')
-            .not('nama_guru', 'ilike', '%test guru%')
-            .not('nama_guru', 'ilike', '%guru test%')
             .lte('tanggal_mulai', endDateStr)
             .gte('tanggal_selesai', startDateStr)
-            .in('status_verifikasi', ['Disetujui', 'Diverifikasi', 'Sakit', 'Izin', 'Cuti'])
+            .neq('status_verifikasi', 'Ditolak')
             .order('timestamp', { ascending: true });
           if (user?.sekolah_id) {
             multiDayQuery = multiDayQuery.eq('sekolah_id', user.sekolah_id);
@@ -359,8 +367,7 @@ export default function AdminRekapView({
       // 5. Hitung total hari kerja wajib hadir untuk periode ini
       let calLiburQ = supabase
         .from('kalender_pendidikan')
-        .select('tanggal, tanggal_mulai, tanggal_selesai, tipe')
-        .in('tipe', ['Libur', 'Masuk', 'Efektif']);
+        .select('tanggal, tanggal_mulai, tanggal_selesai, tipe');
       if (user?.sekolah_id) {
         calLiburQ = calLiburQ.or(`sekolah_id.eq.${user.sekolah_id},sekolah_id.is.null,sekolah_id.eq.00000000-0000-0000-0000-000000000000`);
       }
@@ -473,7 +480,8 @@ export default function AdminRekapView({
           username: u.username,
           nip: u.username || '-',
           nama_guru: (u.nama || u.username || 'Guru BK').trim(),
-          mata_pelajaran: 'BK'
+          mata_pelajaran: 'BK',
+          wajib_hadir_hanya_mengajar: u.wajib_hadir_hanya_mengajar,
         }));
       const effectiveTeachers = [...baseTeachers, ...unlinkedBkTeachers];
       const teacherEntries = effectiveTeachers

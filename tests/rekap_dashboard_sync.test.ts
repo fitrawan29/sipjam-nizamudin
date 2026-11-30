@@ -89,14 +89,16 @@ async function runTests() {
     assert.deepStrictEqual(res.datangWorkDates, ['2026-11-02', '2026-11-03', '2026-11-04']);
   });
 
-  await test('3. AdminRekapView.tsx menggunakan computePersonalAttendanceStatsSync, buildHolidaySet, resolveSchoolAturanKehadiran, dan isInvalidMapel', () => {
+  await test('3. AdminRekapView.tsx menggunakan computePersonalAttendanceStatsSync, buildHolidaySet, resolveSchoolAturanKehadiran, isInvalidMapel, dan query selaras', () => {
     const root = process.cwd();
     const rekapSrc = fs.readFileSync(path.join(root, 'src', 'components', 'AdminRekapView.tsx'), 'utf8');
     assert.ok(rekapSrc.includes('computePersonalAttendanceStatsSync'), 'AdminRekapView harus memakai computePersonalAttendanceStatsSync');
     assert.ok(rekapSrc.includes('buildHolidaySet'), 'AdminRekapView harus memakai buildHolidaySet');
     assert.ok(rekapSrc.includes('resolveSchoolAturanKehadiran'), 'AdminRekapView harus memakai resolveSchoolAturanKehadiran');
     assert.ok(rekapSrc.includes('isInvalidMapel'), 'AdminRekapView harus memfilter jadwal dengan isInvalidMapel');
-    assert.ok(rekapSrc.includes("in('tipe', ['Libur', 'Masuk', 'Efektif'])"), 'AdminRekapView harus query tipe Libur, Masuk, Efektif');
+    assert.ok(rekapSrc.includes('wajib_hadir_hanya_mengajar'), 'AdminRekapView harus mengambil wajib_hadir_hanya_mengajar dari users');
+    assert.ok(!rekapSrc.includes(".in('tipe', ['Libur', 'Masuk', 'Efektif'])"), 'AdminRekapView tidak boleh memakai filter tipe kalender yang case-sensitive');
+    assert.ok(!rekapSrc.includes(".in('status_verifikasi', ['Disetujui', 'Diverifikasi', 'Pulang Cepat'"), 'AdminRekapView presensi_guru tidak boleh memakai filter status_verifikasi yang case-sensitive');
   });
 
   console.log(`\n========================================================================`);
