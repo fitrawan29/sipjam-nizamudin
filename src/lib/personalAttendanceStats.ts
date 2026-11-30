@@ -40,10 +40,13 @@ export interface PersonalAttendanceStatsResult {
     alpa: number;
   };
   telatConfig: PersonalTelatConfig;
+  datangWorkDates?: string[];
 }
 
 export interface ComputePersonalAttendanceStatsInput {
   selectedMonth: string; // YYYY-MM
+  startDateStr?: string; // YYYY-MM-DD (optional override for custom range)
+  endDateStr?: string; // YYYY-MM-DD (optional override for custom range)
   todayWita?: string; // YYYY-MM-DD
   hariSekolah?: number; // 5 or 6
   kalenderRows?: any[];
@@ -80,7 +83,7 @@ function getMonthBounds(selectedMonth: string): { monthStart: string; monthEnd: 
   };
 }
 
-function buildHolidaySet(kalenderRows: any[] = []): Set<string> {
+export function buildHolidaySet(kalenderRows: any[] = []): Set<string> {
   const liburDates = new Set<string>();
   const explicitMasukDates = new Set<string>();
 
@@ -154,9 +157,12 @@ export function computePersonalAttendanceStatsSync(
     penaltiHari: 1,
   };
 
-  const { monthStart, monthEnd } = getMonthBounds(selectedMonth);
+  const bounds = getMonthBounds(selectedMonth);
+  const monthStart = input.startDateStr || bounds.monthStart;
+  const monthEnd = input.endDateStr || bounds.monthEnd;
   const dateStatusMap = new Map<string, DayCategory>();
   const lateSecondsByDate = new Map<string, number>();
+  const datangWorkDates = new Set<string>();
   const isExempt = Boolean(input.isTeacherExempt);
   const allowedDays = input.allowedDayNames;
   const isRequiredDate = (dateStr: string): boolean => {
@@ -228,6 +234,9 @@ export function computePersonalAttendanceStatsSync(
             const dStr = getWitaDateStr(cur);
             if (dStr >= monthStart && dStr <= monthEnd && !isNonWorkday(dStr, hariSekolah, liburDates) && isRequiredDate(dStr)) {
               setDateCategory(dateStatusMap, dStr, category);
+              if (category === 'dinasLuar' && detail !== 'cuti') {
+                datangWorkDates.add(dStr);
+              }
             }
             cur.setDate(cur.getDate() + 1);
           }
@@ -236,6 +245,9 @@ export function computePersonalAttendanceStatsSync(
         const pDate = extractWitaDateStr(p.timestamp) || (p.timestamp ? String(p.timestamp).trim().substring(0, 10) : '');
         if (pDate && pDate >= monthStart && pDate <= monthEnd && !isNonWorkday(pDate, hariSekolah, liburDates) && isRequiredDate(pDate)) {
           setDateCategory(dateStatusMap, pDate, category);
+          if (category === 'dinasLuar' && detail !== 'cuti') {
+            datangWorkDates.add(pDate);
+          }
         }
       }
       continue;
@@ -253,6 +265,9 @@ export function computePersonalAttendanceStatsSync(
 
     // Valid presence (Sekolah / Terlambat / Izin Terlambat / Datang reguler)
     setDateCategory(dateStatusMap, pDate, 'hadir');
+    if (!isNonWorkday(pDate, hariSekolah, liburDates) && isRequiredDate(pDate)) {
+      datangWorkDates.add(pDate);
+    }
     const detik = Number(p.keterlambatan_detik) || 0;
     const prevDetik = lateSecondsByDate.get(pDate) || 0;
     if (detik > prevDetik) {
@@ -261,11 +276,10 @@ export function computePersonalAttendanceStatsSync(
   }
 
   // Evaluate elapsed required workdays strictly before today (waiting for midnight 00:00 WITA auto-alpa)
-  const currentMonth = todayWita.substring(0, 7);
   let alpaEndDate: string | null = null;
-  if (selectedMonth < currentMonth) {
+  if (monthEnd < todayWita) {
     alpaEndDate = monthEnd;
-  } else if (selectedMonth === currentMonth) {
+  } else if (monthStart <= todayWita) {
     const yesterdayWita = getWitaYesterdayStr(todayWita);
     if (yesterdayWita >= monthStart) {
       alpaEndDate = yesterdayWita;
@@ -333,6 +347,7 @@ export function computePersonalAttendanceStatsSync(
       alpa: alpaPenalti,
     },
     telatConfig,
+    datangWorkDates: Array.from(datangWorkDates),
   };
 }
 
