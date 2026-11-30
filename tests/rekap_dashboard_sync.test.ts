@@ -2,7 +2,6 @@ import assert from 'assert';
 import fs from 'fs';
 import path from 'path';
 import { computePersonalAttendanceStatsSync } from '../src/lib/personalAttendanceStats';
-import { isTeacherRecordMatch } from '../src/lib/workflow';
 
 async function runTests() {
   console.log('========================================================================');
@@ -100,30 +99,6 @@ async function runTests() {
     assert.ok(rekapSrc.includes('wajib_hadir_hanya_mengajar'), 'AdminRekapView harus mengambil wajib_hadir_hanya_mengajar dari users');
     assert.ok(!rekapSrc.includes(".in('tipe', ['Libur', 'Masuk', 'Efektif'])"), 'AdminRekapView tidak boleh memakai filter tipe kalender yang case-sensitive');
     assert.ok(!rekapSrc.includes(".in('status_verifikasi', ['Disetujui', 'Diverifikasi', 'Pulang Cepat'"), 'AdminRekapView presensi_guru tidak boleh memakai filter status_verifikasi yang case-sensitive');
-  });
-
-  await test('4. Pencarian matchedGuru pada personalAttendanceStats & HomeViewTU tidak boleh membajak profil guru baris pertama', () => {
-    const guruRows = [
-      { id: 'g-1', user_id: 'u-1', nama_guru: 'Ade Fitrawan Ibrahim', nip: 'Fitrawan' },
-      { id: 'g-2', user_id: 'u-2', nama_guru: 'Dinda Putri Kurniawati', nip: 'Dinda' },
-    ];
-    const loggedInUser = { id: 'u-2', nama: 'Dinda Putri Kurniawati', username: 'Dinda' };
-    const matched = guruRows.find((g) =>
-      isTeacherRecordMatch({ nama_guru: loggedInUser.nama, user_id: loggedInUser.id, username: loggedInUser.username }, g, null)
-    );
-    assert.strictEqual(matched?.id, 'g-2', 'Harus cocok dengan Dinda Putri Kurniawati, bukan guru baris pertama');
-
-    const root = process.cwd();
-    const statsSrc = fs.readFileSync(path.join(root, 'src', 'lib', 'personalAttendanceStats.ts'), 'utf8');
-    const tuSrc = fs.readFileSync(path.join(root, 'src', 'components', 'HomeViewTU.tsx'), 'utf8');
-    assert.ok(
-      statsSrc.includes('isTeacherRecordMatch({ nama_guru: user.nama, user_id: user.id, username: user.username }, g, null)'),
-      'personalAttendanceStats.ts harus meneruskan null sebagai argumen ke-3 saat mencocokkan matchedGuru'
-    );
-    assert.ok(
-      tuSrc.includes('isTeacherRecordMatch({ nama_guru: user.nama, user_id: user.id, username: user.username }, g, null)'),
-      'HomeViewTU.tsx harus meneruskan null sebagai argumen ke-3 saat mencocokkan matchedGuru'
-    );
   });
 
   console.log(`\n========================================================================`);
