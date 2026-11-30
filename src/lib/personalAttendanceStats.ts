@@ -403,7 +403,7 @@ export async function fetchPersonalAttendanceStats(
   ]);
 
   const matchedGuru = (guruRows || []).find((g: any) =>
-    isTeacherRecordMatch({ nama_guru: user.nama, user_id: user.id }, g, user)
+    isTeacherRecordMatch({ nama_guru: user.nama, user_id: user.id, username: user.username }, g, user)
   ) || null;
 
   const teacherProfile = matchedGuru || {
@@ -430,17 +430,15 @@ export async function fetchPersonalAttendanceStats(
     identFilters.push(`nama_guru.ilike."%${guruCleanName}%"`);
   }
 
-  const presensiCols = 'id, user_id, nama_guru, timestamp, tanggal_mulai, tanggal_selesai, durasi_hari, keterlambatan_detik, jenis_presensi, detail_izin, tipe_absen, status_verifikasi, sekolah_id';
-
   let singleQuery = supabase
     .from('presensi_guru')
-    .select(presensiCols)
+    .select('*')
     .gte('timestamp', startTs)
     .lte('timestamp', endTs);
 
   let multiDayQuery = supabase
     .from('presensi_guru')
-    .select(presensiCols)
+    .select('*')
     .lte('tanggal_mulai', monthEnd)
     .gte('tanggal_selesai', monthStart)
     .neq('status_verifikasi', 'Ditolak');
@@ -455,10 +453,40 @@ export async function fetchPersonalAttendanceStats(
     multiDayQuery = multiDayQuery.or(orExpr);
   }
 
-  const [singleRes, multiRes] = await Promise.all([
-    singleQuery,
-    Promise.resolve(multiDayQuery).catch(() => ({ data: [], error: null })),
+  let [singleRes, multiRes] = await Promise.all([
+    Promise.resolve(singleQuery).catch((err: any) => ({ data: null, error: err })),
+    Promise.resolve(multiDayQuery).catch((err: any) => ({ data: [], error: err })),
   ]);
+
+  // Fallback to school-wide fetch + JS identity matching (matching AdminRekapView) if or() fails or yields empty
+  if (singleRes?.error || !Array.isArray(singleRes?.data) || singleRes.data.length === 0) {
+    let fbSingleQ = supabase
+      .from('presensi_guru')
+      .select('*')
+      .gte('timestamp', startTs)
+      .lte('timestamp', endTs);
+    if (sekolahId) {
+      fbSingleQ = fbSingleQ.eq('sekolah_id', sekolahId);
+    }
+    const fbSingleRes = await Promise.resolve(fbSingleQ).catch(() => ({ data: null, error: null }));
+    if (Array.isArray(fbSingleRes?.data)) {
+      singleRes = fbSingleRes;
+    }
+  }
+
+  if (multiRes?.error) {
+    let fbMultiQ = supabase
+      .from('presensi_guru')
+      .select('*')
+      .lte('tanggal_mulai', monthEnd)
+      .gte('tanggal_selesai', monthStart)
+      .neq('status_verifikasi', 'Ditolak');
+    if (sekolahId) {
+      fbMultiQ = fbMultiQ.eq('sekolah_id', sekolahId);
+    }
+    const fbMultiRes = await Promise.resolve(fbMultiQ).catch(() => ({ data: [], error: null }));
+    multiRes = fbMultiRes?.error ? { data: [], error: null } : fbMultiRes;
+  }
 
   const mergedMap = new Map<string, any>();
   [...(singleRes.data || []), ...(multiRes?.data || [])].forEach((row: any, idx: number) => {
