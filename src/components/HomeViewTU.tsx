@@ -13,8 +13,22 @@ import {
 import { supabase } from '@/lib/supabaseClient';
 import { renderUserAvatar } from '@/lib/avatars';
 import { AppUser } from '@/types/user';
-import { fetchUserRejectedItemsWithin7Days, RejectedRepairItem, getVerifStatusBadgeMeta } from '@/lib/workflow';
+import { fetchUserRejectedItemsWithin7Days, RejectedRepairItem, getVerifStatusBadgeMeta, isTeacherRecordMatch } from '@/lib/workflow';
 import { fetchPersonalAttendanceStats } from '@/lib/personalAttendanceStats';
+
+function getValidMonthBounds(selectedMonth: string): { monthStart: string; monthEnd: string } {
+  const [yStr, mStr] = selectedMonth.split('-');
+  const year = parseInt(yStr, 10);
+  const month = parseInt(mStr, 10);
+  if (!year || !month || month < 1 || month > 12) {
+    return { monthStart: `${selectedMonth}-01`, monthEnd: `${selectedMonth}-28` };
+  }
+  const lastDay = new Date(year, month, 0).getDate();
+  return {
+    monthStart: `${selectedMonth}-01`,
+    monthEnd: `${selectedMonth}-${String(lastDay).padStart(2, '0')}`,
+  };
+}
 
 export interface HomeViewTUProps {
   user: AppUser;
@@ -125,7 +139,9 @@ export default function HomeViewTU({
     alpa: 0,
   });
   const [selectedMonth, setSelectedMonth] = useState(() => getWitaDateStr().substring(0, 7));
+  const [totalWajib, setTotalWajib] = useState<number>(0);
   const [monthlyJurnalCount, setMonthlyJurnalCount] = useState<number>(0);
+  const hasLoadedOnceRef = useRef(false);
   const [akumulasiTelat, setAkumulasiTelat] = useState({ detik: 0, alpa: 0 });
   const [telatConfig, setTelatConfig] = useState({ aktif: true, batasJam: 4, penaltiHari: 1 });
   const [configSyncTick, setConfigSyncTick] = useState(0);
@@ -160,7 +176,9 @@ export default function HomeViewTU({
     if (!user?.nama) return;
     const cleanName = (user.nama || '').split(',')[0].trim();
     const todayStr = getWitaDateStr();
-    setLoadingState(true);
+    if (!hasLoadedOnceRef.current) {
+      setLoadingState(true);
+    }
 
     try {
       // 1. Check Holiday from kalender_pendidikan & weekend rules
@@ -239,6 +257,35 @@ export default function HomeViewTU({
         }
       }
 
+      // 1.5 Resolve data_guru profile & identity filters for TU (matches personalAttendanceStats & workflow)
+      let guruQuery = supabase.from('data_guru').select('id, user_id, nama_guru, nip, mata_pelajaran, sekolah_id');
+      if (user?.sekolah_id) {
+        guruQuery = guruQuery.eq('sekolah_id', user.sekolah_id);
+      }
+      const { data: guruRows } = await guruQuery;
+      const matchedGuru = (guruRows || []).find((g: any) =>
+        isTeacherRecordMatch({ nama_guru: user.nama, user_id: user.id, username: user.username }, g, user)
+      ) || null;
+      const teacherProfile = matchedGuru || {
+        id: user.id,
+        user_id: user.id,
+        nama_guru: user.nama,
+        username: user.username,
+      };
+      const identFilters: string[] = [];
+      if (user?.id) identFilters.push(`user_id.eq.${user.id}`);
+      if (matchedGuru?.user_id && matchedGuru.user_id !== user?.id) {
+        identFilters.push(`user_id.eq.${matchedGuru.user_id}`);
+      }
+      if (matchedGuru?.id && matchedGuru.id !== user?.id) {
+        identFilters.push(`user_id.eq.${matchedGuru.id}`);
+      }
+      const guruCleanName = (matchedGuru?.nama_guru || '').split(',')[0].trim();
+      if (cleanName) identFilters.push(`nama_guru.ilike."%${cleanName}%"`);
+      if (guruCleanName && guruCleanName.toLowerCase() !== cleanName.toLowerCase()) {
+        identFilters.push(`nama_guru.ilike."%${guruCleanName}%"`);
+      }
+
       // 2. Fetch Presensi TU from presensi_guru
       let presensiQuery = supabase
         .from('presensi_guru')
@@ -250,13 +297,27 @@ export default function HomeViewTU({
         presensiQuery = presensiQuery.eq('sekolah_id', user.sekolah_id);
       }
 
-      if (user?.id) {
-        presensiQuery = presensiQuery.or(`user_id.eq.${user.id},nama_guru.ilike."%${cleanName}%"`);
-      } else {
+      if (identFilters.length > 0) {
+        presensiQuery = presensiQuery.or(identFilters.join(','));
+      } else if (cleanName) {
         presensiQuery = presensiQuery.ilike('nama_guru', `%${cleanName}%`);
       }
 
-      const { data: presensiList } = await presensiQuery;
+      let { data: presensiList, error: presensiErr } = await presensiQuery;
+      if (presensiErr && cleanName) {
+        let fbPresensiQ = supabase
+          .from('presensi_guru')
+          .select('*')
+          .order('timestamp', { ascending: false })
+          .limit(100)
+          .ilike('nama_guru', `%${cleanName}%`);
+        if (user?.sekolah_id) fbPresensiQ = fbPresensiQ.eq('sekolah_id', user.sekolah_id);
+        const fbRes = await fbPresensiQ;
+        presensiList = fbRes.data;
+      }
+      presensiList = (presensiList || []).filter((p: any) =>
+        isTeacherRecordMatch(p, teacherProfile, user)
+      );
 
       // Extract today's records
       const todayPresensi = (presensiList || []).filter((p: any) => {
@@ -313,16 +374,31 @@ export default function HomeViewTU({
         jurnalQuery = jurnalQuery.eq('sekolah_id', user.sekolah_id);
       }
 
-      if (user?.id) {
-        jurnalQuery = jurnalQuery.or(`user_id.eq.${user.id},nama_guru.ilike."%${cleanName}%"`);
-      } else {
+      if (identFilters.length > 0) {
+        jurnalQuery = jurnalQuery.or(identFilters.join(','));
+      } else if (cleanName) {
         jurnalQuery = jurnalQuery.ilike('nama_guru', `%${cleanName}%`);
       }
 
-      const { data: jurnalTodayList } = await jurnalQuery;
+      let { data: jurnalTodayList, error: jurnalErr } = await jurnalQuery;
+      if (jurnalErr && cleanName) {
+        let fbJurnalQ = supabase
+          .from('jurnal_pembelajaran')
+          .select('*')
+          .eq('tanggal', todayStr)
+          .ilike('nama_guru', `%${cleanName}%`);
+        if (user?.sekolah_id) fbJurnalQ = fbJurnalQ.eq('sekolah_id', user.sekolah_id);
+        const fbRes = await fbJurnalQ;
+        jurnalTodayList = fbRes.data;
+      }
+      const matchedTodayJurnal = (jurnalTodayList || []).filter((j: any) =>
+        isTeacherRecordMatch(j, teacherProfile, user)
+      );
 
-      const acceptedJurnal = (jurnalTodayList || []).filter((j: any) => j.status_verifikasi !== 'Ditolak');
-      const rejectedJurnal = (jurnalTodayList || []).filter((j: any) => j.status_verifikasi === 'Ditolak');
+      const acceptedJurnal = matchedTodayJurnal.filter(
+        (j: any) => j.status_verifikasi !== 'Ditolak' && j.status_verifikasi !== 'Tidak Masuk Kelas'
+      );
+      const rejectedJurnal = matchedTodayJurnal.filter((j: any) => j.status_verifikasi === 'Ditolak');
 
       // TU logs Jurnal Kegiatan (keterangan === 'Jurnal Kegiatan' or mapel === 'Jurnal Kegiatan', or any valid journal by this TU user)
       const jurnalKegiatan = acceptedJurnal.find((j: any) =>
@@ -430,32 +506,51 @@ export default function HomeViewTU({
         isTu: true,
       });
       setAttendanceStats(personalResult.stats);
+      setTotalWajib(personalResult.totalWajib || 0);
       setTelatConfig(personalResult.telatConfig);
       setAkumulasiTelat(personalResult.akumulasiTelat);
 
-      // 5. Fetch Monthly Jurnal Count for TU
+      // 5. Fetch Monthly Jurnal Count for TU using valid calendar month bounds
+      const { monthStart, monthEnd } = getValidMonthBounds(selectedMonth);
       let monthlyJurnalQ = supabase
         .from('jurnal_pembelajaran')
-        .select('id, tanggal, keterangan, mapel, status_verifikasi')
-        .gte('tanggal', `${selectedMonth}-01`)
-        .lte('tanggal', `${selectedMonth}-31`);
+        .select('id, user_id, nama_guru, tanggal, keterangan, mapel, status_verifikasi')
+        .gte('tanggal', monthStart)
+        .lte('tanggal', monthEnd);
 
       if (user?.sekolah_id) {
         monthlyJurnalQ = monthlyJurnalQ.eq('sekolah_id', user.sekolah_id);
       }
-      if (user?.id) {
-        monthlyJurnalQ = monthlyJurnalQ.or(`user_id.eq.${user.id},nama_guru.ilike."%${cleanName}%"`);
-      } else {
+      if (identFilters.length > 0) {
+        monthlyJurnalQ = monthlyJurnalQ.or(identFilters.join(','));
+      } else if (cleanName) {
         monthlyJurnalQ = monthlyJurnalQ.ilike('nama_guru', `%${cleanName}%`);
       }
 
-      const { data: monthlyJurnalRows } = await monthlyJurnalQ;
-      const validMonthlyJurnal = (monthlyJurnalRows || []).filter((j: any) => j.status_verifikasi !== 'Ditolak');
+      let { data: monthlyJurnalRows, error: monthlyJurnalErr } = await monthlyJurnalQ;
+      if (monthlyJurnalErr && cleanName) {
+        let fbMonthlyQ = supabase
+          .from('jurnal_pembelajaran')
+          .select('id, user_id, nama_guru, tanggal, keterangan, mapel, status_verifikasi')
+          .gte('tanggal', monthStart)
+          .lte('tanggal', monthEnd)
+          .ilike('nama_guru', `%${cleanName}%`);
+        if (user?.sekolah_id) fbMonthlyQ = fbMonthlyQ.eq('sekolah_id', user.sekolah_id);
+        const fbRes = await fbMonthlyQ;
+        monthlyJurnalRows = fbRes.data;
+      }
+      const validMonthlyJurnal = (monthlyJurnalRows || []).filter(
+        (j: any) =>
+          j.status_verifikasi !== 'Ditolak' &&
+          j.status_verifikasi !== 'Tidak Masuk Kelas' &&
+          isTeacherRecordMatch(j, teacherProfile, user)
+      );
       setMonthlyJurnalCount(validMonthlyJurnal.length);
 
     } catch (err) {
       console.error('Failed to load Tata Usaha dashboard data:', err);
     } finally {
+      hasLoadedOnceRef.current = true;
       setLoadingState(false);
     }
       fetchUserRejectedItemsWithin7Days(supabase, user, { isTu: true })
@@ -862,6 +957,31 @@ export default function HomeViewTU({
             <p className="text-xs sm:text-sm font-black font-num text-[#D97706] dark:text-amber-400 font-mono tracking-tight leading-none pt-0.5">{timeStr}</p>
           </div>
         </div>
+
+        {/* Daily Progress Strip */}
+        {!loadingState && steps.length > 0 && (() => {
+          const doneCount = steps.filter((s) => s.status === 'done' || s.status === 'skipped').length;
+          const pct = Math.round((doneCount / steps.length) * 100);
+          return (
+            <div className="relative z-10 mt-2.5 pt-2.5 border-t border-slate-300/50 dark:border-slate-700/50">
+              <div className="flex items-center justify-between text-[10px] mb-1.5">
+                <span className="font-semibold text-[#475569] dark:text-[#94A3B8] flex items-center gap-1.5">
+                  <i className="fa-solid fa-bullseye text-[#0F766E] dark:text-teal-400"></i>
+                  Progres Tugas Hari Ini
+                </span>
+                <span className="font-bold font-mono text-[#0F766E] dark:text-teal-400">
+                  {doneCount}/{steps.length} ({pct}%)
+                </span>
+              </div>
+              <div className="h-1.5 w-full rounded-full bg-slate-300/60 dark:bg-slate-700/70 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-[#0F766E] dark:bg-teal-400 transition-all duration-500"
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+            </div>
+          );
+        })()}
       </div>
 
       {/* Monthly Summary Cards for TU (Tier 3: Compact) */}
@@ -869,32 +989,50 @@ export default function HomeViewTU({
         <div className="clay-card clay-card-mint card-tier-compact p-2.5 rounded-2xl flex flex-col items-center text-center">
           <span className="text-[11px] font-bold text-[#0F766E] dark:text-teal-300 uppercase tracking-wide">Presensi TU</span>
           <span className="text-base sm:text-lg font-black font-num text-[#0F172A] dark:text-[#F1F5F9] mt-0.5">
-            {attendanceStats.hadir} <span className="text-[10px] sm:text-xs text-[#475569] dark:text-[#94A3B8] font-bold">Hari</span>
+            {attendanceStats.hadir}{' '}
+            <span className="text-[10px] sm:text-xs text-[#475569] dark:text-[#94A3B8] font-bold">
+              {totalWajib > 0 ? `/ ${totalWajib} Hari` : 'Hari'}
+            </span>
           </span>
-          <span className="text-[11px] text-[#475569] dark:text-[#94A3B8] truncate mt-0.5">Kehadiran Bulan Ini</span>
+          <span className="text-[11px] text-[#475569] dark:text-[#94A3B8] truncate max-w-full mt-0.5">
+            {dailyState?.presensiPulang
+              ? 'Hari ini: Pulang ✓'
+              : dailyState?.presensiDatang
+              ? `Datang: ${formatPresensiTime(dailyState.presensiDatang.timestamp) || 'Hadir'}`
+              : dailyState?.isLibur
+              ? 'Hari Libur'
+              : 'Hari ini: Belum'}
+          </span>
         </div>
         <div className="clay-card clay-card-blue card-tier-compact p-2.5 rounded-2xl flex flex-col items-center text-center">
           <span className="text-[11px] font-bold text-sky-700 dark:text-sky-300 uppercase tracking-wide">Jurnal Kegiatan</span>
           <span className="text-base sm:text-lg font-black font-num text-[#0F172A] dark:text-[#F1F5F9] mt-0.5">
             {monthlyJurnalCount} <span className="text-[10px] sm:text-xs text-[#475569] dark:text-[#94A3B8] font-bold">Laporan</span>
           </span>
-          <span className="text-[11px] text-[#475569] dark:text-[#94A3B8] truncate mt-0.5">Agenda Administrasi</span>
+          <span className="text-[11px] text-[#475569] dark:text-[#94A3B8] truncate max-w-full mt-0.5">
+            {dailyState?.jurnalKegiatan ? 'Hari ini: Terisi ✓' : dailyState?.isLibur ? 'Hari Libur' : 'Hari ini: Belum'}
+          </span>
         </div>
         <div className="clay-card clay-card-purple card-tier-compact p-2.5 rounded-2xl flex flex-col items-center text-center">
           <span className="text-[11px] font-bold text-amber-700 dark:text-amber-300 uppercase tracking-wide">Status Kerja</span>
           <span className="text-base sm:text-lg font-black font-num text-[#0F172A] dark:text-[#F1F5F9] mt-0.5">
             {attendanceStats.alpa === 0 ? 'Tertib' : `${attendanceStats.alpa} Alpa`}
           </span>
-          <span className="text-[11px] text-[#475569] dark:text-[#94A3B8] truncate mt-0.5">Disiplin Tenaga TU</span>
+          <span className="text-[11px] text-[#475569] dark:text-[#94A3B8] truncate max-w-full mt-0.5">Disiplin Tenaga TU</span>
         </div>
       </div>
 
       {/* Section 1: Personal Attendance Stat Cards (H, DL, Izin, Sakit, Alpa) */}
       <div className="clay-card p-4 sm:p-5 rounded-3xl">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <h3 className="text-xs sm:text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
-            <i className="fa-solid fa-chart-pie text-[#0F766E] dark:text-teal-400"></i> Statistik Presensi Pribadi
-          </h3>
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-xs sm:text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
+              <i className="fa-solid fa-chart-pie text-[#0F766E] dark:text-teal-400"></i> Statistik Presensi Pribadi
+            </h3>
+            <span className="text-[10px] sm:text-xs font-bold px-2.5 py-1 rounded-full neu-inset text-[#0F766E] dark:text-teal-300 font-num">
+              Wajib Hadir: {totalWajib} Hari
+            </span>
+          </div>
           <input 
             type="month" 
             value={selectedMonth}
