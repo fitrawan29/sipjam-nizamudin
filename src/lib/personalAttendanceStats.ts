@@ -307,6 +307,11 @@ export function computePersonalAttendanceStatsSync(
     ? (batasDetik === 14400 ? Math.floor(totalDetik / 14400) : Math.floor(totalDetik / batasDetik)) * telatConfig.penaltiHari
     : 0;
 
+  if (alpaPenalti > 0) {
+    stats.hadir = Math.max(0, stats.hadir - alpaPenalti);
+    stats.alpa += alpaPenalti;
+  }
+
   let totalWajib = 0;
   {
     const curWajib = new Date(`${monthStart}T12:00:00+08:00`);
