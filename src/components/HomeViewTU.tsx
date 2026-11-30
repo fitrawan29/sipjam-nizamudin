@@ -264,7 +264,7 @@ export default function HomeViewTU({
       }
       const { data: guruRows } = await guruQuery;
       const matchedGuru = (guruRows || []).find((g: any) =>
-        isTeacherRecordMatch({ nama_guru: user.nama, user_id: user.id, username: user.username }, g, user)
+        isTeacherRecordMatch({ nama_guru: user.nama, user_id: user.id, username: user.username }, g, null)
       ) || null;
       const teacherProfile = matchedGuru || {
         id: user.id,
