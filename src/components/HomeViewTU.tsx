@@ -514,7 +514,7 @@ export default function HomeViewTU({
       const { monthStart, monthEnd } = getValidMonthBounds(selectedMonth);
       let monthlyJurnalQ = supabase
         .from('jurnal_pembelajaran')
-        .select('id, user_id, nama_guru, tanggal, keterangan, mapel, status_verifikasi')
+        .select('*')
         .gte('tanggal', monthStart)
         .lte('tanggal', monthEnd);
 
@@ -528,16 +528,17 @@ export default function HomeViewTU({
       }
 
       let { data: monthlyJurnalRows, error: monthlyJurnalErr } = await monthlyJurnalQ;
-      if (monthlyJurnalErr && cleanName) {
+      if (monthlyJurnalErr || !Array.isArray(monthlyJurnalRows) || monthlyJurnalRows.length === 0) {
         let fbMonthlyQ = supabase
           .from('jurnal_pembelajaran')
-          .select('id, user_id, nama_guru, tanggal, keterangan, mapel, status_verifikasi')
+          .select('*')
           .gte('tanggal', monthStart)
-          .lte('tanggal', monthEnd)
-          .ilike('nama_guru', `%${cleanName}%`);
+          .lte('tanggal', monthEnd);
         if (user?.sekolah_id) fbMonthlyQ = fbMonthlyQ.eq('sekolah_id', user.sekolah_id);
         const fbRes = await fbMonthlyQ;
-        monthlyJurnalRows = fbRes.data;
+        if (Array.isArray(fbRes.data)) {
+          monthlyJurnalRows = fbRes.data;
+        }
       }
       const validMonthlyJurnal = (monthlyJurnalRows || []).filter(
         (j: any) =>

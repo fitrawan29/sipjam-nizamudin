@@ -176,6 +176,16 @@ export function computePersonalAttendanceStatsSync(
     const detail = String(p.detail_izin || '').trim().toLowerCase();
     const isLate = isLateArrival(p);
 
+    const isExplicitAlpa = jenis === 'alpa' || statusVerif === 'alpa';
+    const isApproved =
+      statusVerif === 'disetujui' ||
+      statusVerif === 'diverifikasi' ||
+      statusVerif === 'sakit' ||
+      statusVerif === 'izin' ||
+      statusVerif === 'cuti';
+
+    if (!isApproved && !isExplicitAlpa) continue;
+
     const isSakit = !isLate && (
       jenis === 'sakit' ||
       detail.includes('sakit') ||
@@ -190,7 +200,6 @@ export function computePersonalAttendanceStatsSync(
       statusVerif === 'cuti'
     );
     const isDinasLuar = jenis === 'dinas luar';
-    const isExplicitAlpa = jenis === 'alpa' || statusVerif === 'alpa';
 
     // Skip checkout records unless explicitly carrying a leave/DL category
     if (tipe === 'pulang' && !isSakit && !isIzinOrCuti && !isDinasLuar) {
