@@ -7,6 +7,7 @@ export type Json =
   | Json[]
 
 export type TargetBlokType = 'sekolah' | 'angkatan' | 'kelas' | 'guru';
+export type ModeBlokType = 'blok_kbm' | 'penyesuaian_jam' | 'keduanya';
 
 export type Database = {
   // Allows to automatically instantiate createClient with right options
@@ -1484,7 +1485,13 @@ export type Database = {
           is_full_day: boolean
           jam_mulai: string | null
           jam_selesai: string | null
+          mode_blok?: ModeBlokType
           nama_kegiatan: string
+          override_jam_datang_akhir?: string | null
+          override_jam_datang_batas?: string | null
+          override_jam_datang_mulai?: string | null
+          override_jam_pulang_akhir?: string | null
+          override_jam_pulang_mulai?: string | null
           sekolah_id: string
           tanggal_mulai: string
           tanggal_selesai: string
@@ -1503,7 +1510,13 @@ export type Database = {
           is_full_day?: boolean
           jam_mulai?: string | null
           jam_selesai?: string | null
+          mode_blok?: ModeBlokType
           nama_kegiatan: string
+          override_jam_datang_akhir?: string | null
+          override_jam_datang_batas?: string | null
+          override_jam_datang_mulai?: string | null
+          override_jam_pulang_akhir?: string | null
+          override_jam_pulang_mulai?: string | null
           sekolah_id?: string
           tanggal_mulai: string
           tanggal_selesai: string
@@ -1522,7 +1535,13 @@ export type Database = {
           is_full_day?: boolean
           jam_mulai?: string | null
           jam_selesai?: string | null
+          mode_blok?: ModeBlokType
           nama_kegiatan?: string
+          override_jam_datang_akhir?: string | null
+          override_jam_datang_batas?: string | null
+          override_jam_datang_mulai?: string | null
+          override_jam_pulang_akhir?: string | null
+          override_jam_pulang_mulai?: string | null
           sekolah_id?: string
           tanggal_mulai?: string
           tanggal_selesai?: string

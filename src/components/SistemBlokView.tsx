@@ -5,10 +5,173 @@ import { supabase } from '@/lib/supabaseClient';
 import { showToast } from '@/lib/toast';
 import Swal from 'sweetalert2';
 import { getWitaDateStr } from '@/lib/wita';
-import { SistemBlok, TargetBlokType } from '@/types/database';
+import { SistemBlok, TargetBlokType, ModeBlokType } from '@/types/database';
 import { isMasterDataModificationAllowed } from '@/lib/dataIntegrityGuard';
 import { downloadMasterDataCsv } from '@/lib/csvExport';
 import { encodeBlokMetadata, parseBlokItem, isTeacherNameEquivalent } from '@/lib/workflow';
+
+interface JamOverrideValues {
+  datangMulai: string;
+  datangBatas: string;
+  datangAkhir: string;
+  pulangMulai: string;
+  pulangAkhir: string;
+}
+
+const EMPTY_JAM_OVERRIDES: JamOverrideValues = {
+  datangMulai: '',
+  datangBatas: '',
+  datangAkhir: '',
+  pulangMulai: '',
+  pulangAkhir: '',
+};
+
+function validateBlokJamOverrides(mode: ModeBlokType, j: JamOverrideValues): string | null {
+  if (mode === 'blok_kbm') return null;
+  const hasAny = Boolean(j.datangMulai || j.datangBatas || j.datangAkhir || j.pulangMulai || j.pulangAkhir);
+  if (mode === 'penyesuaian_jam' && !hasAny) {
+    return 'Isi minimal satu penyesuaian jam datang atau jam pulang.';
+  }
+  if (j.datangMulai && j.datangBatas && j.datangMulai > j.datangBatas) {
+    return 'Jam datang mulai tidak boleh melebihi batas terlambat.';
+  }
+  if (j.datangBatas && j.datangAkhir && j.datangBatas > j.datangAkhir) {
+    return 'Batas terlambat datang tidak boleh melebihi jam datang akhir.';
+  }
+  if (j.datangMulai && j.datangAkhir && j.datangMulai >= j.datangAkhir) {
+    return 'Jam datang akhir harus lebih akhir dari jam datang mulai.';
+  }
+  if (j.pulangMulai && j.pulangAkhir && j.pulangMulai >= j.pulangAkhir) {
+    return 'Jam pulang akhir harus lebih akhir dari jam pulang mulai.';
+  }
+  return null;
+}
+
+function BlokModeAndJamSection({
+  mode,
+  onModeChange,
+  overrides,
+  onOverridesChange,
+  compact = false,
+}: {
+  mode: ModeBlokType;
+  onModeChange: (m: ModeBlokType) => void;
+  overrides: JamOverrideValues;
+  onOverridesChange: (next: JamOverrideValues) => void;
+  compact?: boolean;
+}) {
+  const showOverrides = mode === 'penyesuaian_jam' || mode === 'keduanya';
+  return (
+    <div className="space-y-3 pt-2 border-t border-slate-300/60 dark:border-slate-700/60">
+      <div>
+        <label className="block text-[11px] font-bold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5 ml-1">
+          Mode Kegiatan <span className="text-red-500">*</span>
+        </label>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          {[
+            { id: 'blok_kbm', label: 'Blokir KBM', desc: 'Tutup jadwal KBM reguler', icon: 'fa-ban' },
+            { id: 'penyesuaian_jam', label: 'Sesuaikan Jam Presensi', desc: 'KBM tetap jalan, ubah jam datang/pulang', icon: 'fa-clock-rotate-left' },
+            { id: 'keduanya', label: 'Blokir + Sesuaikan Jam', desc: 'Tutup KBM & ubah jam datang/pulang', icon: 'fa-sliders' },
+          ].map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => onModeChange(opt.id as ModeBlokType)}
+              className={`neu-btn btn-click ${compact ? 'p-2 min-h-[48px]' : 'p-2.5 min-h-[56px]'} rounded-xl text-left flex items-start gap-2 transition ${
+                mode === opt.id
+                  ? 'neu-btn-amber'
+                  : 'text-[#334155] dark:text-[#CBD5E1]'
+              }`}
+            >
+              <i className={`fa-solid ${opt.icon} text-xs mt-0.5 shrink-0`}></i>
+              <div className="min-w-0">
+                <div className="text-[11px] font-bold leading-tight">{opt.label}</div>
+                {!compact && (
+                  <div className="text-[10px] opacity-80 leading-tight mt-0.5">{opt.desc}</div>
+                )}
+              </div>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {showOverrides && (
+        <div className="p-3 neu-inset border border-sky-500/25 rounded-xl space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-1">
+            <span className="text-[11px] font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-1.5">
+              <i className="fa-solid fa-business-time text-sky-600 dark:text-sky-400"></i>
+              <span>Penyesuaian Jam Datang &amp; Pulang (Opsional)</span>
+            </span>
+            <span className="text-[10px] text-[#475569] dark:text-[#94A3B8]">
+              Kosongkan jika mengikuti jam default sekolah
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label className="block text-[10px] font-bold text-[#0F172A] dark:text-[#F1F5F9] mb-1 ml-1">
+                Datang Mulai
+              </label>
+              <input
+                type="time"
+                value={overrides.datangMulai}
+                onChange={(e) => onOverridesChange({ ...overrides, datangMulai: e.target.value })}
+                className="w-full px-2.5 py-1.5 text-xs rounded-xl input-premium text-[#0F172A] dark:text-[#F1F5F9]"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold text-[#0F172A] dark:text-[#F1F5F9] mb-1 ml-1">
+                Batas Terlambat
+              </label>
+              <input
+                type="time"
+                value={overrides.datangBatas}
+                onChange={(e) => onOverridesChange({ ...overrides, datangBatas: e.target.value })}
+                className="w-full px-2.5 py-1.5 text-xs rounded-xl input-premium text-[#0F172A] dark:text-[#F1F5F9]"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold text-[#0F172A] dark:text-[#F1F5F9] mb-1 ml-1">
+                Datang Akhir
+              </label>
+              <input
+                type="time"
+                value={overrides.datangAkhir}
+                onChange={(e) => onOverridesChange({ ...overrides, datangAkhir: e.target.value })}
+                className="w-full px-2.5 py-1.5 text-xs rounded-xl input-premium text-[#0F172A] dark:text-[#F1F5F9]"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 border-t border-slate-300/40 dark:border-slate-700/40">
+            <div>
+              <label className="block text-[10px] font-bold text-[#0F172A] dark:text-[#F1F5F9] mb-1 ml-1">
+                Pulang Mulai (Pulang Cepat / Khusus)
+              </label>
+              <input
+                type="time"
+                value={overrides.pulangMulai}
+                onChange={(e) => onOverridesChange({ ...overrides, pulangMulai: e.target.value })}
+                className="w-full px-2.5 py-1.5 text-xs rounded-xl input-premium text-[#0F172A] dark:text-[#F1F5F9]"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold text-[#0F172A] dark:text-[#F1F5F9] mb-1 ml-1">
+                Pulang Akhir (Batas Auto-Checkout)
+              </label>
+              <input
+                type="time"
+                value={overrides.pulangAkhir}
+                onChange={(e) => onOverridesChange({ ...overrides, pulangAkhir: e.target.value })}
+                className="w-full px-2.5 py-1.5 text-xs rounded-xl input-premium text-[#0F172A] dark:text-[#F1F5F9]"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 interface TeacherOption {
   id: string;
@@ -75,6 +238,8 @@ export default function SistemBlokView({ user }: { user: any }) {
   const [isFullDay, setIsFullDay] = useState(true);
   const [jamMulai, setJamMulai] = useState('');
   const [jamSelesai, setJamSelesai] = useState('');
+  const [modeBlok, setModeBlok] = useState<ModeBlokType>('blok_kbm');
+  const [jamOverrides, setJamOverrides] = useState<JamOverrideValues>(EMPTY_JAM_OVERRIDES);
 
   // Edit modal state
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -92,6 +257,8 @@ export default function SistemBlokView({ user }: { user: any }) {
   const [editIsFullDay, setEditIsFullDay] = useState(true);
   const [editJamMulai, setEditJamMulai] = useState('');
   const [editJamSelesai, setEditJamSelesai] = useState('');
+  const [editModeBlok, setEditModeBlok] = useState<ModeBlokType>('blok_kbm');
+  const [editJamOverrides, setEditJamOverrides] = useState<JamOverrideValues>(EMPTY_JAM_OVERRIDES);
   const [editSubmitting, setEditSubmitting] = useState(false);
 
   // Search & Filter
@@ -242,6 +409,8 @@ export default function SistemBlokView({ user }: { user: any }) {
     setIsFullDay(true);
     setJamMulai('');
     setJamSelesai('');
+    setModeBlok('blok_kbm');
+    setJamOverrides(EMPTY_JAM_OVERRIDES);
   };
 
   // Determine period status
@@ -284,8 +453,8 @@ export default function SistemBlokView({ user }: { user: any }) {
       return showToast('Validasi Gagal', 'Silakan pilih guru target pemblokiran.', 'warning');
     }
 
-    // Time range validation
-    if (!isFullDay) {
+    // Time range validation (only when KBM blocking is active)
+    if (modeBlok !== 'penyesuaian_jam' && !isFullDay) {
       if (!jamMulai || !jamSelesai) {
         return showToast('Validasi Gagal', 'Jam mulai dan jam selesai wajib diisi untuk pemblokiran non-full day.', 'warning');
       }
@@ -294,8 +463,15 @@ export default function SistemBlokView({ user }: { user: any }) {
       }
     }
 
+    const jamOverrideErr = validateBlokJamOverrides(modeBlok, jamOverrides);
+    if (jamOverrideErr) {
+      return showToast('Validasi Gagal', jamOverrideErr, 'warning');
+    }
+
     setSubmitting(true);
     try {
+      const effectiveFullDay = modeBlok === 'penyesuaian_jam' ? true : isFullDay;
+      const showOverrides = modeBlok === 'penyesuaian_jam' || modeBlok === 'keduanya';
       const metaPayload = {
         tipe_target: tipeTarget,
         target_angkatan: tipeTarget === 'angkatan' ? targetAngkatan || null : null,
@@ -303,9 +479,15 @@ export default function SistemBlokView({ user }: { user: any }) {
         target_guru_id: tipeTarget === 'guru' ? targetGuruId || null : null,
         target_guru_nama: tipeTarget === 'guru' ? targetGuruNama || null : null,
         target_guru_nip: tipeTarget === 'guru' ? targetGuruNip || null : null,
-        is_full_day: isFullDay,
-        jam_mulai: !isFullDay ? jamMulai || null : null,
-        jam_selesai: !isFullDay ? jamSelesai || null : null,
+        is_full_day: effectiveFullDay,
+        jam_mulai: !effectiveFullDay ? jamMulai || null : null,
+        jam_selesai: !effectiveFullDay ? jamSelesai || null : null,
+        mode_blok: modeBlok,
+        override_jam_datang_mulai: showOverrides ? jamOverrides.datangMulai || null : null,
+        override_jam_datang_batas: showOverrides ? jamOverrides.datangBatas || null : null,
+        override_jam_datang_akhir: showOverrides ? jamOverrides.datangAkhir || null : null,
+        override_jam_pulang_mulai: showOverrides ? jamOverrides.pulangMulai || null : null,
+        override_jam_pulang_akhir: showOverrides ? jamOverrides.pulangAkhir || null : null,
         deskripsi: deskripsi.trim() || null,
       };
       const metaDeskripsi = encodeBlokMetadata(metaPayload);
@@ -323,9 +505,15 @@ export default function SistemBlokView({ user }: { user: any }) {
         target_guru_id: metaPayload.target_guru_id,
         target_guru_nama: metaPayload.target_guru_nama,
         target_guru_nip: metaPayload.target_guru_nip,
-        is_full_day: isFullDay,
+        is_full_day: effectiveFullDay,
         jam_mulai: metaPayload.jam_mulai,
         jam_selesai: metaPayload.jam_selesai,
+        mode_blok: metaPayload.mode_blok,
+        override_jam_datang_mulai: metaPayload.override_jam_datang_mulai,
+        override_jam_datang_batas: metaPayload.override_jam_datang_batas,
+        override_jam_datang_akhir: metaPayload.override_jam_datang_akhir,
+        override_jam_pulang_mulai: metaPayload.override_jam_pulang_mulai,
+        override_jam_pulang_akhir: metaPayload.override_jam_pulang_akhir,
       };
 
       let { error } = await supabase.from('sistem_blok').insert([payload]);
@@ -405,6 +593,14 @@ export default function SistemBlokView({ user }: { user: any }) {
     setEditIsFullDay(item.is_full_day ?? true);
     setEditJamMulai(item.jam_mulai || '');
     setEditJamSelesai(item.jam_selesai || '');
+    setEditModeBlok((item.mode_blok as ModeBlokType) || 'blok_kbm');
+    setEditJamOverrides({
+      datangMulai: item.override_jam_datang_mulai || '',
+      datangBatas: item.override_jam_datang_batas || '',
+      datangAkhir: item.override_jam_datang_akhir || '',
+      pulangMulai: item.override_jam_pulang_mulai || '',
+      pulangAkhir: item.override_jam_pulang_akhir || '',
+    });
     setIsEditModalOpen(true);
   };
 
@@ -438,8 +634,8 @@ export default function SistemBlokView({ user }: { user: any }) {
       return showToast('Validasi Gagal', 'Silakan pilih guru target pemblokiran.', 'warning');
     }
 
-    // Time range validation
-    if (!editIsFullDay) {
+    // Time range validation (only when KBM blocking is active)
+    if (editModeBlok !== 'penyesuaian_jam' && !editIsFullDay) {
       if (!editJamMulai || !editJamSelesai) {
         return showToast('Validasi Gagal', 'Jam mulai dan jam selesai wajib diisi untuk pemblokiran non-full day.', 'warning');
       }
@@ -448,8 +644,15 @@ export default function SistemBlokView({ user }: { user: any }) {
       }
     }
 
+    const editJamErr = validateBlokJamOverrides(editModeBlok, editJamOverrides);
+    if (editJamErr) {
+      return showToast('Validasi Gagal', editJamErr, 'warning');
+    }
+
     setEditSubmitting(true);
     try {
+      const effectiveFullDay = editModeBlok === 'penyesuaian_jam' ? true : editIsFullDay;
+      const showOverrides = editModeBlok === 'penyesuaian_jam' || editModeBlok === 'keduanya';
       const metaPayload = {
         tipe_target: editTipeTarget,
         target_angkatan: editTipeTarget === 'angkatan' ? editTargetAngkatan || null : null,
@@ -457,9 +660,15 @@ export default function SistemBlokView({ user }: { user: any }) {
         target_guru_id: editTipeTarget === 'guru' ? editTargetGuruId || null : null,
         target_guru_nama: editTipeTarget === 'guru' ? editTargetGuruNama || null : null,
         target_guru_nip: editTipeTarget === 'guru' ? editTargetGuruNip || null : null,
-        is_full_day: editIsFullDay,
-        jam_mulai: !editIsFullDay ? editJamMulai || null : null,
-        jam_selesai: !editIsFullDay ? editJamSelesai || null : null,
+        is_full_day: effectiveFullDay,
+        jam_mulai: !effectiveFullDay ? editJamMulai || null : null,
+        jam_selesai: !effectiveFullDay ? editJamSelesai || null : null,
+        mode_blok: editModeBlok,
+        override_jam_datang_mulai: showOverrides ? editJamOverrides.datangMulai || null : null,
+        override_jam_datang_batas: showOverrides ? editJamOverrides.datangBatas || null : null,
+        override_jam_datang_akhir: showOverrides ? editJamOverrides.datangAkhir || null : null,
+        override_jam_pulang_mulai: showOverrides ? editJamOverrides.pulangMulai || null : null,
+        override_jam_pulang_akhir: showOverrides ? editJamOverrides.pulangAkhir || null : null,
         deskripsi: editDeskripsi.trim() || null,
       };
       const metaDeskripsi = encodeBlokMetadata(metaPayload);
@@ -475,9 +684,15 @@ export default function SistemBlokView({ user }: { user: any }) {
         target_guru_id: metaPayload.target_guru_id,
         target_guru_nama: metaPayload.target_guru_nama,
         target_guru_nip: metaPayload.target_guru_nip,
-        is_full_day: editIsFullDay,
+        is_full_day: effectiveFullDay,
         jam_mulai: metaPayload.jam_mulai,
         jam_selesai: metaPayload.jam_selesai,
+        mode_blok: metaPayload.mode_blok,
+        override_jam_datang_mulai: metaPayload.override_jam_datang_mulai,
+        override_jam_datang_batas: metaPayload.override_jam_datang_batas,
+        override_jam_datang_akhir: metaPayload.override_jam_datang_akhir,
+        override_jam_pulang_mulai: metaPayload.override_jam_pulang_mulai,
+        override_jam_pulang_akhir: metaPayload.override_jam_pulang_akhir,
         updated_at: new Date().toISOString(),
       };
 
@@ -819,7 +1034,16 @@ export default function SistemBlokView({ user }: { user: any }) {
               )}
             </div>
 
-            {/* Pengaturan Rentang Waktu (Jam) */}
+            {/* Mode Kegiatan & Penyesuaian Jam Datang/Pulang */}
+            <BlokModeAndJamSection
+              mode={modeBlok}
+              onModeChange={setModeBlok}
+              overrides={jamOverrides}
+              onOverridesChange={setJamOverrides}
+            />
+
+            {/* Pengaturan Rentang Waktu (Jam KBM) */}
+            {modeBlok !== 'penyesuaian_jam' && (
             <div className="space-y-2 pt-2 border-t border-slate-300/60 dark:border-slate-700/60">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] select-none min-h-[36px]">
@@ -865,6 +1089,7 @@ export default function SistemBlokView({ user }: { user: any }) {
                 </div>
               )}
             </div>
+            )}
 
             <div>
               <label className="block text-[11px] font-bold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5 ml-1">
@@ -1086,22 +1311,62 @@ export default function SistemBlokView({ user }: { user: any }) {
                             </span>
                           )}
 
-                          {/* Time Range Badge */}
-                          {item.is_full_day !== false ? (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                              <i className="fa-regular fa-clock text-[9px]"></i>
-                              <span>Sepanjang Hari</span>
+                          {/* Mode Badge */}
+                          {item.mode_blok === 'penyesuaian_jam' ? (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-800 dark:text-sky-300">
+                              <i className="fa-solid fa-clock-rotate-left text-[9px]"></i>
+                              <span>Penyesuaian Jam</span>
+                            </span>
+                          ) : item.mode_blok === 'keduanya' ? (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-800 dark:text-indigo-300">
+                              <i className="fa-solid fa-sliders text-[9px]"></i>
+                              <span>Blokir + Jam</span>
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
-                              <i className="fa-solid fa-clock text-[9px]"></i>
-                              <span>{item.jam_mulai || '00:00'} - {item.jam_selesai || '23:59'}</span>
+                            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-800 dark:text-amber-300">
+                              <i className="fa-solid fa-ban text-[9px]"></i>
+                              <span>Blokir KBM</span>
                             </span>
+                          )}
+
+                          {/* Time Range Badge */}
+                          {item.mode_blok !== 'penyesuaian_jam' && (
+                            item.is_full_day !== false ? (
+                              <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                                <i className="fa-regular fa-clock text-[9px]"></i>
+                                <span>Sepanjang Hari</span>
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                                <i className="fa-solid fa-clock text-[9px]"></i>
+                                <span>{item.jam_mulai || '00:00'} - {item.jam_selesai || '23:59'}</span>
+                              </span>
+                            )
                           )}
                         </div>
                         <h4 className="text-sm font-bold text-gray-900 dark:text-white leading-tight">
                           {item.nama_kegiatan}
                         </h4>
+                        {(item.override_jam_datang_mulai || item.override_jam_datang_batas || item.override_jam_datang_akhir || item.override_jam_pulang_mulai || item.override_jam_pulang_akhir) && (
+                          <div className="flex flex-wrap gap-1.5 mt-1.5">
+                            {(item.override_jam_datang_mulai || item.override_jam_datang_batas || item.override_jam_datang_akhir) && (
+                              <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-800 dark:text-emerald-300">
+                                <i className="fa-solid fa-right-to-bracket text-[9px]"></i>
+                                <span>
+                                  Datang: {item.override_jam_datang_mulai || '-'} / Batas: {item.override_jam_datang_batas || '-'} / Akhir: {item.override_jam_datang_akhir || '-'}
+                                </span>
+                              </span>
+                            )}
+                            {(item.override_jam_pulang_mulai || item.override_jam_pulang_akhir) && (
+                              <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-md bg-sky-500/10 text-sky-800 dark:text-sky-300">
+                                <i className="fa-solid fa-right-from-bracket text-[9px]"></i>
+                                <span>
+                                  Pulang: {item.override_jam_pulang_mulai || '-'} s/d {item.override_jam_pulang_akhir || '-'}
+                                </span>
+                              </span>
+                            )}
+                          </div>
+                        )}
                       </div>
 
                       {isAdmin && (
@@ -1330,7 +1595,17 @@ export default function SistemBlokView({ user }: { user: any }) {
                 )}
               </div>
 
+              {/* Mode Kegiatan & Penyesuaian Jam Datang/Pulang for Edit */}
+              <BlokModeAndJamSection
+                mode={editModeBlok}
+                onModeChange={setEditModeBlok}
+                overrides={editJamOverrides}
+                onOverridesChange={setEditJamOverrides}
+                compact
+              />
+
               {/* Time Range Controls for Edit */}
+              {editModeBlok !== 'penyesuaian_jam' && (
               <div className="space-y-2 pt-2 border-t border-slate-300/60 dark:border-slate-700/60">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] select-none min-h-[36px]">
@@ -1376,6 +1651,7 @@ export default function SistemBlokView({ user }: { user: any }) {
                   </div>
                 )}
               </div>
+              )}
 
               <div>
                 <label className="block text-[11px] font-bold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5 ml-1">

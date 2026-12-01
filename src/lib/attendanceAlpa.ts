@@ -21,7 +21,8 @@ import {
   resolveLinkedUserForTeacher,
   resolveSchoolLegacyGhmList,
   resolveSchoolAturanKehadiran,
-  resolveTeacherAttendancePolicy
+  resolveTeacherAttendancePolicy,
+  parseBlokItem
 } from '@/lib/workflow';
 import { isInvalidMapel } from '@/lib/dataIntegrityGuard';
 
@@ -881,7 +882,33 @@ export async function evaluateAndApplyAutoCheckout(
     configQuery = configQuery.eq('sekolah_id', sekolahId);
   }
   const { data: configData } = await configQuery.maybeSingle();
-  const cutoffTime = configData?.value || '22:00';
+  let cutoffTime = configData?.value || '22:00';
+
+  // 1b. Check active school-wide sistem_blok time override for jam_pulang_akhir
+  try {
+    let blokCutoffQ = client
+      .from('sistem_blok')
+      .select('*')
+      .lte('tanggal_mulai', evaluatedDate)
+      .gte('tanggal_selesai', evaluatedDate);
+    if (sekolahId) {
+      blokCutoffQ = blokCutoffQ.eq('sekolah_id', sekolahId);
+    }
+    const { data: blokRows } = await blokCutoffQ;
+    const schoolOverride = (blokRows || [])
+      .map(parseBlokItem)
+      .find(
+        (b: any) =>
+          (b.mode_blok === 'penyesuaian_jam' || b.mode_blok === 'keduanya') &&
+          (b.tipe_target === 'sekolah' || b.tipe_target === 'keseluruhan' || !b.tipe_target) &&
+          Boolean(b.override_jam_pulang_akhir)
+      );
+    if (schoolOverride?.override_jam_pulang_akhir) {
+      cutoffTime = schoolOverride.override_jam_pulang_akhir;
+    }
+  } catch (e) {
+    console.warn('[attendanceAlpa] Failed checking sistem_blok override_jam_pulang_akhir:', e);
+  }
 
   // 2. Pre-cutoff early exit
   if (evaluatedDate === todayWita && !options?.force) {

@@ -246,6 +246,16 @@ export default function GuruPresensi({
 
       const state = await getGuruDailyState(user.nama, user.username, user.id, user.sekolah_id);
       setDailyState(state);
+      if (state.jamPresensi) {
+        setJamPresensi({
+          datangMulai: state.jamPresensi.datangMulai,
+          datangBatas: state.jamPresensi.datangBatas,
+          datangAkhir: state.jamPresensi.datangAkhir,
+          pulangMulai: state.jamPresensi.pulangMulai,
+          pulangJumat: state.jamPresensi.pulangJumat,
+          pulangAkhir: state.jamPresensi.pulangAkhir,
+        });
+      }
       if (state.presensiDatangDitolak) {
         setTipeAbsen('Datang');
         setJenisPresensi(state.presensiDatangDitolak.jenis_presensi || 'Sekolah');
@@ -922,6 +932,16 @@ export default function GuruPresensi({
       const state = await getGuruDailyState(user.nama, user.username, user.id, user.sekolah_id);
       if (!isMountedRef.current) return;
       setDailyState(state);
+      if (state.jamPresensi) {
+        setJamPresensi({
+          datangMulai: state.jamPresensi.datangMulai,
+          datangBatas: state.jamPresensi.datangBatas,
+          datangAkhir: state.jamPresensi.datangAkhir,
+          pulangMulai: state.jamPresensi.pulangMulai,
+          pulangJumat: state.jamPresensi.pulangJumat,
+          pulangAkhir: state.jamPresensi.pulangAkhir,
+        });
+      }
       if (tipeAbsen === 'Datang' && !state.isIzinSakit) {
         setTipeAbsen('Pulang');
         if (state.isDinasLuar) {
@@ -1014,6 +1034,19 @@ export default function GuruPresensi({
             {dailyState?.isLibur && (
               <div className="neu-inset border border-rose-500/30 text-rose-700 dark:text-rose-300 p-4 rounded-xl mb-4 text-sm font-bold">
                 <i className="fa-solid fa-lock mr-2"></i> Akses Terkunci: {dailyState.lockedReason}
+              </div>
+            )}
+
+            {dailyState?.jamOverrideInfo && (
+              <div className="neu-inset border border-sky-500/30 rounded-xl p-3.5 mb-4 space-y-1">
+                <div className="flex items-center gap-2 text-sky-800 dark:text-sky-300 font-bold text-xs sm:text-sm">
+                  <i className="fa-solid fa-clock-rotate-left text-sky-600 dark:text-sky-400 shrink-0"></i>
+                  <span>Penyesuaian Jam Kegiatan: {dailyState.jamOverrideInfo.nama_kegiatan}</span>
+                </div>
+                <div className="pl-6 text-xs text-sky-800/90 dark:text-sky-300/90 flex flex-wrap gap-x-4 gap-y-1">
+                  <span>Datang: <strong>{jamPresensi.datangMulai}</strong> (Batas {jamPresensi.datangBatas}, Tutup {jamPresensi.datangAkhir})</span>
+                  <span>Pulang: <strong>{effectivePulangMulai}</strong> s/d <strong>{jamPresensi.pulangAkhir} WITA</strong></span>
+                </div>
               </div>
             )}
 

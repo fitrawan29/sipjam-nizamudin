@@ -999,6 +999,16 @@ export type GuruDailyState = {
     pulangAkhir: string;
     effectivePulangMulai: string;
   };
+  jamOverrideInfo?: {
+    id: string;
+    nama_kegiatan: string;
+    mode_blok: string;
+    override_jam_datang_mulai?: string | null;
+    override_jam_datang_batas?: string | null;
+    override_jam_datang_akhir?: string | null;
+    override_jam_pulang_mulai?: string | null;
+    override_jam_pulang_akhir?: string | null;
+  } | null;
 
   // Multi-State Arrival & Departure
   arrivalState?: string | null;
@@ -1027,6 +1037,12 @@ export function encodeBlokMetadata(payload: {
   is_full_day?: boolean | null;
   jam_mulai?: string | null;
   jam_selesai?: string | null;
+  mode_blok?: string | null;
+  override_jam_datang_mulai?: string | null;
+  override_jam_datang_batas?: string | null;
+  override_jam_datang_akhir?: string | null;
+  override_jam_pulang_mulai?: string | null;
+  override_jam_pulang_akhir?: string | null;
   deskripsi?: string | null;
 }): string {
   const meta: any = {
@@ -1039,6 +1055,12 @@ export function encodeBlokMetadata(payload: {
     is_full_day: payload.is_full_day !== undefined ? payload.is_full_day : true,
     jam_mulai: payload.jam_mulai || null,
     jam_selesai: payload.jam_selesai || null,
+    mode_blok: payload.mode_blok || 'blok_kbm',
+    override_jam_datang_mulai: payload.override_jam_datang_mulai || null,
+    override_jam_datang_batas: payload.override_jam_datang_batas || null,
+    override_jam_datang_akhir: payload.override_jam_datang_akhir || null,
+    override_jam_pulang_mulai: payload.override_jam_pulang_mulai || null,
+    override_jam_pulang_akhir: payload.override_jam_pulang_akhir || null,
   };
   const rawDesc = payload.deskripsi || '';
   const cleanDesc = rawDesc.replace(/\[BLOK_META:.*?\]\s*/g, '').trim();
@@ -1073,6 +1095,12 @@ export function parseBlokItem(item: any): SistemBlok {
           is_full_day: meta.is_full_day !== undefined ? meta.is_full_day : (parsed.is_full_day ?? true),
           jam_mulai: meta.jam_mulai || parsed.jam_mulai || null,
           jam_selesai: meta.jam_selesai || parsed.jam_selesai || null,
+          mode_blok: meta.mode_blok || parsed.mode_blok || 'blok_kbm',
+          override_jam_datang_mulai: meta.override_jam_datang_mulai || parsed.override_jam_datang_mulai || null,
+          override_jam_datang_batas: meta.override_jam_datang_batas || parsed.override_jam_datang_batas || null,
+          override_jam_datang_akhir: meta.override_jam_datang_akhir || parsed.override_jam_datang_akhir || null,
+          override_jam_pulang_mulai: meta.override_jam_pulang_mulai || parsed.override_jam_pulang_mulai || null,
+          override_jam_pulang_akhir: meta.override_jam_pulang_akhir || parsed.override_jam_pulang_akhir || null,
           deskripsi: cleanDeskripsi || null,
         };
       }
@@ -1092,6 +1120,7 @@ export function parseBlokItem(item: any): SistemBlok {
   }
 
   parsed.tipe_target = inferredTgt || 'sekolah';
+  parsed.mode_blok = parsed.mode_blok || 'blok_kbm';
   return parsed as SistemBlok;
 }
 
@@ -1139,7 +1168,10 @@ export function resolveActiveBlockForContext(
   }
 ): SistemBlok | null {
   if (!sorted || sorted.length === 0) return null;
-  const normalizedSorted = sorted.map(parseBlokItem);
+  const normalizedSorted = sorted
+    .map(parseBlokItem)
+    .filter(b => b.mode_blok !== 'penyesuaian_jam');
+  if (normalizedSorted.length === 0) return null;
 
   // Jika tanpa guruId dan tanpa context guru/kelas, kembalikan aturan prioritas pertama (backward-compatible)
   if (!guruId && !context?.namaGuru && !context?.kelas) {
@@ -1355,6 +1387,7 @@ export function evaluateScheduleBlock(
 
   for (const rawRule of activeBloks) {
     const rule = parseBlokItem(rawRule);
+    if (rule.mode_blok === 'penyesuaian_jam') continue;
     let targetMatches = false;
     const targetType = (rule.tipe_target || 'sekolah').toLowerCase().trim();
 
@@ -1454,6 +1487,106 @@ export function evaluateScheduleBlock(
   }
 
   return { isBlocked: false };
+}
+
+export interface JamPresensiConfig {
+  datangMulai: string;
+  datangBatas: string;
+  datangAkhir: string;
+  pulangMulai: string;
+  pulangJumat: string;
+  pulangAkhir: string;
+  effectivePulangMulai: string;
+}
+
+/**
+ * Helper: Evaluasi penyesuaian jam datang & pulang dari sistem blok aktif
+ * (mode_blok === 'penyesuaian_jam' | 'keduanya') dengan prioritas target:
+ * guru > kelas > angkatan > sekolah. Field override yang kosong tetap memakai default sekolah.
+ */
+export function resolveEffectiveJamPresensi(
+  baseJam: JamPresensiConfig,
+  activeBloks: SistemBlok[],
+  teacher?: {
+    id?: string;
+    user_id?: string;
+    nama?: string;
+    nama_guru?: string;
+    nip?: string;
+    username?: string;
+    [key: string]: any;
+  },
+  schedules?: any[],
+  isJumat?: boolean
+): { jamPresensi: JamPresensiConfig; appliedRule: SistemBlok | null } {
+  const result: JamPresensiConfig = { ...baseJam };
+  if (!activeBloks || activeBloks.length === 0) {
+    return { jamPresensi: result, appliedRule: null };
+  }
+
+  const hasAnyOverride = (r: SistemBlok) =>
+    Boolean(
+      r.override_jam_datang_mulai ||
+        r.override_jam_datang_batas ||
+        r.override_jam_datang_akhir ||
+        r.override_jam_pulang_mulai ||
+        r.override_jam_pulang_akhir
+    );
+
+  const candidates = activeBloks
+    .map(parseBlokItem)
+    .filter(
+      (r) =>
+        (r.mode_blok === 'penyesuaian_jam' || r.mode_blok === 'keduanya') &&
+        hasAnyOverride(r)
+    );
+
+  if (candidates.length === 0) {
+    return { jamPresensi: result, appliedRule: null };
+  }
+
+  const order: Record<string, number> = { guru: 1, kelas: 2, angkatan: 3, sekolah: 4, keseluruhan: 4 };
+  const sorted = [...candidates].sort((a, b) => {
+    const diff = (order[(a.tipe_target || 'sekolah').toLowerCase()] || 99) -
+      (order[(b.tipe_target || 'sekolah').toLowerCase()] || 99);
+    if (diff !== 0) return diff;
+    return String(b.created_at || '').localeCompare(String(a.created_at || ''));
+  });
+
+  const teacherRef = teacher || {};
+  const schedList = Array.isArray(schedules) ? schedules : [];
+
+  const matchesRule = (rule: SistemBlok): boolean => {
+    const tgt = (rule.tipe_target || 'sekolah').toLowerCase().trim();
+    if (tgt === 'sekolah' || tgt === 'keseluruhan') return true;
+
+    // Reuse evaluateScheduleBlock matching by temporarily treating mode as blok_kbm & full day
+    const probeRule: SistemBlok = { ...rule, mode_blok: 'blok_kbm', is_full_day: true };
+    if (tgt === 'guru') {
+      return evaluateScheduleBlock({}, teacherRef, [probeRule]).isBlocked;
+    }
+    if (schedList.length > 0) {
+      return schedList.some((s) => evaluateScheduleBlock(s, teacherRef, [probeRule]).isBlocked);
+    }
+    return false;
+  };
+
+  const matched = sorted.find(matchesRule) || null;
+  if (!matched) {
+    return { jamPresensi: result, appliedRule: null };
+  }
+
+  if (matched.override_jam_datang_mulai) result.datangMulai = matched.override_jam_datang_mulai;
+  if (matched.override_jam_datang_batas) result.datangBatas = matched.override_jam_datang_batas;
+  if (matched.override_jam_datang_akhir) result.datangAkhir = matched.override_jam_datang_akhir;
+  if (matched.override_jam_pulang_mulai) {
+    result.pulangMulai = matched.override_jam_pulang_mulai;
+    if (isJumat) result.pulangJumat = matched.override_jam_pulang_mulai;
+    result.effectivePulangMulai = matched.override_jam_pulang_mulai;
+  }
+  if (matched.override_jam_pulang_akhir) result.pulangAkhir = matched.override_jam_pulang_akhir;
+
+  return { jamPresensi: result, appliedRule: matched };
 }
 
 /**
@@ -2170,6 +2303,7 @@ async function computeGuruDailyState(namaGuru: string, username?: string, userId
       state.activeBloks = parsedBloks;
 
       const wholeSchoolFullDay = parsedBloks.find(b => 
+        b.mode_blok !== 'penyesuaian_jam' &&
         (b.tipe_target === 'sekolah' || (b.tipe_target as any) === 'keseluruhan' || !b.tipe_target) &&
         (b.is_full_day !== false || (!b.jam_mulai && !b.jam_selesai))
       );
@@ -2498,6 +2632,7 @@ async function computeGuruDailyState(namaGuru: string, username?: string, userId
       let matchedBlock: SistemBlok | undefined;
       const parsedBloks = activeBloks.map(parseBlokItem);
       const teacherMatches = parsedBloks.some(b => {
+        if (b.mode_blok === 'penyesuaian_jam') return false;
         if (b.tipe_target === 'sekolah' || (b.tipe_target as any) === 'keseluruhan' || !b.tipe_target) {
           matchedBlock = b;
           return true;
@@ -2541,6 +2676,30 @@ async function computeGuruDailyState(namaGuru: string, username?: string, userId
           tanggal_selesai: firstBlockedRule.tanggal_selesai,
         };
       }
+    }
+
+    // Resolusi penyesuaian jam datang & pulang dari Sistem Blok aktif (jika ada)
+    if (state.jamPresensi && (state.activeBloks?.length || activeBloks.length)) {
+      const { jamPresensi: effectiveJam, appliedRule } = resolveEffectiveJamPresensi(
+        state.jamPresensi,
+        state.activeBloks || activeBloks,
+        teacherRef,
+        state.jadwalKBM,
+        isHariJumat
+      );
+      state.jamPresensi = effectiveJam;
+      state.jamOverrideInfo = appliedRule
+        ? {
+            id: appliedRule.id,
+            nama_kegiatan: appliedRule.nama_kegiatan,
+            mode_blok: appliedRule.mode_blok || 'penyesuaian_jam',
+            override_jam_datang_mulai: appliedRule.override_jam_datang_mulai || null,
+            override_jam_datang_batas: appliedRule.override_jam_datang_batas || null,
+            override_jam_datang_akhir: appliedRule.override_jam_datang_akhir || null,
+            override_jam_pulang_mulai: appliedRule.override_jam_pulang_mulai || null,
+            override_jam_pulang_akhir: appliedRule.override_jam_pulang_akhir || null,
+          }
+        : null;
     }
 
     // 3. Cek Piket Hari Ini (case-insensitive matching)
