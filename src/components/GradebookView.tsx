@@ -5132,14 +5132,14 @@ export default function GradebookView({
                   Nilai Akhir dari setiap Tujuan Pembelajaran (TP), Mid Semester (opsional), dan Nilai Semester ({selectedSemester}) dikompilasi ke dalam ruang lingkup Sumatif untuk menghasilkan Nilai Rapor.
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full md:w-auto">
                 {!isAdmin && isGuruPengampu && (
                   <>
                     {!semesterSumatifCols.some(c => c.jenis_sumatif === 'mid_semester') && (
                       <button
                         type="button"
                         onClick={() => handleCreateSemesterSumatifCol('mid_semester')}
-                        className="btn-click neu-btn px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold text-[#0F766E] dark:text-teal-300 flex items-center gap-1.5 transition"
+                        className="btn-click neu-btn w-full sm:w-auto justify-center px-3 py-2 min-h-[40px] sm:min-h-[36px] rounded-xl text-xs font-bold text-[#0F766E] dark:text-teal-300 flex items-center gap-1.5 transition"
                       >
                         <i className="fa-solid fa-plus text-[10px]"></i>
                         Mid Semester {selectedSemester} (Opsional)
@@ -5149,7 +5149,7 @@ export default function GradebookView({
                       <button
                         type="button"
                         onClick={() => handleCreateSemesterSumatifCol('semester')}
-                        className="btn-click neu-btn-teal px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold text-white flex items-center gap-1.5 transition"
+                        className="btn-click neu-btn-teal w-full sm:w-auto justify-center px-3 py-2 min-h-[40px] sm:min-h-[36px] rounded-xl text-xs font-bold text-white flex items-center gap-1.5 transition"
                       >
                         <i className="fa-solid fa-plus text-[10px]"></i>
                         Nilai Semester {selectedSemester}
@@ -5157,12 +5157,140 @@ export default function GradebookView({
                     )}
                   </>
                 )}
-                <span className="neu-inset text-xs font-bold font-num text-[#0F766E] dark:text-teal-300 px-3 py-1.5 rounded-xl">
+                <span className="neu-inset text-xs font-bold font-num text-[#0F766E] dark:text-teal-300 px-3 py-2 sm:py-1.5 rounded-xl text-center">
                   Total {tpList.length} TP Terkompilasi
                 </span>
               </div>
             </div>
           </div>
+
+          {/* Mobile / Tablet Quick-Input Cards for Semester & Mid Semester Sumatif */}
+          {semesterSumatifCols.length > 0 && (
+            <div className="md:hidden space-y-3 no-print">
+              <div className="neu-card-sm rounded-2xl p-3.5 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-extrabold uppercase tracking-wider text-[#0F766E] dark:text-teal-300">
+                    Input Sumatif Semester ({selectedSemester})
+                  </span>
+                  <span className="text-[11px] font-bold font-num text-[#475569] dark:text-[#94A3B8]">
+                    {filteredStudents.length} Siswa
+                  </span>
+                </div>
+
+                {/* Column Manage Chips (Edit / Hapus) on Mobile */}
+                {!isAdmin && isGuruPengampu && (
+                  <div className="flex flex-wrap gap-2">
+                    {semesterSumatifCols.map(col => (
+                      <div
+                        key={`mob-chip-${col.id}`}
+                        className="neu-inset px-2.5 py-1.5 rounded-xl flex items-center gap-2 text-[11px]"
+                      >
+                        <span className="font-bold text-[#0F766E] dark:text-teal-300">{col.nama}</span>
+                        <span className="text-[10px] font-num text-[#475569] dark:text-[#94A3B8]">w:{col.bobot || 1}</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingCol(col);
+                            setColForm({
+                              kategori: 'Sumatif',
+                              nama: col.nama,
+                              bobot: col.bobot ? Number(col.bobot) : 1,
+                              keterangan: col.keterangan || '',
+                            });
+                            setIsColModalOpen(true);
+                          }}
+                          className="w-6 h-6 rounded-lg flex items-center justify-center text-[#475569] hover:text-[#0F766E] dark:text-[#94A3B8] dark:hover:text-teal-300"
+                          aria-label={`Edit ${col.nama}`}
+                        >
+                          <i className="fa-solid fa-pen text-[10px]"></i>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteCol(col)}
+                          className="w-6 h-6 rounded-lg flex items-center justify-center text-[#475569] hover:text-red-600 dark:text-[#94A3B8] dark:hover:text-red-400"
+                          aria-label={`Hapus ${col.nama}`}
+                        >
+                          <i className="fa-solid fa-trash text-[10px]"></i>
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Student Input Cards */}
+                <div className="space-y-2.5 max-h-[460px] overflow-y-auto custom-scroll pr-0.5">
+                  {filteredStudents.map((student, idx) => {
+                    const stats = calculateStudentSemesterStats(student.nisn);
+                    return (
+                      <div
+                        key={`mob-sem-${student.nisn}`}
+                        className="neu-card-sm rounded-xl p-3 space-y-2.5 border border-slate-300/40 dark:border-slate-700/50"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] truncate">
+                              {idx + 1}. {student.nama_siswa}
+                            </div>
+                            <div className="text-[10px] font-mono font-num text-[#475569] dark:text-[#94A3B8]">
+                              {student.nisn}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0 font-num text-[11px] font-black">
+                            <span className="px-2 py-0.5 rounded-lg bg-teal-500/15 text-[#0F766E] dark:text-teal-300">
+                              Rata S: {stats.avgSumatifAll !== null ? stats.avgSumatifAll : '-'}
+                            </span>
+                            <span className="px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-800 dark:text-amber-300">
+                              Rapor: {stats.semesterFinal !== null ? stats.semesterFinal : '-'}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          {semesterSumatifCols.map(col => {
+                            const rawVal = gradesMap[student.nisn]?.[col.id];
+                            const displayVal = rawVal !== null && rawVal !== undefined ? String(rawVal) : '';
+                            const isDirty = !!dirtyGrades[`${student.nisn}_${col.id}`];
+                            return (
+                              <div key={`mob-in-${student.nisn}-${col.id}`} className="flex items-center justify-between gap-2">
+                                <label
+                                  htmlFor={`mob-grade-${student.nisn}-${col.id}`}
+                                  className="text-[11px] font-semibold text-[#334155] dark:text-[#CBD5E1] truncate"
+                                >
+                                  {col.nama}
+                                </label>
+                                {!isAdmin && isGuruPengampu ? (
+                                  <input
+                                    id={`mob-grade-${student.nisn}-${col.id}`}
+                                    type="number"
+                                    min={0}
+                                    max={100}
+                                    step="0.1"
+                                    value={displayVal}
+                                    onChange={e => handleGradeChange(student.nisn, col.id, e.target.value)}
+                                    onFocus={e => e.target.select()}
+                                    placeholder="-"
+                                    className={`neu-input w-24 min-h-[40px] text-center py-1.5 px-2 rounded-xl text-sm font-sans font-bold font-num [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none transition focus-visible:ring-2 focus-visible:ring-[#0F766E] ${
+                                      isDirty
+                                        ? 'ring-2 ring-amber-400/70 bg-amber-50/90 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200'
+                                        : 'text-[#0F172A] dark:text-[#F1F5F9]'
+                                    }`}
+                                  />
+                                ) : (
+                                  <span className="font-bold font-num text-sm text-[#0F766E] dark:text-teal-300 px-3 py-1.5">
+                                    {rawVal !== null && rawVal !== undefined ? rawVal : '-'}
+                                  </span>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
 
           {tpList.length === 0 && semesterSumatifCols.length === 0 ? (
             <div className="neu-card-sm rounded-2xl p-10 text-center">
@@ -5255,7 +5383,7 @@ export default function GradebookView({
                       {semesterSumatifCols.map(col => (
                         <th
                           key={`sem-s-${col.id}`}
-                          className="py-2 px-2.5 w-28 text-center bg-teal-500/10 border-r border-slate-300/60 dark:border-slate-700/60"
+                          className="py-2 px-2.5 min-w-[128px] text-center bg-teal-500/10 border-r border-slate-300/60 dark:border-slate-700/60"
                         >
                           <div className="font-extrabold text-[#0F766E] dark:text-teal-300 flex items-center justify-center gap-1">
                             <span className="truncate max-w-[96px]" title={col.nama}>{col.nama}</span>
@@ -5402,12 +5530,13 @@ export default function GradebookView({
                                     step="0.1"
                                     value={displayVal}
                                     onChange={e => handleGradeChange(student.nisn, col.id, e.target.value)}
+                                    onFocus={e => e.target.select()}
                                     placeholder="-"
                                     aria-label={`${col.nama} - ${student.nama_siswa}`}
-                                    className={`w-16 text-center font-bold font-num text-xs py-1 px-1.5 rounded-lg neu-inset bg-transparent focus:outline-none focus:ring-2 focus:ring-[#0F766E]/40 ${
-                                      isDirty ? 'ring-2 ring-amber-400/70' : ''
-                                    } ${
-                                      rawVal !== null && rawVal !== undefined
+                                    className={`neu-input z-0 w-16 min-h-[36px] mx-auto text-center py-1 px-1.5 rounded-lg text-xs font-sans font-bold font-num [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none transition focus-visible:ring-2 focus-visible:ring-[#0F766E] ${
+                                      isDirty
+                                        ? 'ring-2 ring-amber-400/70 bg-amber-50/90 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200'
+                                        : rawVal !== null && rawVal !== undefined
                                         ? rawVal >= 75
                                           ? 'text-[#0F766E] dark:text-teal-300'
                                           : 'text-red-600 dark:text-red-400'
