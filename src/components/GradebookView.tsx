@@ -4560,6 +4560,46 @@ export default function GradebookView({
                         >
                           <i className="fa-solid fa-bolt text-[10px]"></i> Isi Nilai Cepat
                         </button>
+                        {!semesterSumatifCols.some(c => c.jenis_sumatif === 'mid_semester') ? (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await handleCreateSemesterSumatifCol('mid_semester');
+                              setInnerTab('rekap-semester');
+                            }}
+                            className="btn-click neu-btn px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold text-[#0F766E] dark:text-teal-300 flex items-center gap-1 transition"
+                          >
+                            <i className="fa-solid fa-plus text-[10px]"></i> Mid Semester {selectedSemester} (Opsional)
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setInnerTab('rekap-semester')}
+                            className="btn-click px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold bg-teal-500/15 text-[#0F766E] dark:text-teal-300 flex items-center gap-1 transition"
+                          >
+                            <i className="fa-solid fa-check text-[10px]"></i> Mid Semester {selectedSemester}
+                          </button>
+                        )}
+                        {!semesterSumatifCols.some(c => c.jenis_sumatif === 'semester') ? (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await handleCreateSemesterSumatifCol('semester');
+                              setInnerTab('rekap-semester');
+                            }}
+                            className="btn-click neu-btn-teal px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold text-white flex items-center gap-1 transition"
+                          >
+                            <i className="fa-solid fa-plus text-[10px]"></i> Nilai Semester {selectedSemester}
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setInnerTab('rekap-semester')}
+                            className="btn-click px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold bg-teal-500/15 text-[#0F766E] dark:text-teal-300 flex items-center gap-1 transition"
+                          >
+                            <i className="fa-solid fa-check text-[10px]"></i> Nilai Semester {selectedSemester}
+                          </button>
+                        )}
                       </>
                     )}
                   </div>
