@@ -252,7 +252,7 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
         />
         <div className="absolute inset-0 bg-gradient-to-b from-[#0B3B38]/80 via-[#0F766E]/78 to-[#0D4A46]/92" />
         <div className="relative z-10 h-full flex flex-col justify-between px-5 pt-safe pb-12">
-          <div className="pt-4 flex items-center justify-between gap-2">
+          <div className="pt-4 flex flex-wrap items-center justify-between gap-1.5">
             <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/20 text-[11px] font-bold text-white">
               <span className="w-1.5 h-1.5 rounded-full bg-[#F59E0B]" />
               Portal Sekolah

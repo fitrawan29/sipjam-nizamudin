@@ -672,12 +672,12 @@ export default function HomeViewGuru({
           )}
         </div>
 
-        <div className="relative z-10 grid grid-cols-3 gap-2.5 text-center pt-2.5 border-t border-slate-300/60 dark:border-slate-700/60">
+        <div className="relative z-10 grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-center pt-2.5 border-t border-slate-300/60 dark:border-slate-700/60">
           <div className="neu-inset px-2 py-2 rounded-xl">
             <p className="text-[10px] text-[#475569] dark:text-[#94A3B8] uppercase font-bold tracking-wider mb-0.5">Status</p>
             <p className="text-xs sm:text-sm font-bold text-[#0F766E] dark:text-teal-400 truncate">Aktif</p>
           </div>
-          <div className="neu-inset px-2 py-2 rounded-xl">
+          <div className="neu-inset px-2 py-2 rounded-xl col-span-2 sm:col-span-1">
             <p className="text-[10px] text-[#475569] dark:text-[#94A3B8] uppercase font-bold tracking-wider mb-0.5">Tanggal</p>
             <p className="text-[11px] sm:text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] leading-tight break-words whitespace-normal">{dashboardDateStr}</p>
           </div>
@@ -717,15 +717,15 @@ export default function HomeViewGuru({
           {teacherWarnings?.stats && (
             <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-2">
               <div className="clay-card clay-card-mint card-tier-compact p-2.5 rounded-2xl flex flex-col items-center text-center">
-                <span className="text-[9px] sm:text-[10px] font-bold text-[#0F766E] dark:text-teal-300 uppercase tracking-wide">Presensi</span>
+                <span className="text-[11px] font-bold text-[#0F766E] dark:text-teal-300 uppercase tracking-wide">Presensi</span>
                 <span className="text-base sm:text-lg font-black font-num text-[#0F172A] dark:text-[#F1F5F9] mt-0.5">{teacherWarnings.stats.presensi?.filled ?? 0} <span className="text-[10px] sm:text-xs text-[#475569] dark:text-[#94A3B8] font-bold">/ {teacherWarnings.stats.presensi?.required ?? 0}</span></span>
               </div>
               <div className="clay-card clay-card-blue card-tier-compact p-2.5 rounded-2xl flex flex-col items-center text-center">
-                <span className="text-[9px] sm:text-[10px] font-bold text-sky-700 dark:text-sky-300 uppercase tracking-wide">Jurnal</span>
+                <span className="text-[11px] font-bold text-sky-700 dark:text-sky-300 uppercase tracking-wide">Jurnal</span>
                 <span className="text-base sm:text-lg font-black font-num text-[#0F172A] dark:text-[#F1F5F9] mt-0.5">{teacherWarnings.stats.jurnal?.filled ?? 0} <span className="text-[10px] sm:text-xs text-[#475569] dark:text-[#94A3B8] font-bold">/ {teacherWarnings.stats.jurnal?.required ?? 0}</span></span>
               </div>
               <div className="clay-card clay-card-purple card-tier-compact p-2.5 rounded-2xl flex flex-col items-center text-center">
-                <span className="text-[9px] sm:text-[10px] font-bold text-amber-700 dark:text-amber-300 uppercase tracking-wide">Piket</span>
+                <span className="text-[11px] font-bold text-amber-700 dark:text-amber-300 uppercase tracking-wide">Piket</span>
                 <span className="text-base sm:text-lg font-black font-num text-[#0F172A] dark:text-[#F1F5F9] mt-0.5">{teacherWarnings.stats.piket?.filled ?? 0} <span className="text-[10px] sm:text-xs text-[#475569] dark:text-[#94A3B8] font-bold">/ {teacherWarnings.stats.piket?.required ?? 0}</span></span>
               </div>
             </div>

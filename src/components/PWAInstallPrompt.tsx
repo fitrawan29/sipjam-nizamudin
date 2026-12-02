@@ -106,7 +106,7 @@ export default function PWAInstallPrompt() {
       id="pwa-install-banner"
       role="dialog"
       aria-label="Install SIPJAM"
-      className="fixed bottom-24 sm:bottom-6 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-md z-50 print:hidden no-print animate-in fade-in slide-in-from-bottom-5 duration-300"
+      className="fixed bottom-[calc(8.75rem+env(safe-area-inset-bottom,0px))] lg:bottom-6 left-3 right-3 sm:left-auto sm:right-6 sm:max-w-md z-50 print:hidden no-print animate-in fade-in slide-in-from-bottom-5 duration-300"
     >
       <div className="neu-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center gap-3.5">
         <div className="flex items-center gap-3 min-w-0 flex-1">

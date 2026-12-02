@@ -1316,7 +1316,7 @@ export default function BkJurnalView({
       {/* TAB 1: FORM INPUT / EDIT */}
       {activeTab === 'input' && !isReadOnly && (
         <div className="neu-card p-5 sm:p-6 rounded-3xl space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-300/50 dark:border-slate-700/50 pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-300/50 dark:border-slate-700/50 pb-3">
             <h3 className="font-bold text-sm text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
               <i className="fa-solid fa-clipboard-user text-[#0F766E] dark:text-[#14B8A6]"></i>
               <span>{editingId ? 'Ubah Catatan Konseling BK' : 'Formulir Catat Bimbingan Konseling'}</span>
@@ -1338,7 +1338,7 @@ export default function BkJurnalView({
               const isMultiStudent = isMultiStudentService(formData.jenis_layanan);
               return (
                 <div className="p-4 rounded-2xl neu-inset space-y-3">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <label className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-1.5">
                       <i className={`fa-solid ${isMultiStudent ? 'fa-users text-[#0F766E] dark:text-[#14B8A6]' : 'fa-user-graduate text-[#0F766E] dark:text-[#14B8A6]'}`}></i>
                       <span>
@@ -1364,7 +1364,7 @@ export default function BkJurnalView({
                       {/* Selected Students Chips Display */}
                       {selectedStudents.length > 0 ? (
                         <div className="p-3 neu-card-sm rounded-xl space-y-2">
-                          <div className="flex items-center justify-between text-xs">
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                             <span className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                               Siswa Terpilih (<span className="font-num">{selectedStudents.length}</span>):
                             </span>
@@ -1385,7 +1385,7 @@ export default function BkJurnalView({
                                 <button
                                   type="button"
                                   onClick={() => handleRemoveStudent(s.id)}
-                                  className="text-[#475569] hover:text-rose-600 dark:text-[#94A3B8] dark:hover:text-rose-400 ml-0.5 transition cursor-pointer p-1"
+                                  className="text-[#475569] hover:text-rose-600 dark:text-[#94A3B8] dark:hover:text-rose-400 ml-0.5 transition cursor-pointer p-1.5 min-w-[36px] min-h-[36px] sm:min-w-0 sm:min-h-0 inline-flex items-center justify-center"
                                   title={`Hapus ${s.nama_siswa}`}
                                 >
                                   <i className="fa-solid fa-xmark text-xs"></i>
@@ -1689,7 +1689,7 @@ export default function BkJurnalView({
             {/* Dynamic Fields for 11 BK Services */}
             {activeServiceConfig && activeServiceConfig.fields.length > 0 && (
               <div className="p-4 rounded-2xl neu-inset space-y-3">
-                <div className="flex items-center justify-between border-b border-slate-300/50 dark:border-slate-700/50 pb-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-300/50 dark:border-slate-700/50 pb-2">
                   <label className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-1.5">
                     <i className="fa-solid fa-sliders text-[#0F766E] dark:text-[#14B8A6]"></i>
                     <span>Detail Khusus Layanan: {activeServiceConfig.name}</span>
@@ -1830,7 +1830,7 @@ export default function BkJurnalView({
 
             {/* Dokumentasi Bimbingan Konseling (Live Camera & Upload Dokumen) */}
             <div className="space-y-2 pt-2 border-t border-slate-300/50 dark:border-slate-700/50">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="text-[11px] font-bold text-[#334155] dark:text-[#CBD5E1] flex items-center gap-1.5">
                   <i className="fa-solid fa-camera-retro text-[#0F766E] dark:text-[#14B8A6]"></i>
                   <span>Dokumentasi Layanan BK</span>
@@ -1956,7 +1956,7 @@ export default function BkJurnalView({
 
               {/* Active File / Preview Bar */}
               {(docFile || docPreviewUrl || formData.link_dokumen) && (
-                <div className="flex items-center justify-between p-2.5 rounded-xl neu-inset text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl neu-inset text-xs">
                   <div className="flex items-center gap-2 overflow-hidden">
                     <i className="fa-solid fa-paperclip text-[#0F766E] dark:text-[#14B8A6] shrink-0"></i>
                     <span className="truncate text-[11px] font-medium text-[#334155] dark:text-[#CBD5E1]">
@@ -2231,18 +2231,18 @@ export default function BkJurnalView({
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse text-xs">
+                <table className="w-full min-w-[700px] text-left border-collapse text-xs">
                   <thead>
                     <tr className="neu-inset border-b border-slate-300/50 dark:border-slate-700/50 text-[#475569] dark:text-[#94A3B8] font-bold text-[11px]">
-                      <th className="py-2.5 px-3">Tanggal & Waktu</th>
-                      <th className="py-2.5 px-3">Siswa & Kelas</th>
-                      <th className="py-2.5 px-3">Layanan & Bidang</th>
-                      <th className="py-2.5 px-3">Catatan Kasus / Bimbingan</th>
-                      <th className="py-2.5 px-3">Rencana Tindak Lanjut</th>
-                      <th className="py-2.5 px-3 text-center">Status</th>
-                      <th className="py-2.5 px-3 text-center">Dokumen</th>
-                      <th className="py-2.5 px-3">Guru BK</th>
-                      {!isReadOnly && <th className="py-2.5 px-3 text-center">Aksi</th>}
+                      <th className="py-2.5 px-3 whitespace-nowrap">Tanggal & Waktu</th>
+                      <th className="py-2.5 px-3 whitespace-nowrap">Siswa & Kelas</th>
+                      <th className="py-2.5 px-3 whitespace-nowrap">Layanan & Bidang</th>
+                      <th className="py-2.5 px-3 whitespace-nowrap">Catatan Kasus / Bimbingan</th>
+                      <th className="py-2.5 px-3 whitespace-nowrap">Rencana Tindak Lanjut</th>
+                      <th className="py-2.5 px-3 text-center whitespace-nowrap">Status</th>
+                      <th className="py-2.5 px-3 text-center whitespace-nowrap">Dokumen</th>
+                      <th className="py-2.5 px-3 whitespace-nowrap">Guru BK</th>
+                      {!isReadOnly && <th className="py-2.5 px-3 text-center whitespace-nowrap">Aksi</th>}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-300/40 dark:divide-slate-700/50">

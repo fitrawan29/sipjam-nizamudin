@@ -1011,7 +1011,7 @@ export default function AdminRekapView({
 
                           <div className="space-y-3.5 pt-1">
                               <div>
-                                  <div className="flex justify-between text-xs mb-1 font-bold text-[#334155] dark:text-[#CBD5E1]">
+                                  <div className="flex flex-wrap justify-between gap-2 text-xs mb-1 font-bold text-[#334155] dark:text-[#CBD5E1]">
                                       <span className="flex items-center gap-2">
                                           <span className="w-2.5 h-2.5 rounded-full bg-green-500 inline-block shrink-0"></span>
                                           Hadir di Sekolah (<span className="font-num">{totalHadirSemua}</span>)
@@ -1024,7 +1024,7 @@ export default function AdminRekapView({
                               </div>
 
                               <div>
-                                  <div className="flex justify-between text-xs mb-1 font-bold text-[#334155] dark:text-[#CBD5E1]">
+                                  <div className="flex flex-wrap justify-between gap-2 text-xs mb-1 font-bold text-[#334155] dark:text-[#CBD5E1]">
                                       <span className="flex items-center gap-2">
                                           <span className="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block shrink-0"></span>
                                           Izin / Sakit (<span className="font-num">{totalIzinSemua + totalSakitSemua}</span>)
@@ -1037,7 +1037,7 @@ export default function AdminRekapView({
                               </div>
 
                               <div>
-                                  <div className="flex justify-between text-xs mb-1 font-bold text-[#334155] dark:text-[#CBD5E1]">
+                                  <div className="flex flex-wrap justify-between gap-2 text-xs mb-1 font-bold text-[#334155] dark:text-[#CBD5E1]">
                                       <span className="flex items-center gap-2">
                                           <span className="w-2.5 h-2.5 rounded-full bg-sky-500 inline-block shrink-0"></span>
                                           Dinas Luar (<span className="font-num">{totalDinasSemua}</span>)
@@ -1191,7 +1191,7 @@ export default function AdminRekapView({
                       </div>
 
                       {/* SECTION 1: REKAPITULASI PRESENSI DEWAN GURU */}
-                      <div className="flex items-center justify-between mt-4 mb-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2 mt-4 mb-2">
                         <h4 className="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
                           <i className="fa-solid fa-chalkboard-user text-emerald-600 dark:text-emerald-400"></i>
                           <span>Rekapitulasi Presensi Dewan Guru</span>
@@ -1202,21 +1202,21 @@ export default function AdminRekapView({
                       </div>
 
                       <div className="overflow-x-auto w-full mb-6 rounded-xl border border-gray-300 dark:border-gray-700 print:border-black print:overflow-visible shadow-sm">
-                        <table className="w-full text-left text-xs border-collapse border border-gray-300 dark:border-gray-700 print:border-black print:text-[8pt]">
+                        <table className="w-full min-w-[740px] print:min-w-0 text-left text-xs border-collapse border border-gray-300 dark:border-gray-700 print:border-black print:text-[8pt]">
                           <thead>
                             <tr className="bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white border-b border-gray-300 dark:border-gray-700 print:bg-gray-100 print:text-black print:border-black">
-                              <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold w-10">No</th>
-                              <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black font-bold">Nama Guru</th>
-                              <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold text-slate-700 dark:text-slate-300 print:text-black">Wajib</th>
-                              <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold text-green-700 dark:text-green-400 print:text-black">Hadir</th>
-                              <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold text-blue-700 dark:text-blue-400 print:text-black">Dinas Luar</th>
-                              <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold text-yellow-700 dark:text-yellow-400 print:text-black">Sakit</th>
-                              <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold text-orange-700 dark:text-orange-400 print:text-black">Izin</th>
-                              <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold text-red-700 dark:text-red-400 print:text-black">Alpa</th>
-                              <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold text-orange-700 dark:text-orange-400 print:text-black">Pulang Cepat</th>
-                              <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold">Keterlambatan</th>
-                              <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold text-teal-700 dark:text-teal-400 print:text-black">Piket</th>
-                              <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold text-[#0F766E] dark:text-teal-300 print:text-black">Jurnal</th>
+                              <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold whitespace-nowrap w-10">No</th>
+                              <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black font-bold whitespace-nowrap">Nama Guru</th>
+                              <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold whitespace-nowrap text-slate-700 dark:text-slate-300 print:text-black">Wajib</th>
+                              <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold whitespace-nowrap text-green-700 dark:text-green-400 print:text-black">Hadir</th>
+                              <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold whitespace-nowrap text-blue-700 dark:text-blue-400 print:text-black">Dinas Luar</th>
+                              <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold whitespace-nowrap text-yellow-700 dark:text-yellow-400 print:text-black">Sakit</th>
+                              <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold whitespace-nowrap text-orange-700 dark:text-orange-400 print:text-black">Izin</th>
+                              <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold whitespace-nowrap text-red-700 dark:text-red-400 print:text-black">Alpa</th>
+                              <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold whitespace-nowrap text-orange-700 dark:text-orange-400 print:text-black">Pulang Cepat</th>
+                              <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold whitespace-nowrap">Keterlambatan</th>
+                              <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold whitespace-nowrap text-teal-700 dark:text-teal-400 print:text-black">Piket</th>
+                              <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold whitespace-nowrap text-[#0F766E] dark:text-teal-300 print:text-black">Jurnal</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -1284,7 +1284,7 @@ export default function AdminRekapView({
                           </div>
                         </div>
 
-                        <div className="flex items-center justify-between mb-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                           <h4 className="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
                             <i className="fa-solid fa-id-card-clip text-teal-600 dark:text-teal-400"></i>
                             <span>Rekapitulasi Presensi Tenaga Tata Usaha (TU)</span>
@@ -1295,19 +1295,19 @@ export default function AdminRekapView({
                         </div>
 
                         <div className="overflow-x-auto w-full my-3 rounded-xl border border-gray-300 dark:border-gray-700 print:border-black print:overflow-visible shadow-sm">
-                          <table className="w-full text-left text-xs border-collapse border border-gray-300 dark:border-gray-700 print:border-black print:text-[8pt]">
+                          <table className="w-full min-w-[740px] print:min-w-0 text-left text-xs border-collapse border border-gray-300 dark:border-gray-700 print:border-black print:text-[8pt]">
                             <thead>
                               <tr className="bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white border-b border-gray-300 dark:border-gray-700 print:bg-gray-100 print:text-black print:border-black">
-                                <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold w-10">No</th>
-                                <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black font-bold">Nama Staf TU</th>
-                                <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold text-slate-700 dark:text-slate-300 print:text-black">Wajib</th>
-                                <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold text-green-700 dark:text-green-400 print:text-black">Hadir</th>
-                                <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold text-blue-700 dark:text-blue-400 print:text-black">Dinas Luar</th>
-                                <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold text-yellow-700 dark:text-yellow-400 print:text-black">Sakit</th>
-                                <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold text-orange-700 dark:text-orange-400 print:text-black">Izin</th>
-                                <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold text-red-700 dark:text-red-400 print:text-black">Alpa</th>
-                                <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold text-orange-700 dark:text-orange-400 print:text-black">Pulang Cepat</th>
-                                <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold">Keterlambatan</th>
+                                <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold whitespace-nowrap w-10">No</th>
+                                <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black font-bold whitespace-nowrap">Nama Staf TU</th>
+                                <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold whitespace-nowrap text-slate-700 dark:text-slate-300 print:text-black">Wajib</th>
+                                <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold whitespace-nowrap text-green-700 dark:text-green-400 print:text-black">Hadir</th>
+                                <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold whitespace-nowrap text-blue-700 dark:text-blue-400 print:text-black">Dinas Luar</th>
+                                <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold whitespace-nowrap text-yellow-700 dark:text-yellow-400 print:text-black">Sakit</th>
+                                <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold whitespace-nowrap text-orange-700 dark:text-orange-400 print:text-black">Izin</th>
+                                <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold whitespace-nowrap text-red-700 dark:text-red-400 print:text-black">Alpa</th>
+                                <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold whitespace-nowrap text-orange-700 dark:text-orange-400 print:text-black">Pulang Cepat</th>
+                                <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold whitespace-nowrap">Keterlambatan</th>
                               </tr>
                             </thead>
                             <tbody>

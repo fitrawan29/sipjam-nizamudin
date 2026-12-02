@@ -1161,7 +1161,7 @@ export default function AdminConfigView({
                                 role="switch"
                                 aria-checked={isPengawasAktif}
                                 onClick={handleTogglePengawas}
-                                className={`neu-btn min-h-[40px] flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer transition select-none self-start sm:self-auto ${
+                                className={`neu-btn min-h-[44px] min-w-[44px] flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer transition select-none self-start sm:self-auto ${
                                     isPengawasAktif
                                         ? 'text-[#0F766E] dark:text-teal-300 ring-1 ring-teal-500/30'
                                         : 'text-[#475569] dark:text-[#94A3B8]'

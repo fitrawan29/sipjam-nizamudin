@@ -545,7 +545,7 @@ export default function UjianSiswaView({
                         key={q.id}
                         type="button"
                         onClick={() => setCurrentQuestionIndex(idx)}
-                        className={`h-10 rounded-xl text-xs font-num font-semibold flex items-center justify-center transition-all ${btnClass}`}
+                        className={`h-11 rounded-xl text-xs font-num font-semibold flex items-center justify-center transition-all ${btnClass}`}
                       >
                         {idx + 1}
                       </button>
@@ -650,10 +650,10 @@ export default function UjianSiswaView({
           role="alertdialog"
           aria-modal="true"
           aria-label="Peringatan Keamanan Ujian"
-          className="fixed inset-0 z-[99999] w-screen h-screen bg-[#0F172A]/85 flex items-center justify-center p-4 pointer-events-auto"
+          className="fixed inset-0 z-[99999] w-screen h-screen bg-[#0F172A]/85 flex items-end sm:items-center justify-center p-0 sm:p-4 pointer-events-auto"
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="clay-card max-w-md w-full p-6 sm:p-8 rounded-3xl ring-2 ring-rose-500/70 text-center animate-in fade-in zoom-in-95 duration-200">
+          <div className="clay-card max-w-md w-full p-6 sm:p-8 rounded-t-3xl sm:rounded-3xl mobile-sheet-panel pb-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:pb-6 ring-2 ring-rose-500/70 text-center animate-in fade-in zoom-in-95 duration-200">
             <div className="w-16 h-16 rounded-full neu-inset text-rose-600 dark:text-rose-400 flex items-center justify-center text-3xl mx-auto mb-4 animate-pulse">
               <i className="fa-solid fa-triangle-exclamation"></i>
             </div>

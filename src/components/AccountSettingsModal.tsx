@@ -437,7 +437,7 @@ export default function AccountSettingsModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/50 dark:bg-black/65 p-3 sm:p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0F172A]/50 dark:bg-black/65 p-0 sm:p-4 overflow-y-auto"
       onClick={onClose}
     >
       <div
@@ -445,7 +445,7 @@ export default function AccountSettingsModal({
         aria-modal="true"
         aria-label="Pengaturan Akun & Profil"
         onClick={(e) => e.stopPropagation()}
-        className="clay-card neu-card bg-[#E6ECF2] dark:bg-[#1F242D] rounded-3xl w-full max-w-xl overflow-hidden my-auto max-h-[92dvh] flex flex-col"
+        className="clay-card neu-card bg-[#E6ECF2] dark:bg-[#1F242D] rounded-t-3xl rounded-b-none sm:rounded-3xl mobile-sheet-panel w-full max-w-xl overflow-hidden sm:my-auto max-h-[92dvh] flex flex-col"
       >
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-300/60 dark:border-slate-700/60">
@@ -464,7 +464,7 @@ export default function AccountSettingsModal({
             type="button"
             aria-label="Tutup pengaturan akun"
             onClick={onClose}
-            className="neu-btn w-11 h-11 rounded-full flex items-center justify-center text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] transition shrink-0"
+            className="neu-btn min-w-[44px] min-h-[44px] w-11 h-11 rounded-full flex items-center justify-center text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] transition shrink-0"
           >
             <i className="fa-solid fa-times text-sm"></i>
           </button>
@@ -474,7 +474,7 @@ export default function AccountSettingsModal({
         <form onSubmit={handleSave} className="p-5 space-y-5 overflow-y-auto flex-1">
           {/* Section 1: Avatar Picker (12 Stylish Default Avatars + Custom Upload) */}
           <div>
-            <div className="flex items-center justify-between mb-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
               <label className="text-xs font-bold uppercase tracking-wider text-[#0F172A] dark:text-[#F1F5F9]">
                 Pilih Avatar Profil (12 Karakter Keren)
               </label>
@@ -492,7 +492,7 @@ export default function AccountSettingsModal({
 
             {/* Custom Avatar preview card if image data URL or URL */}
             {selectedAvatar && (selectedAvatar.startsWith('data:image') || selectedAvatar.startsWith('http://') || selectedAvatar.startsWith('https://') || selectedAvatar.startsWith('/')) && (
-              <div className="mb-2.5 p-2.5 neu-inset rounded-xl flex items-center justify-between">
+              <div className="mb-2.5 p-2.5 neu-inset rounded-xl flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
                   <div className="w-9 h-9 rounded-full overflow-hidden ring-2 ring-[#0F766E] shrink-0">
                     <img src={selectedAvatar} alt="Avatar Kustom" className="w-full h-full object-cover" />
@@ -504,14 +504,14 @@ export default function AccountSettingsModal({
                     <p className="text-[10px] text-[#475569] dark:text-[#94A3B8]">Foto profil kustom Anda siap disimpan.</p>
                   </div>
                 </div>
-                <label className="cursor-pointer neu-btn text-[10px] font-semibold text-[#0F766E] dark:text-teal-400 px-2.5 py-1 rounded-lg">
+                <label className="cursor-pointer neu-btn inline-flex items-center justify-center min-h-[44px] sm:min-h-0 px-3 py-2 sm:py-1 text-xs sm:text-[10px] font-semibold text-[#0F766E] dark:text-teal-400 rounded-lg shrink-0">
                   Ganti
                   <input type="file" accept="image/*" onChange={handleFileUpload} className="hidden" />
                 </label>
               </div>
             )}
 
-            <div className="grid grid-cols-4 sm:grid-cols-6 gap-2.5 p-3 neu-inset rounded-2xl">
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5 p-3 neu-inset rounded-2xl">
               {AVATAR_LIST.map((item) => {
                 const isSelected = selectedAvatar === item.id;
                 return (
@@ -850,7 +850,7 @@ export default function AccountSettingsModal({
           </div>
 
           {/* Footer Actions */}
-          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-300/60 dark:border-slate-700/60">
+          <div className="flex items-center justify-end gap-2.5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:pb-4 border-t border-slate-300/60 dark:border-slate-700/60">
             <button
               type="button"
               onClick={onClose}

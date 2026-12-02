@@ -2490,7 +2490,7 @@ export default function GuruJurnal({
                                       </div>
                                       <div className="flex items-center gap-1 shrink-0">
                                         {isMorningLocked ? (
-                                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[36px] rounded-lg text-[10px] font-bold neu-inset text-amber-800 dark:text-amber-300 border border-amber-500/30">
+                                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[44px] rounded-lg text-[10px] font-bold neu-inset text-amber-800 dark:text-amber-300 border border-amber-500/30">
                                             <i className="fa-solid fa-lock text-[11px] text-amber-600 dark:text-amber-400"></i>
                                             <span>{(morningLockedAttendance[sKey] || morningLockedAttendance[siswa.nisn])?.label} (Terkunci)</span>
                                           </span>
@@ -2507,7 +2507,7 @@ export default function GuruJurnal({
                                                 key={opt.code}
                                                 type="button"
                                                 onClick={() => handleAbsensiChange(sKey, opt.code, siswa.nisn)}
-                                                className={`px-2.5 py-1.5 min-h-[40px] rounded-lg text-[10px] font-bold transition-all flex items-center gap-1 ${
+                                                className={`px-2.5 py-1.5 min-h-[44px] rounded-lg text-[10px] font-bold transition-all flex items-center gap-1 ${
                                                   currentSt === opt.code 
                                                     ? opt.on + ' text-white shadow-sm ring-1' 
                                                     : 'neu-inset text-[#475569] hover:text-[#0F172A] dark:text-[#CBD5E1] dark:hover:text-[#F1F5F9]'
@@ -2789,7 +2789,7 @@ export default function GuruJurnal({
                 {!(tipeJurnal === 'Jurnal KBM' && kbmSubMode === 'absensi') && (
                   <>
                     <div className="space-y-2">
-                        <label className="block text-[11px] font-bold text-[#0F172A] dark:text-[#F1F5F9] mb-1 ml-1 flex items-center justify-between">
+                        <label className="text-[11px] font-bold text-[#0F172A] dark:text-[#F1F5F9] mb-1 ml-1 flex flex-wrap items-center justify-between gap-2">
                           <span className="flex items-center gap-1.5">
                             <i className="fa-solid fa-camera text-[#0F766E] dark:text-[#14B8A6]"></i>
                             {tipeJurnal === 'Jurnal KBM' ? 'Dokumentasi' : 'Foto Dokumentasi Kegiatan'}{' '}
@@ -2911,7 +2911,7 @@ export default function GuruJurnal({
                             </label>
 
                             {uploadLokasi && (
-                              <div className="p-2.5 rounded-xl neu-inset flex items-center justify-between text-[11px]">
+                              <div className="p-2.5 rounded-xl neu-inset flex flex-wrap items-center justify-between gap-2 text-[11px]">
                                 <span className="flex items-center gap-1.5 text-[#334155] dark:text-[#CBD5E1]">
                                   <i className="fa-solid fa-location-dot text-rose-500"></i>
                                   <span className="font-num">{uploadLokasi}</span>
@@ -2927,7 +2927,7 @@ export default function GuruJurnal({
                         )}
 
                         {file && (
-                          <div className="p-3 rounded-xl neu-inset border border-[#0F766E]/25 dark:border-[#14B8A6]/30 flex items-center justify-between transition-all">
+                          <div className="p-3 rounded-xl neu-inset border border-[#0F766E]/25 dark:border-[#14B8A6]/30 flex flex-wrap items-center justify-between gap-2 transition-all">
                             <div className="flex items-center gap-2 text-xs font-semibold text-[#0F766E] dark:text-[#14B8A6]">
                               <i className="fa-solid fa-circle-check text-[#0F766E] dark:text-[#14B8A6] text-base"></i>
                               <div>
@@ -2985,7 +2985,7 @@ export default function GuruJurnal({
             id="banner-jurnal-ditolak" 
             className="neu-card-rose rounded-2xl p-4 mb-4 no-print"
           >
-            <div className="flex items-center justify-between gap-2 mb-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
               <h4 className="font-bold text-rose-800 dark:text-rose-200 text-xs sm:text-sm flex items-center gap-2">
                 <i className="fa-solid fa-triangle-exclamation text-rose-600 dark:text-rose-400"></i>
                 <span>Perhatian: Terdapat <span className="font-num">{allRejectedJournals.length}</span> Jurnal yang Ditolak Admin</span>

@@ -224,8 +224,8 @@ export function RaporIdentitasPage({
         <h2 className="text-center text-sm sm:text-base font-black uppercase tracking-wider text-slate-900 dark:text-white print:text-black mb-4">
           RAPOR PESERTA DIDIK SEKOLAH MENENGAH ATAS (SMA)
         </h2>
-        <div className="overflow-x-auto print:overflow-visible">
-          <table className="w-full text-xs border-collapse print:text-black">
+        <div className="overflow-x-auto custom-scroll print:overflow-visible">
+          <table className="w-full min-w-[640px] print:min-w-0 text-xs border-collapse print:text-black">
             <tbody>
               {[
                 ['Nama Sekolah', school.nama || '-'],
@@ -265,7 +265,8 @@ export function RaporIdentitasPage({
           </p>
         )}
 
-        <table className="w-full text-xs border-collapse print:text-black">
+        <div className="overflow-x-auto custom-scroll print:overflow-visible">
+          <table className="w-full min-w-[540px] print:min-w-0 text-xs border-collapse print:text-black">
           <tbody className="divide-y divide-slate-200/60 dark:divide-slate-700/50 print:divide-slate-300">
             <tr>
               <td className="py-1.5 w-7 text-slate-500 print:text-black align-top">1.</td>
@@ -444,6 +445,7 @@ export function RaporIdentitasPage({
             </tr>
           </tbody>
         </table>
+        </div>
 
         {/* Pas Foto 3x4 + Kepala Sekolah Signature on Identity Page */}
         <div className="mt-8 flex flex-wrap items-end justify-between gap-6 print-avoid-break">

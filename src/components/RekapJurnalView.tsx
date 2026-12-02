@@ -1951,17 +1951,17 @@ export default function RekapJurnalView({
                       /* ============================================================ */
                       /* REKAPAN JURNAL PER KELAS: EXACT 8 COLUMNS LAYOUT             */
                       /* ============================================================ */
-                      <table className="w-full text-left text-xs border-collapse border border-gray-200 dark:border-gray-700 print:border-black print:text-[8pt]">
+                      <table className="w-full min-w-[820px] print:min-w-0 text-left text-xs border-collapse border border-gray-200 dark:border-gray-700 print:border-black print:text-[8pt]">
                         <thead>
                           <tr className="bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white border-b border-gray-300 dark:border-gray-700 print:bg-gray-100 print:text-black print:border-black">
-                            <th className="px-2 py-1.5 print:p-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold w-10 print:w-[5%]">No</th>
-                            <th className="px-2 py-1.5 print:p-1.5 border border-gray-300 dark:border-gray-600 print:border-black font-bold print:w-[15%]">Nama Guru</th>
-                            <th className="px-2 py-1.5 print:p-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold print:w-[15%]">Tanggal & Waktu</th>
-                            <th className="px-2 py-1.5 print:p-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold print:w-[10%]">Mapel</th>
-                            <th className="px-2 py-1.5 print:p-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold print:w-[10%]">Jam KBM</th>
-                            <th className="px-2 py-1.5 print:p-1.5 border border-gray-300 dark:border-gray-600 print:border-black font-bold print:w-[15%]">Materi</th>
-                            <th className="px-2 py-1.5 print:p-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold w-32 print:w-[20%]">Foto</th>
-                            <th className="px-2 py-1.5 print:p-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold print:w-[10%]">Keterangan kehadiran guru</th>
+                            <th className="px-2 py-1.5 print:p-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold whitespace-nowrap w-10 print:w-[5%]">No</th>
+                            <th className="px-2 py-1.5 print:p-1.5 border border-gray-300 dark:border-gray-600 print:border-black font-bold whitespace-nowrap print:w-[15%]">Nama Guru</th>
+                            <th className="px-2 py-1.5 print:p-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold whitespace-nowrap print:w-[15%]">Tanggal & Waktu</th>
+                            <th className="px-2 py-1.5 print:p-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold whitespace-nowrap print:w-[10%]">Mapel</th>
+                            <th className="px-2 py-1.5 print:p-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold whitespace-nowrap print:w-[10%]">Jam KBM</th>
+                            <th className="px-2 py-1.5 print:p-1.5 border border-gray-300 dark:border-gray-600 print:border-black font-bold whitespace-nowrap print:w-[15%]">Materi</th>
+                            <th className="px-2 py-1.5 print:p-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold whitespace-nowrap w-32 print:w-[20%]">Foto</th>
+                            <th className="px-2 py-1.5 print:p-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold whitespace-nowrap print:w-[10%]">Keterangan kehadiran guru</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -2174,41 +2174,41 @@ export default function RekapJurnalView({
                       /* ============================================================ */
                       /* JURNAL PRIBADI GURU: 8 COLUMNS LAYOUT                        */
                       /* ============================================================ */
-                      <table className="w-full text-left text-xs border-collapse border border-gray-200 dark:border-gray-700 print:border-black print:text-[8pt]">
+                      <table className="w-full min-w-[820px] print:min-w-0 text-left text-xs border-collapse border border-gray-200 dark:border-gray-700 print:border-black print:text-[8pt]">
                         <thead>
                           <tr className="bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white border-b border-gray-300 dark:border-gray-700 print:bg-gray-100 print:text-black print:border-black">
-                            <th className="px-2 py-1.5 print:p-1 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold w-10 print:w-[3%]">No</th>
-                            <th className="px-2 py-1.5 print:p-1 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold w-24 print:w-[8%]">Hari/Tanggal</th>
-                            <th className="px-2 py-1.5 print:p-1 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold print:w-[18%]">Materi/Konten</th>
-                            <th className="px-2 py-1.5 print:p-1 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold w-20 print:w-[8%]">
+                            <th className="px-2 py-1.5 print:p-1 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold whitespace-nowrap w-10 print:w-[3%]">No</th>
+                            <th className="px-2 py-1.5 print:p-1 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold whitespace-nowrap w-24 print:w-[8%]">Hari/Tanggal</th>
+                            <th className="px-2 py-1.5 print:p-1 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold whitespace-nowrap print:w-[18%]">Materi/Konten</th>
+                            <th className="px-2 py-1.5 print:p-1 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold whitespace-nowrap w-20 print:w-[8%]">
                               Kelas/JP
                               <span className="sr-only" aria-hidden="true">{'>Kelas<'}</span>
                               <span className="sr-only" aria-hidden="true">{'>Mata Pelajaran<'}</span>
                               {/* Absensi Murid (H/I/S/A) */}
                             </th>
-                            <th className="px-1 py-1.5 print:p-0.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold w-10 print:w-[4%] text-[10px] print:text-[7pt]">
+                            <th className="px-1 py-1.5 print:p-0.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold whitespace-nowrap min-w-[68px] print:min-w-0 print:w-[4%] text-[10px] print:text-[7pt]">
                               <span className="text-[11px] uppercase tracking-wider block text-gray-500 dark:text-gray-400 print:text-black">Keadaan Siswa</span>
                               Jumlah
                             </th>
-                            <th className="px-1 py-1.5 print:p-0.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold w-9 print:w-[4%] text-[10px] print:text-[7pt] text-green-700 dark:text-green-400 print:text-black">
+                            <th className="px-1 py-1.5 print:p-0.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold whitespace-nowrap min-w-[68px] print:min-w-0 print:w-[4%] text-[10px] print:text-[7pt] text-green-700 dark:text-green-400 print:text-black">
                               <span className="text-[11px] uppercase tracking-wider block text-gray-500 dark:text-gray-400 print:text-black">Keadaan Siswa</span>
                               Hadir
                             </th>
-                            <th className="px-1 py-1.5 print:p-0.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold w-9 print:w-[4%] text-[10px] print:text-[7pt] text-blue-700 dark:text-blue-400 print:text-black">
+                            <th className="px-1 py-1.5 print:p-0.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold whitespace-nowrap min-w-[68px] print:min-w-0 print:w-[4%] text-[10px] print:text-[7pt] text-blue-700 dark:text-blue-400 print:text-black">
                               <span className="text-[11px] uppercase tracking-wider block text-gray-500 dark:text-gray-400 print:text-black">Keadaan Siswa</span>
                               Sakit
                             </th>
-                            <th className="px-1 py-1.5 print:p-0.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold w-9 print:w-[4%] text-[10px] print:text-[7pt] text-amber-700 dark:text-amber-400 print:text-black">
+                            <th className="px-1 py-1.5 print:p-0.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold whitespace-nowrap min-w-[68px] print:min-w-0 print:w-[4%] text-[10px] print:text-[7pt] text-amber-700 dark:text-amber-400 print:text-black">
                               <span className="text-[11px] uppercase tracking-wider block text-gray-500 dark:text-gray-400 print:text-black">Keadaan Siswa</span>
                               Izin
                             </th>
-                            <th className="px-1 py-1.5 print:p-0.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold w-9 print:w-[4%] text-[10px] print:text-[7pt] text-red-700 dark:text-red-400 print:text-black">
+                            <th className="px-1 py-1.5 print:p-0.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold whitespace-nowrap min-w-[68px] print:min-w-0 print:w-[4%] text-[10px] print:text-[7pt] text-red-700 dark:text-red-400 print:text-black">
                               <span className="text-[11px] uppercase tracking-wider block text-gray-500 dark:text-gray-400 print:text-black">Keadaan Siswa</span>
                               Alpa
                             </th>
-                            <th className="px-2 py-1.5 print:p-1 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold print:w-[10%]">Tempat/Lokasi KBM</th>
-                            <th className="px-2 py-1.5 print:p-1 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold w-28 print:w-[13%]">Dokumentasi</th>
-                            <th className="px-2 py-1.5 print:p-1 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold print:w-[18%]">Keterangan</th>
+                            <th className="px-2 py-1.5 print:p-1 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold whitespace-nowrap print:w-[10%]">Tempat/Lokasi KBM</th>
+                            <th className="px-2 py-1.5 print:p-1 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold whitespace-nowrap w-28 print:w-[13%]">Dokumentasi</th>
+                            <th className="px-2 py-1.5 print:p-1 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold whitespace-nowrap print:w-[18%]">Keterangan</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -2568,11 +2568,11 @@ export default function RekapJurnalView({
             role="dialog"
             aria-modal="true"
             aria-label="Detail Jurnal Pembelajaran"
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/50 dark:bg-black/65 no-print"
+            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#0F172A]/50 dark:bg-black/65 no-print"
             onClick={() => setSelectedJurnal(null)}
           >
             <div 
-              className="neu-card bg-[var(--neu-surface)] rounded-3xl p-5 sm:p-6 max-w-2xl w-full max-h-[90dvh] overflow-y-auto space-y-4"
+              className="neu-card bg-[var(--neu-surface)] rounded-t-3xl rounded-b-none sm:rounded-3xl mobile-sheet-panel p-5 sm:p-6 max-w-2xl w-full max-h-[90dvh] overflow-y-auto space-y-4"
               onClick={e => e.stopPropagation()}
             >
               <div className="flex items-center justify-between pb-3 border-b border-slate-300/60 dark:border-slate-700/60">
@@ -2819,7 +2819,7 @@ export default function RekapJurnalView({
             role="dialog"
             aria-modal="true"
             aria-label="Edit Jurnal KBM"
-            className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#0F172A]/50 dark:bg-black/65 no-print"
+            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#0F172A]/50 dark:bg-black/65 no-print"
             onClick={() => {
               if (!isSavingEdit) {
                 setIsEditModalOpen(false);
@@ -2828,7 +2828,7 @@ export default function RekapJurnalView({
             }}
           >
             <div 
-              className="neu-card bg-[var(--neu-surface)] rounded-3xl p-5 sm:p-6 max-w-2xl w-full max-h-[92dvh] overflow-y-auto space-y-4"
+              className="neu-card bg-[var(--neu-surface)] rounded-t-3xl rounded-b-none sm:rounded-3xl mobile-sheet-panel p-5 sm:p-6 max-w-2xl w-full max-h-[92dvh] overflow-y-auto space-y-4"
               onClick={e => e.stopPropagation()}
             >
               {/* Modal Header */}

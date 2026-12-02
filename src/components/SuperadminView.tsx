@@ -1330,7 +1330,7 @@ export default function SuperadminView({
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {/* Total Sekolah Satelit */}
             <div className="glass-card p-5 rounded-2xl">
-              <div className="flex items-center justify-between mb-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                 <span className="text-[11px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider">
                   Total Satelit
                 </span>
@@ -1354,7 +1354,7 @@ export default function SuperadminView({
 
             {/* Status Live Database */}
             <div className="glass-card p-5 rounded-2xl">
-              <div className="flex items-center justify-between mb-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                 <span className="text-[11px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider">
                   Database Online
                 </span>
@@ -1373,7 +1373,7 @@ export default function SuperadminView({
 
             {/* Total Guru Lintas Jaringan */}
             <div className="glass-card p-5 rounded-2xl">
-              <div className="flex items-center justify-between mb-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                 <span className="text-[11px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider">
                   Total Guru
                 </span>
@@ -1391,7 +1391,7 @@ export default function SuperadminView({
 
             {/* Total Siswa Lintas Jaringan */}
             <div className="glass-card p-5 rounded-2xl">
-              <div className="flex items-center justify-between mb-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                 <span className="text-[11px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider">
                   Total Siswa
                 </span>
@@ -1478,7 +1478,7 @@ export default function SuperadminView({
 
             {/* Satellite Schools Summary List */}
             <div className="glass-card p-5 rounded-2xl lg:col-span-2 space-y-3">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
                   <i className="fa-solid fa-building-columns text-[#0F766E] dark:text-teal-400"></i> Jaringan Sekolah Satelit Terbaru
                 </h3>
@@ -1970,15 +1970,15 @@ export default function SuperadminView({
           ) : (
             <div className="glass-card rounded-2xl overflow-hidden">
               <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse text-xs">
+                <table className="w-full min-w-[720px] text-left border-collapse text-xs">
                   <thead>
                     <tr className="neu-inset border-b border-slate-300/60 dark:border-slate-700/60 text-[#475569] dark:text-[#CBD5E1] font-bold uppercase tracking-wider text-[10px]">
-                      <th className="py-3.5 px-4">Petugas / Instansi Dinas</th>
-                      <th className="py-3.5 px-4">Username</th>
-                      <th className="py-3.5 px-4">Daerah Binaan (Wilayah)</th>
-                      <th className="py-3.5 px-4">Sekolah di Wilayah</th>
-                      <th className="py-3.5 px-4">Hak Akses</th>
-                      <th className="py-3.5 px-4 text-right">Aksi</th>
+                      <th className="py-3.5 px-4 whitespace-nowrap">Petugas / Instansi Dinas</th>
+                      <th className="py-3.5 px-4 whitespace-nowrap">Username</th>
+                      <th className="py-3.5 px-4 whitespace-nowrap">Daerah Binaan (Wilayah)</th>
+                      <th className="py-3.5 px-4 whitespace-nowrap">Sekolah di Wilayah</th>
+                      <th className="py-3.5 px-4 whitespace-nowrap">Hak Akses</th>
+                      <th className="py-3.5 px-4 text-right whitespace-nowrap">Aksi</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-300/50 dark:divide-slate-700/50 text-[#334155] dark:text-[#CBD5E1]">

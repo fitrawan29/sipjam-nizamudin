@@ -250,7 +250,7 @@ export default function AdminBackupView({ user }: { user: any }) {
         <button
           type="button"
           onClick={fetchRiwayat}
-          className="neu-btn btn-click text-[#334155] dark:text-[#F1F5F9] w-8 h-8 rounded-lg text-xs font-bold flex justify-center items-center"
+          className="neu-btn btn-click text-[#334155] dark:text-[#F1F5F9] w-11 h-11 sm:w-9 sm:h-9 rounded-lg text-xs font-bold flex justify-center items-center"
         >
           <i className="fa-solid fa-rotate-right"></i>
         </button>

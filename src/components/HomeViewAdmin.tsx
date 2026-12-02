@@ -1081,16 +1081,16 @@ export default function HomeViewAdmin({
           )}
         </div>
 
-        <div className="relative z-10 grid grid-cols-3 gap-2.5 text-center pt-2.5 border-t border-slate-300/60 dark:border-slate-700/60">
+        <div className="relative z-10 grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-center pt-2.5 border-t border-slate-300/60 dark:border-slate-700/60">
           <div className="neu-inset px-2 py-2 rounded-xl">
             <p className="text-[10px] text-[#475569] dark:text-[#94A3B8] uppercase font-bold tracking-wider mb-0.5">Status</p>
             <p className={`text-xs sm:text-sm font-bold truncate ${holidayInfo?.isHoliday ? 'text-amber-600 dark:text-amber-400' : 'text-[#0F766E] dark:text-teal-400'}`}>
               {holidayInfo?.isHoliday ? 'Hari Libur' : 'Hari Kerja'}
             </p>
           </div>
-          <div className="neu-inset px-2 py-2 rounded-xl">
+          <div className="neu-inset px-2 py-2 rounded-xl col-span-2 sm:col-span-1">
             <p className="text-[10px] text-[#475569] dark:text-[#94A3B8] uppercase font-bold tracking-wider mb-0.5">Tanggal</p>
-            <p className="text-[11px] sm:text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] leading-tight break-words whitespace-normal">{dashboardDateStr}</p>
+            <p className="text-[11px] sm:text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] leading-tight whitespace-nowrap sm:whitespace-normal">{dashboardDateStr}</p>
           </div>
           <div className="neu-inset px-2 py-2 rounded-xl">
             <p className="text-[10px] text-[#475569] dark:text-[#94A3B8] uppercase font-bold tracking-wider mb-0.5">Jam</p>
@@ -1377,7 +1377,7 @@ export default function HomeViewAdmin({
             ) : (
               <div className="overflow-x-auto custom-scroll -mx-4 sm:mx-0">
                 <div className="inline-block min-w-full align-middle px-4 sm:px-0">
-                  <table className="min-w-full divide-y divide-slate-300/60 dark:divide-slate-700/60 text-xs">
+                  <table className="w-full min-w-[680px] divide-y divide-slate-300/60 dark:divide-slate-700/60 text-xs">
                     <thead>
                       <tr className="neu-inset text-[#475569] dark:text-[#CBD5E1] text-[10px] uppercase font-extrabold tracking-wider">
                         <th scope="col" className="py-2.5 px-3 text-left rounded-l-xl">Guru & Mapel</th>

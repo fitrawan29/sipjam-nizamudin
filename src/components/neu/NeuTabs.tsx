@@ -141,7 +141,7 @@ export const NeuTabs: React.FC<NeuTabsProps> = ({
         const tourId = tab.dataTour || tab['data-tour'] || tab.id;
 
         let sizeClasses = 'text-xs px-4 py-2 min-h-[44px]';
-        if (size === 'sm') sizeClasses = 'text-[11px] px-3 py-1.5 min-h-[38px] rounded-xl';
+        if (size === 'sm') sizeClasses = 'text-xs sm:text-[11px] px-3.5 py-2 sm:px-3 sm:py-1.5 min-h-[44px] sm:min-h-[38px] rounded-xl';
         if (size === 'lg') sizeClasses = 'text-sm px-5 py-2.5 min-h-[48px] rounded-2xl';
 
         let stateClasses = '';

@@ -2880,7 +2880,7 @@ export default function AdminDataView({ user, initialTab }: AdminDataViewProps) 
                         <button 
                           type="button" 
                           onClick={handleDownloadTemplate} 
-                          className="btn-click neu-btn px-2.5 py-1.5 rounded-xl text-xs font-bold text-[#334155] dark:text-[#CBD5E1] flex items-center gap-1.5 transition cursor-pointer"
+                          className="btn-click neu-btn min-h-[44px] sm:min-h-[36px] px-3 py-2 sm:px-2.5 sm:py-1.5 rounded-xl text-xs font-bold text-[#334155] dark:text-[#CBD5E1] flex items-center gap-1.5 transition cursor-pointer"
                           title="Unduh format template CSV"
                           aria-label="Unduh format template CSV"
                         >
@@ -2890,7 +2890,7 @@ export default function AdminDataView({ user, initialTab }: AdminDataViewProps) 
                           type="button" 
                           onClick={handleExportCsv} 
                           disabled={loading}
-                          className="btn-click neu-btn px-2.5 py-1.5 rounded-xl text-xs font-bold text-[#334155] dark:text-[#CBD5E1] flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
+                          className="btn-click neu-btn min-h-[44px] sm:min-h-[36px] px-3 py-2 sm:px-2.5 sm:py-1.5 rounded-xl text-xs font-bold text-[#334155] dark:text-[#CBD5E1] flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
                           title="Ekspor data ke berkas CSV"
                           aria-label="Ekspor data ke berkas CSV"
                         >
@@ -2901,7 +2901,7 @@ export default function AdminDataView({ user, initialTab }: AdminDataViewProps) 
                             type="button" 
                             onClick={() => fileInputRef.current?.click()} 
                             disabled={loading}
-                            className="btn-click neu-btn-primary text-white px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition disabled:opacity-50"
+                            className="btn-click neu-btn-primary text-white min-h-[44px] sm:min-h-[36px] px-3 py-2 sm:px-2.5 sm:py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition disabled:opacity-50"
                           >
                             <i className="fa-solid fa-upload"></i> Unggah
                           </button>

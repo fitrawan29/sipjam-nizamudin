@@ -238,7 +238,7 @@ export function AIAssistant({
     <>
       {/* Floating Trigger Button Container */}
       {isVisible && (
-        <div className="fixed bottom-24 lg:bottom-5 right-4 sm:right-5 z-[45] flex items-center group/ai-btn no-print print:hidden">
+        <div className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] lg:bottom-5 right-3 sm:right-5 z-[45] flex items-center group/ai-btn no-print print:hidden">
           {/* Quick dismiss/hide button accessible on touch & hover */}
           <button
             type="button"
@@ -248,7 +248,7 @@ export function AIAssistant({
             }}
             title="Sembunyikan tombol asisten"
             aria-label="Sembunyikan tombol asisten"
-            className="neu-btn absolute -top-2 -right-2 z-10 w-8 h-8 rounded-full hover:text-rose-600 text-slate-600 dark:text-slate-300 flex items-center justify-center text-[11px] transition-all opacity-90 sm:opacity-0 sm:group-hover/ai-btn:opacity-100 focus:opacity-100 cursor-pointer"
+            className="neu-btn absolute -top-3 -right-2 z-10 w-10 h-10 sm:w-8 sm:h-8 rounded-full hover:text-rose-600 text-slate-600 dark:text-slate-300 flex items-center justify-center text-xs transition-all opacity-95 sm:opacity-0 sm:group-hover/ai-btn:opacity-100 focus:opacity-100 cursor-pointer"
           >
             <i className="fa-solid fa-xmark"></i>
           </button>
@@ -271,13 +271,13 @@ export function AIAssistant({
         </div>
       )}
 
-      {/* Expandable Chat Panel */}
+      {/* Expandable Chat Panel (Bottom Sheet on Mobile, Floating Card on Desktop) */}
       {isVisible && isOpen && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label="Panel Asisten AI SIPJAM"
-          className="neu-card fixed bottom-24 lg:bottom-22 right-4 sm:right-6 w-[calc(100vw-2rem)] sm:w-96 max-h-[calc(100dvh-8.5rem)] lg:max-h-[calc(100dvh-7.5rem)] h-[480px] z-[45] flex flex-col rounded-3xl overflow-hidden transition-all duration-300 animate-in fade-in slide-in-from-bottom-5 no-print print:hidden"
+          className="neu-card fixed inset-x-0 bottom-0 sm:inset-x-auto sm:bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] lg:bottom-22 sm:right-6 w-full sm:w-96 h-[82dvh] sm:h-[480px] sm:max-h-[calc(100dvh-8rem)] z-[55] flex flex-col rounded-t-3xl rounded-b-none sm:rounded-3xl overflow-hidden transition-all duration-300 mobile-sheet-panel pb-[env(safe-area-inset-bottom,0px)] sm:pb-0 no-print print:hidden"
         >
           {/* Header */}
           <div className="bg-gradient-to-r from-[#0F766E] to-[#115E59] text-white px-4 py-3 flex items-center justify-between border-b border-white/15">
@@ -289,7 +289,7 @@ export function AIAssistant({
                 <h3 className="font-bold text-sm leading-tight text-white flex items-center gap-1.5 truncate">
                   Asisten AI SIPJAM
                 </h3>
-                <div className="flex items-center gap-1.5 text-[10px] text-teal-100 font-medium">
+                <div className="flex items-center gap-1.5 text-[11px] text-teal-100 font-medium">
                   <span className="w-2 h-2 rounded-full bg-teal-300 animate-pulse"></span>
                   <span>100% Offline FAQ</span>
                 </div>
@@ -302,7 +302,7 @@ export function AIAssistant({
                 onClick={initChat}
                 title="Mulai ulang percakapan"
                 aria-label="Mulai ulang percakapan"
-                className="w-9 h-9 rounded-xl hover:bg-white/15 text-teal-100 hover:text-white flex items-center justify-center transition-colors text-xs cursor-pointer"
+                className="w-11 h-11 sm:w-9 sm:h-9 rounded-xl hover:bg-white/15 text-teal-100 hover:text-white flex items-center justify-center transition-colors text-xs cursor-pointer"
               >
                 <i className="fa-solid fa-rotate-right"></i>
               </button>
@@ -311,7 +311,7 @@ export function AIAssistant({
                 onClick={() => handleToggleVisibility(false)}
                 title="Sembunyikan tombol asisten"
                 aria-label="Sembunyikan tombol asisten"
-                className="w-9 h-9 rounded-xl hover:bg-white/15 text-teal-100 hover:text-white flex items-center justify-center transition-colors text-xs cursor-pointer"
+                className="w-11 h-11 sm:w-9 sm:h-9 rounded-xl hover:bg-white/15 text-teal-100 hover:text-white flex items-center justify-center transition-colors text-xs cursor-pointer"
               >
                 <i className="fa-solid fa-eye-slash"></i>
               </button>
@@ -320,7 +320,7 @@ export function AIAssistant({
                 onClick={() => setIsOpen(false)}
                 title="Tutup asisten"
                 aria-label="Tutup asisten"
-                className="w-9 h-9 rounded-xl hover:bg-white/15 text-teal-100 hover:text-white flex items-center justify-center transition-colors text-sm cursor-pointer"
+                className="w-11 h-11 sm:w-9 sm:h-9 rounded-xl hover:bg-white/15 text-teal-100 hover:text-white flex items-center justify-center transition-colors text-sm cursor-pointer"
               >
                 <i className="fa-solid fa-xmark"></i>
               </button>

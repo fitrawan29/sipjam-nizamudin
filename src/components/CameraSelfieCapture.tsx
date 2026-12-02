@@ -405,7 +405,7 @@ export default function CameraSelfieCapture({
                 stopCamera();
                 onCancel();
               }}
-              className="neu-btn w-7 h-7 rounded-full flex items-center justify-center text-[#475569] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-[#F1F5F9] text-xs transition shrink-0"
+              className="neu-btn w-11 h-11 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-[#475569] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-[#F1F5F9] text-xs transition shrink-0"
               title="Batal"
             >
               <i className="fa-solid fa-xmark"></i>

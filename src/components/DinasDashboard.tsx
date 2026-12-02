@@ -487,7 +487,7 @@ export const DinasDashboard: React.FC<DinasDashboardProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 sm:gap-4 no-print">
         {/* Card 1: Total Sekolah Binaan */}
         <ClayCard variant="mint" rounded="2xl" className="p-4 flex flex-col justify-between">
-          <div className="flex justify-between items-start">
+          <div className="flex flex-wrap justify-between items-start gap-2">
             <div>
               <p className="text-[11px] font-bold text-[#0F766E] dark:text-teal-300 uppercase tracking-wider">
                 Total Sekolah
@@ -508,7 +508,7 @@ export const DinasDashboard: React.FC<DinasDashboardProps> = ({
 
         {/* Card 2: Kehadiran Guru Hari Ini */}
         <ClayCard variant="blue" rounded="2xl" className="p-4 flex flex-col justify-between">
-          <div className="flex justify-between items-start">
+          <div className="flex flex-wrap justify-between items-start gap-2">
             <div>
               <p className="text-[11px] font-bold text-sky-700 dark:text-sky-300 uppercase tracking-wider">
                 Hadir Guru Hari Ini
@@ -536,7 +536,7 @@ export const DinasDashboard: React.FC<DinasDashboardProps> = ({
 
         {/* Card 3: Kehadiran Siswa Hari Ini */}
         <ClayCard variant="purple" rounded="2xl" className="p-4 flex flex-col justify-between">
-          <div className="flex justify-between items-start">
+          <div className="flex flex-wrap justify-between items-start gap-2">
             <div>
               <p className="text-[11px] font-bold text-[#0F766E] dark:text-teal-300 uppercase tracking-wider">
                 Hadir Siswa Hari Ini
@@ -564,7 +564,7 @@ export const DinasDashboard: React.FC<DinasDashboardProps> = ({
 
         {/* Card 4: Kesehatan Satelit */}
         <ClayCard variant="peach" rounded="2xl" className="p-4 flex flex-col justify-between">
-          <div className="flex justify-between items-start">
+          <div className="flex flex-wrap justify-between items-start gap-2">
             <div>
               <p className="text-[11px] font-bold text-amber-700 dark:text-amber-300 uppercase tracking-wider">
                 Kesehatan Satelit
@@ -595,7 +595,7 @@ export const DinasDashboard: React.FC<DinasDashboardProps> = ({
 
         {/* Card 5: Sekolah Perlu Perhatian */}
         <ClayCard variant="rose" rounded="2xl" className="p-4 flex flex-col justify-between">
-          <div className="flex justify-between items-start">
+          <div className="flex flex-wrap justify-between items-start gap-2">
             <div>
               <p className="text-[11px] font-bold text-rose-700 dark:text-rose-300 uppercase tracking-wider">
                 Perlu Perhatian
@@ -732,17 +732,17 @@ export const DinasDashboard: React.FC<DinasDashboardProps> = ({
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full min-w-[680px] print:min-w-0 text-left text-xs">
               <thead>
                 <tr className="border-b border-slate-300/60 dark:border-slate-700/60 text-[11px] font-black uppercase tracking-wider text-[#475569] dark:text-[#94A3B8]">
-                  <th className="py-3 px-3">No</th>
-                  <th className="py-3 px-3">Satuan Pendidikan</th>
-                  <th className="py-3 px-3">Satelit</th>
-                  <th className="py-3 px-3">Kehadiran Guru</th>
-                  <th className="py-3 px-3">Kehadiran Siswa</th>
-                  <th className="py-3 px-3 text-center">Jurnal KBM</th>
-                  <th className="py-3 px-3">Status</th>
-                  <th className="py-3 px-3 text-right">Aksi</th>
+                  <th className="py-3 px-3 whitespace-nowrap">No</th>
+                  <th className="py-3 px-3 whitespace-nowrap">Satuan Pendidikan</th>
+                  <th className="py-3 px-3 whitespace-nowrap">Satelit</th>
+                  <th className="py-3 px-3 whitespace-nowrap">Kehadiran Guru</th>
+                  <th className="py-3 px-3 whitespace-nowrap">Kehadiran Siswa</th>
+                  <th className="py-3 px-3 text-center whitespace-nowrap">Jurnal KBM</th>
+                  <th className="py-3 px-3 whitespace-nowrap">Status</th>
+                  <th className="py-3 px-3 text-right whitespace-nowrap">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-300/50 dark:divide-slate-700/50 font-medium">
@@ -874,7 +874,8 @@ export const DinasDashboard: React.FC<DinasDashboardProps> = ({
         </div>
 
         {/* Print Summary Table */}
-        <table className="w-full text-left text-[9pt] border-collapse border border-black my-4">
+        <div className="overflow-x-auto custom-scroll print:overflow-visible">
+        <table className="w-full min-w-[640px] print:min-w-0 text-left text-[9pt] border-collapse border border-black my-4">
           <thead>
             <tr className="bg-gray-100 text-black border-b border-black font-bold">
               <th className="border border-black p-1.5 text-center w-8">No</th>
@@ -938,6 +939,7 @@ export const DinasDashboard: React.FC<DinasDashboardProps> = ({
             </tr>
           </tfoot>
         </table>
+        </div>
 
         {/* Print Signature Block */}
         <PrintSignature

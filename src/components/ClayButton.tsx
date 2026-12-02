@@ -33,7 +33,7 @@ const variantStyles: Record<ClayButtonVariant, string> = {
 };
 
 const sizeStyles: Record<ClayButtonSize, string> = {
-  sm: 'text-xs px-3 py-1.5 min-h-[36px] rounded-xl gap-1.5',
+  sm: 'text-xs px-3 py-1.5 min-h-[44px] sm:min-h-[36px] rounded-xl gap-1.5',
   md: 'text-xs sm:text-sm px-4 py-2.5 min-h-[44px] rounded-2xl gap-2',
   lg: 'text-sm sm:text-base px-6 py-3 min-h-[48px] rounded-2xl gap-2.5',
 };

@@ -141,14 +141,14 @@ export default function TutorialModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/50 dark:bg-black/65 transition-opacity animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/50 dark:bg-black/65 transition-opacity animate-in fade-in duration-200"
       onClick={onClose}
     >
       <div 
         role="dialog"
         aria-modal="true"
         aria-label="Panduan dan Tutorial Lengkap SIPJAM"
-        className="neu-card bg-[#E6ECF2] dark:bg-[#1F242D] w-full max-w-4xl max-h-[92dvh] sm:max-h-[88dvh] rounded-3xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-200"
+        className="neu-card bg-[#E6ECF2] dark:bg-[#1F242D] w-full max-w-4xl max-h-[92dvh] sm:max-h-[88dvh] rounded-t-3xl rounded-b-none sm:rounded-3xl mobile-sheet-panel flex flex-col overflow-hidden animate-in zoom-in-95 duration-200"
         onClick={e => e.stopPropagation()}
       >
         {/* Modal Header */}
@@ -170,7 +170,7 @@ export default function TutorialModal({
             <button
               type="button"
               onClick={onClose}
-              className="neu-btn w-11 h-11 rounded-full text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center justify-center shrink-0"
+              className="neu-btn min-w-[44px] min-h-[44px] w-11 h-11 rounded-full text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center justify-center shrink-0"
               title="Tutup panduan (Esc)"
               aria-label="Tutup panduan"
             >
@@ -194,7 +194,7 @@ export default function TutorialModal({
                 type="button"
                 aria-label="Hapus pencarian tutorial"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center z-30 text-slate-500 hover:text-slate-800 dark:hover:text-white text-xs cursor-pointer"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-8 sm:h-8 flex items-center justify-center z-30 text-slate-500 hover:text-slate-800 dark:hover:text-white text-xs cursor-pointer"
               >
                 <i className="fa-solid fa-circle-xmark"></i>
               </button>
@@ -207,7 +207,7 @@ export default function TutorialModal({
               <button
                 type="button"
                 onClick={() => setActiveTab('semua')}
-                className={`neu-btn px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 ${
+                className={`neu-btn px-3 py-1.5 min-h-[44px] sm:min-h-[36px] rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 ${
                   activeTab === 'semua'
                     ? 'neu-tab-active text-[#0F766E] dark:text-teal-300'
                     : 'text-slate-700 dark:text-slate-300'
@@ -219,7 +219,7 @@ export default function TutorialModal({
               <button
                 type="button"
                 onClick={() => setActiveTab('guru')}
-                className={`neu-btn px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 ${
+                className={`neu-btn px-3 py-1.5 min-h-[44px] sm:min-h-[36px] rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 ${
                   activeTab === 'guru'
                     ? 'neu-tab-active text-[#0F766E] dark:text-teal-300'
                     : 'text-slate-700 dark:text-slate-300'
@@ -231,7 +231,7 @@ export default function TutorialModal({
               <button
                 type="button"
                 onClick={() => setActiveTab('admin')}
-                className={`neu-btn px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 ${
+                className={`neu-btn px-3 py-1.5 min-h-[44px] sm:min-h-[36px] rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 ${
                   activeTab === 'admin'
                     ? 'neu-tab-active text-sky-700 dark:text-sky-300'
                     : 'text-slate-700 dark:text-slate-300'
@@ -243,7 +243,7 @@ export default function TutorialModal({
               <button
                 type="button"
                 onClick={() => setActiveTab('superadmin')}
-                className={`neu-btn px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 ${
+                className={`neu-btn px-3 py-1.5 min-h-[44px] sm:min-h-[36px] rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 ${
                   activeTab === 'superadmin'
                     ? 'neu-tab-active text-amber-700 dark:text-amber-300'
                     : 'text-slate-700 dark:text-slate-300'
@@ -406,7 +406,7 @@ export default function TutorialModal({
         </div>
 
         {/* Modal Footer */}
-        <div className="p-3 sm:p-4 border-t border-slate-300/60 dark:border-slate-700/60 bg-[#E6ECF2] dark:bg-[#1F242D] flex items-center justify-between gap-3 shrink-0 text-xs text-slate-600 dark:text-slate-400">
+        <div className="p-3 sm:p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:pb-4 border-t border-slate-300/60 dark:border-slate-700/60 bg-[#E6ECF2] dark:bg-[#1F242D] flex items-center justify-between gap-3 shrink-0 text-xs text-slate-600 dark:text-slate-400">
           <div className="flex items-center gap-2">
             <i className="fa-solid fa-circle-info text-[#0F766E] dark:text-teal-400"></i>
             <span>
