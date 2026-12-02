@@ -374,7 +374,7 @@ export default function NaikKelasModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#0F172A]/50 dark:bg-black/65 overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F172A]/50 dark:bg-black/65 overflow-y-auto"
       onClick={() => { if (!loading) onClose(); }}
     >
       <div
@@ -382,7 +382,7 @@ export default function NaikKelasModal({
         aria-modal="true"
         aria-label="Proses Kenaikan Kelas Siswa"
         onClick={(e) => e.stopPropagation()}
-        className="neu-card bg-[#E6ECF2] dark:bg-[#1F242D] rounded-t-3xl rounded-b-none sm:rounded-3xl mobile-sheet-panel w-full max-w-2xl overflow-hidden sm:my-8 max-h-[92dvh] flex flex-col"
+        className="neu-card bg-[#E6ECF2] dark:bg-[#1F242D] rounded-3xl w-full max-w-2xl overflow-hidden my-8 max-h-[92dvh] flex flex-col"
       >
         
         {/* Modal Header */}
@@ -401,20 +401,20 @@ export default function NaikKelasModal({
             aria-label="Tutup modal kenaikan kelas"
             onClick={onClose}
             disabled={loading}
-            className="min-w-[44px] min-h-[44px] w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition disabled:opacity-50 shrink-0"
+            className="w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition disabled:opacity-50 shrink-0"
           >
             <i className="fa-solid fa-xmark text-sm"></i>
           </button>
         </div>
 
         {/* Operational Mode Navigation Tabs */}
-        <div role="tablist" aria-label="Mode Kenaikan Kelas" className="flex overflow-x-auto gap-2 sm:grid sm:grid-cols-3 border-b border-slate-300/60 dark:border-slate-700/60 neu-inset p-2 text-xs font-bold">
+        <div role="tablist" aria-label="Mode Kenaikan Kelas" className="grid grid-cols-1 sm:grid-cols-3 border-b border-slate-300/60 dark:border-slate-700/60 neu-inset p-2 gap-2 text-xs font-bold">
           <button
             type="button"
             role="tab"
             aria-selected={mode === 'perorangan'}
             onClick={() => setMode('perorangan')}
-            className={`py-2.5 px-3 min-h-[44px] whitespace-nowrap shrink-0 rounded-xl transition flex items-center justify-center gap-1.5 ${
+            className={`py-2.5 px-3 min-h-[40px] rounded-xl transition flex items-center justify-center gap-1.5 ${
               mode === 'perorangan'
                 ? 'neu-btn neu-btn-primary text-white'
                 : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
@@ -429,7 +429,7 @@ export default function NaikKelasModal({
             role="tab"
             aria-selected={mode === 'per_kelas'}
             onClick={() => setMode('per_kelas')}
-            className={`py-2.5 px-3 min-h-[44px] whitespace-nowrap shrink-0 rounded-xl transition flex items-center justify-center gap-1.5 ${
+            className={`py-2.5 px-3 min-h-[40px] rounded-xl transition flex items-center justify-center gap-1.5 ${
               mode === 'per_kelas'
                 ? 'neu-btn neu-btn-primary text-white'
                 : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
@@ -442,7 +442,7 @@ export default function NaikKelasModal({
           <button
             type="button"
             onClick={() => setMode('satu_angkatan')}
-            className={`py-2 px-3 min-h-[44px] whitespace-nowrap shrink-0 rounded-xl transition flex items-center justify-center gap-1.5 ${
+            className={`py-2 px-3 rounded-xl transition flex items-center justify-center gap-1.5 ${
               mode === 'satu_angkatan'
                 ? 'neu-btn neu-btn-primary text-white'
                 : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
@@ -454,7 +454,7 @@ export default function NaikKelasModal({
         </div>
 
         {/* Modal Body Content */}
-        <div className="p-6 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:pb-6 max-h-[70vh] overflow-y-auto custom-scroll">
+        <div className="p-6 max-h-[70vh] overflow-y-auto custom-scroll">
           {!isAdmin && (
             <div className="neu-inset border border-rose-500/30 p-3 rounded-2xl mb-4 flex items-center gap-2.5 text-xs text-rose-700 dark:text-rose-300">
               <i className="fa-solid fa-lock text-sm shrink-0"></i>
@@ -739,14 +739,14 @@ export default function NaikKelasModal({
                   Pratinjau Pemetaan Kenaikan ({cohortPreview.length} Rombel / Kelas):
                 </h4>
 
-                <div className="neu-inset rounded-xl overflow-x-auto custom-scroll">
-                  <table className="w-full min-w-[540px] text-left text-xs">
+                <div className="neu-inset rounded-xl overflow-hidden">
+                  <table className="w-full text-left text-xs">
                     <thead className="border-b border-slate-300/60 dark:border-slate-700/60 text-[#475569] dark:text-[#CBD5E1]">
                       <tr>
-                        <th className="p-2.5 font-bold whitespace-nowrap">Kelas Asal</th>
-                        <th className="p-2.5 font-bold text-center whitespace-nowrap">Jumlah Siswa</th>
-                        <th className="p-2.5 font-bold whitespace-nowrap">Kelas Tujuan</th>
-                        <th className="p-2.5 font-bold text-center whitespace-nowrap">Status</th>
+                        <th className="p-2.5 font-bold">Kelas Asal</th>
+                        <th className="p-2.5 font-bold text-center">Jumlah Siswa</th>
+                        <th className="p-2.5 font-bold">Kelas Tujuan</th>
+                        <th className="p-2.5 font-bold text-center">Status</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-300/50 dark:divide-slate-700/50 text-[#0F172A] dark:text-[#F1F5F9]">

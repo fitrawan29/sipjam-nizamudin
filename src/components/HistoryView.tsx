@@ -250,7 +250,7 @@ export default function HistoryView({
                   href={bukti}
                   target="_blank"
                   rel="noreferrer"
-                  className="neu-btn inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] text-[10px] font-bold text-[#0F766E] dark:text-teal-300 px-2.5 py-1 rounded-lg transition"
+                  className="neu-btn inline-flex items-center gap-1.5 text-[10px] font-bold text-[#0F766E] dark:text-teal-300 px-2.5 py-1 rounded-lg transition"
                 >
                   <i className="fa-solid fa-paperclip text-[9px]"></i> Lihat Bukti Presensi
                 </a>

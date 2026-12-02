@@ -2191,25 +2191,25 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
         ) : activeTab === 'ringkasan' ? (
           /* TAB 1: RINGKASAN RAPOR KELAS */
           <div className="neu-card-sm bg-[var(--neu-surface)] rounded-2xl p-2">
-            <div className="overflow-x-auto custom-scroll rounded-xl">
-              <table className="w-full min-w-[680px] print:min-w-0 text-left text-xs border-collapse">
+            <div className="overflow-x-auto rounded-xl">
+              <table className="w-full text-left text-xs border-collapse">
                 <thead className="bg-slate-200/70 dark:bg-slate-800/70 text-slate-700 dark:text-slate-200 font-bold border-b border-slate-300/70 dark:border-slate-700">
                   <tr>
-                    <th className="py-3 px-3 w-10 text-center whitespace-nowrap">#</th>
-                    <th className="py-3 px-3 w-28 whitespace-nowrap">NISN</th>
-                    <th className="py-3 px-3 min-w-[200px] whitespace-nowrap">Nama Siswa</th>
-                    <th className="py-3 px-3 w-14 text-center whitespace-nowrap">L/P</th>
-                    <th className="py-3 px-3 w-28 text-center whitespace-nowrap bg-[#0F766E]/10 dark:bg-[#14B8A6]/15 text-[#0F766E] dark:text-[#14B8A6]">
+                    <th className="py-3 px-3 w-10 text-center">#</th>
+                    <th className="py-3 px-3 w-28">NISN</th>
+                    <th className="py-3 px-3 min-w-[200px]">Nama Siswa</th>
+                    <th className="py-3 px-3 w-14 text-center">L/P</th>
+                    <th className="py-3 px-3 w-28 text-center bg-[#0F766E]/10 dark:bg-[#14B8A6]/15 text-[#0F766E] dark:text-[#14B8A6]">
                       Rata-Rata
                     </th>
-                    <th className="py-3 px-3 w-36 text-center whitespace-nowrap">Predikat</th>
-                    <th className="py-3 px-3 w-32 text-center whitespace-nowrap" title="Hadir / Sakit / Izin / Alpa">
+                    <th className="py-3 px-3 w-36 text-center">Predikat</th>
+                    <th className="py-3 px-3 w-32 text-center" title="Hadir / Sakit / Izin / Alpa">
                       Kehadiran (H/S/I/A)
                     </th>
-                    <th className="py-3 px-3 min-w-[210px] whitespace-nowrap">Kokurikuler</th>
-                    <th className="py-3 px-3 w-40 text-center whitespace-nowrap">Ekstrakurikuler</th>
-                    <th className="py-3 px-3 min-w-[230px] whitespace-nowrap">Catatan Wali Kelas</th>
-                    <th className="py-3 px-3 w-24 text-center whitespace-nowrap no-print">Aksi</th>
+                    <th className="py-3 px-3 min-w-[210px]">Kokurikuler</th>
+                    <th className="py-3 px-3 w-40 text-center">Ekstrakurikuler</th>
+                    <th className="py-3 px-3 min-w-[230px]">Catatan Wali Kelas</th>
+                    <th className="py-3 px-3 w-24 text-center no-print">Aksi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-300/50 dark:divide-slate-700/60">
@@ -2436,14 +2436,14 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
                   A. Nilai dan Capaian Kompetensi
                 </h3>
                 <div className="neu-inset bg-[var(--neu-inset)] p-2 rounded-xl print:bg-white print:text-black print:p-0 print:border print:border-black print:shadow-none print:rounded-none">
-                  <div className="overflow-x-auto custom-scroll rounded-lg print:overflow-visible print:rounded-none">
-                    <table className="w-full min-w-[680px] print:min-w-0 text-left text-xs border-collapse print:text-black">
+                  <div className="overflow-x-auto rounded-lg print:overflow-visible print:rounded-none">
+                    <table className="w-full text-left text-xs border-collapse print:text-black">
                       <thead className="bg-slate-200/70 dark:bg-slate-800/80 text-slate-800 dark:text-slate-200 font-bold border-b border-slate-300 dark:border-slate-700 text-[11px] print:bg-white print:text-black print:border-black">
                         <tr>
-                          <th className="py-2.5 px-3 w-10 text-center whitespace-nowrap border-r border-slate-300/70 dark:border-slate-700 print:border-black">#</th>
-                          <th className="py-2.5 px-3 w-56 whitespace-nowrap border-r border-slate-300/70 dark:border-slate-700 print:border-black">Mata Pelajaran</th>
-                          <th className="py-2.5 px-3 w-20 text-center whitespace-nowrap border-r border-slate-300/70 dark:border-slate-700 print:border-black">Nilai Akhir</th>
-                          <th className="py-2.5 px-3 min-w-[260px] whitespace-nowrap">Capaian Kompetensi / Capaian Pembelajaran</th>
+                          <th className="py-2.5 px-3 w-10 text-center border-r border-slate-300/70 dark:border-slate-700 print:border-black">#</th>
+                          <th className="py-2.5 px-3 w-56 border-r border-slate-300/70 dark:border-slate-700 print:border-black">Mata Pelajaran</th>
+                          <th className="py-2.5 px-3 w-20 text-center border-r border-slate-300/70 dark:border-slate-700 print:border-black">Nilai Akhir</th>
+                          <th className="py-2.5 px-3 min-w-[260px]">Capaian Kompetensi / Capaian Pembelajaran</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-300/60 dark:divide-slate-700 print:divide-black">
@@ -2523,15 +2523,15 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
                   )}
                 </div>
                 <div className="neu-inset bg-[var(--neu-inset)] p-2 rounded-xl print:bg-white print:text-black print:p-0 print:border print:border-black print:shadow-none print:rounded-none">
-                  <div className="overflow-x-auto custom-scroll rounded-lg print:overflow-visible print:rounded-none">
-                    <table className="w-full min-w-[680px] print:min-w-0 text-left text-xs border-collapse print:text-black">
+                  <div className="overflow-x-auto rounded-lg print:overflow-visible print:rounded-none">
+                    <table className="w-full text-left text-xs border-collapse print:text-black">
                       <thead className="bg-slate-200/70 dark:bg-slate-800/80 text-slate-800 dark:text-slate-200 font-bold border-b border-slate-300 dark:border-slate-700 text-[11px] print:bg-white print:text-black print:border-black">
                         <tr>
-                          <th className="py-2.5 px-3 w-10 text-center whitespace-nowrap border-r border-slate-300/70 dark:border-slate-700 print:border-black">#</th>
-                          <th className="py-2.5 px-3 w-56 whitespace-nowrap border-r border-slate-300/70 dark:border-slate-700 print:border-black">Kegiatan Ekstrakurikuler</th>
-                          <th className="py-2.5 px-3 w-32 text-center whitespace-nowrap border-r border-slate-300/70 dark:border-slate-700 print:border-black">Predikat</th>
-                          <th className="py-2.5 px-3 min-w-[220px] whitespace-nowrap">Keterangan</th>
-                          {!isTataUsaha && <th className="py-2.5 px-2 w-12 text-center whitespace-nowrap print:hidden">Hapus</th>}
+                          <th className="py-2.5 px-3 w-10 text-center border-r border-slate-300/70 dark:border-slate-700 print:border-black">#</th>
+                          <th className="py-2.5 px-3 w-56 border-r border-slate-300/70 dark:border-slate-700 print:border-black">Kegiatan Ekstrakurikuler</th>
+                          <th className="py-2.5 px-3 w-32 text-center border-r border-slate-300/70 dark:border-slate-700 print:border-black">Predikat</th>
+                          <th className="py-2.5 px-3 min-w-[220px]">Keterangan</th>
+                          {!isTataUsaha && <th className="py-2.5 px-2 w-12 text-center print:hidden">Hapus</th>}
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-300/60 dark:divide-slate-700 print:divide-black">
@@ -2949,9 +2949,9 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
             role="dialog"
             aria-modal="true"
             aria-label={`Ekstrakurikuler ${editingEkskulStudent.nama_siswa}`}
-            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/50 dark:bg-black/65 no-print"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 dark:bg-black/65 no-print"
           >
-            <div className="neu-card bg-[var(--neu-surface)] rounded-t-3xl rounded-b-none sm:rounded-3xl mobile-sheet-panel w-full max-w-2xl p-5 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:pb-5 space-y-4">
+            <div className="neu-card bg-[var(--neu-surface)] rounded-2xl w-full max-w-2xl p-5 space-y-4">
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <h3 className="text-sm font-black text-slate-900 dark:text-white">
@@ -2964,7 +2964,7 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
                 <button
                   type="button"
                   onClick={() => setEditingEkskulStudent(null)}
-                  className="neu-btn min-w-[44px] min-h-[44px] w-11 h-11 rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-300 cursor-pointer shrink-0"
+                  className="neu-btn w-9 h-9 rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-300 cursor-pointer"
                   aria-label="Tutup modal ekstrakurikuler"
                 >
                   <i className="fa-solid fa-xmark"></i>

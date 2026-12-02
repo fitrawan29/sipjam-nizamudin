@@ -951,39 +951,6 @@ export default function AppScreen({
 
   const activeMenuItem = consolidatedMenuItems.find((item) => item.id === currentView);
   const mobileBottomItems = consolidatedMenuItems.slice(0, 4);
-  const getMobileShortLabel = (item: { id: string; label: string }): string => {
-    const map: Record<string, string> = {
-      'view-home': 'Beranda',
-      'view-guru-presensi': 'Presensi',
-      'view-guru-jurnal': 'Jurnal',
-      'view-jurnal-bk': 'Jurnal BK',
-      'view-bk-jurnal': 'Jurnal BK',
-      'view-piket': 'Piket',
-      'view-dokumen': 'Dokumen',
-      'view-gradebook': 'Nilai',
-      'view-rapor': 'Rapor',
-      'view-informasi': 'Info',
-      'view-kolaborasi': 'Ortu',
-      'view-history': 'Riwayat',
-      'view-guru-rekap-jurnal': 'Jurnal',
-      'view-jurnal-kelas': 'Kelas',
-      'view-rekap-siswa': 'Siswa',
-      'view-admin-verif': 'Verifikasi',
-      'view-admin-rekap': 'Rekap',
-      'view-rekap-guru': 'Rekap',
-      'view-admin-data': 'Master',
-      'view-admin-backup': 'Backup',
-      'view-admin-config': 'Sistem',
-      'view-sistem-blok': 'Blok',
-      'view-analitik': 'Analitik',
-      'view-ujian': 'Ujian',
-      'view-dinas-overview': 'Wilayah',
-      'view-superadmin-overview': 'Ringkasan',
-      'view-superadmin-jaringan': 'Jaringan',
-      'view-superadmin-dinas': 'Dinas',
-    };
-    return map[item.id] || item.label.split(' ')[0];
-  };
 
   const renderSidebarInner = (isCollapsed = false, isMobileDrawer = false) => (
     <div className="flex flex-col h-full overflow-hidden">
@@ -1203,7 +1170,7 @@ export default function AppScreen({
         {renderSidebarInner(desktopSidebarCollapsed, false)}
       </aside>
 
-      <header className={`neu-shell-surface px-3 sm:px-6 py-2 sm:py-3 flex justify-between items-center gap-2 shrink-0 z-30 fixed top-0 right-0 left-0 shadow-[0_2px_10px_rgba(15,23,42,0.06)] dark:shadow-[0_4px_14px_rgba(0,0,0,0.45)] border-b transition-all duration-200 print:hidden no-print ${
+      <header className={`neu-shell-surface px-3 sm:px-6 py-2.5 sm:py-3 flex justify-between items-center gap-2 shrink-0 z-30 fixed top-0 right-0 left-0 shadow-[0_2px_10px_rgba(15,23,42,0.06)] dark:shadow-[0_4px_14px_rgba(0,0,0,0.45)] border-b transition-all duration-200 print:hidden no-print ${
         desktopSidebarCollapsed ? 'lg:left-[78px]' : 'lg:left-64'
       }`}>
         <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
@@ -1218,18 +1185,17 @@ export default function AppScreen({
                 }
               }}
               aria-label="Buka atau Lipat Menu Navigasi"
-              className="clay-btn btn-click w-11 h-11 sm:w-10 sm:h-10 rounded-2xl flex items-center justify-center text-[#0F172A] dark:text-[#F1F5F9] shrink-0"
+              className="clay-btn btn-click w-10 h-11 sm:w-10 sm:h-10 rounded-2xl flex items-center justify-center text-[#0F172A] dark:text-[#F1F5F9] shrink-0"
             >
                 <i className="fa-solid fa-bars text-sm"></i>
             </button>
-            <button type="button" onClick={() => handleNavigation(defaultHomeView)} className="text-left min-w-0 flex-1 truncate text-sm md:text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] cursor-pointer tracking-tight focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] dark:focus-visible:ring-teal-400 rounded-lg px-1 min-h-[44px] sm:min-h-0 flex items-center">
-              <span className="lg:hidden truncate">
-                <span className="text-[#0F766E] dark:text-teal-400 font-black">
-                  {activeMenuItem?.label || (isSuperadmin ? 'Superadmin' : isDinas ? 'Dinas' : 'Beranda')}
+            <button type="button" onClick={() => handleNavigation(defaultHomeView)} className="text-left min-w-0 truncate text-sm md:text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] cursor-pointer tracking-tight focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] dark:focus-visible:ring-teal-400 rounded-lg px-1">
+              <span className="lg:hidden">
+                SIPJAM <span className="text-[#0F766E] dark:text-teal-400 font-black">
+                  {isSuperadmin ? 'Superadmin' : isDinas ? 'Dinas Pendidikan' : (schoolData?.nama || 'Sekolah')}
                 </span>
-                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400"> &bull; {isSuperadmin ? 'Superadmin' : isDinas ? 'Dinas Pendidikan' : (schoolData?.nama || 'Sekolah')}</span>
               </span>
-              <span className="hidden lg:inline-flex items-center gap-2 truncate">
+              <span className="hidden lg:inline-flex items-center gap-2">
                 <span className="text-[#0F766E] dark:text-teal-400 font-black">{activeMenuItem?.label || 'Dashboard'}</span>
                 <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">&bull; {isSuperadmin ? 'Superadmin' : isDinas ? 'Dinas Pendidikan' : (schoolData?.nama || 'Sekolah')}</span>
               </span>
@@ -1278,7 +1244,7 @@ export default function AppScreen({
             <button
               type="button"
               onClick={() => setBroadcastModalOpen(true)}
-              className="clay-btn btn-click relative w-11 h-11 sm:w-10 sm:h-10 rounded-2xl flex items-center justify-center text-[#0F172A] dark:text-[#F1F5F9]"
+              className="clay-btn btn-click relative w-10 h-11 sm:w-10 sm:h-10 rounded-2xl flex items-center justify-center text-[#0F172A] dark:text-[#F1F5F9]"
               title="Pengumuman Siaran"
               aria-label="Pengumuman Siaran"
             >
@@ -1296,7 +1262,7 @@ export default function AppScreen({
             <button
               type="button"
               onClick={() => setIsAccountModalOpen(true)}
-              className="hidden sm:flex clay-btn btn-click w-10 h-10 rounded-2xl items-center justify-center p-1"
+              className="clay-btn btn-click w-10 h-11 sm:w-10 sm:h-10 rounded-2xl flex items-center justify-center p-1"
               title="Pengaturan Akun & Profil"
               aria-label="Pengaturan Akun & Profil"
             >
@@ -1309,61 +1275,27 @@ export default function AppScreen({
               onClick={toggleTheme}
               title={theme === 'dark' ? 'Beralih ke Mode Terang' : 'Beralih ke Mode Gelap'}
               aria-label={theme === 'dark' ? 'Beralih ke Mode Terang' : 'Beralih ke Mode Gelap'}
-              className="hidden sm:flex clay-btn btn-click w-10 h-10 rounded-2xl items-center justify-center text-[#0F172A] dark:text-[#F1F5F9]"
+              className="clay-btn btn-click w-10 h-11 sm:w-10 sm:h-10 rounded-2xl flex items-center justify-center text-[#0F172A] dark:text-[#F1F5F9]"
             >
                 <i className={`fa-solid ${theme === 'dark' ? 'fa-sun text-amber-400' : 'fa-moon text-slate-700'} text-sm`}></i>
             </button>
-            <ClayButton variant="rose" size="sm" onClick={onLogout} aria-label="Keluar" className="btn-click min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-0" icon={<i className="fa-solid fa-power-off text-xs"></i>}>
+            <ClayButton variant="rose" size="sm" onClick={onLogout} aria-label="Keluar" className="btn-click min-h-[44px] sm:min-h-[40px]" icon={<i className="fa-solid fa-power-off text-xs"></i>}>
                 <span className="hidden sm:inline">Keluar</span>
             </ClayButton>
         </div>
       </header>
 
-      {/* Mobile One-Handed Bottom Sheet Menu Drawer (< 1024px) */}
+      {/* Mobile Sidebar Drawer Overlay (< 1024px) */}
       {sidebarOpen && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label="Menu Navigasi"
-          className="lg:hidden fixed inset-0 bg-slate-900/50 dark:bg-black/70 z-50 flex items-end justify-center transition-opacity animate-in fade-in duration-200"
+          className="lg:hidden fixed inset-0 bg-slate-900/45 dark:bg-black/65 z-50 transition-opacity animate-in fade-in duration-200"
           onClick={toggleSidebar}
         >
-          <div
-            className="w-full max-w-xl max-h-[86dvh] neu-shell-surface border-t rounded-t-3xl shadow-[0_-12px_32px_rgba(15,23,42,0.25)] dark:shadow-[0_-12px_34px_rgba(0,0,0,0.72)] pt-2.5 px-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] flex flex-col overflow-hidden mobile-sheet-panel"
-            onClick={e => e.stopPropagation()}
-          >
-            {/* Visual Drag Handle */}
-            <div className="w-12 h-1.5 rounded-full bg-slate-400/50 dark:bg-slate-600 mx-auto mb-3 shrink-0" aria-hidden="true" />
-            <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-              {renderSidebarInner(false, true)}
-            </div>
-            {/* Thumb-Zone Quick Action Bar */}
-            <div className="pt-3 mt-2 border-t border-slate-300/60 dark:border-slate-700/60 grid grid-cols-3 gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={toggleTheme}
-                className="neu-btn neu-btn-secondary min-h-[44px] px-2.5 py-2 rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap"
-              >
-                <i className={`fa-solid ${theme === 'dark' ? 'fa-sun text-amber-400' : 'fa-moon text-slate-700'} text-xs`}></i>
-                <span>{theme === 'dark' ? 'Terang' : 'Gelap'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => { setSidebarOpen(false); setIsAccountModalOpen(true); }}
-                className="neu-btn neu-btn-secondary min-h-[44px] px-2.5 py-2 rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap"
-              >
-                <i className="fa-solid fa-user-gear text-sky-600 dark:text-sky-400 text-xs"></i>
-                <span>Akun</span>
-              </button>
-              <button
-                type="button"
-                onClick={toggleSidebar}
-                className="neu-btn neu-btn-primary min-h-[44px] px-2.5 py-2 rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap"
-              >
-                <i className="fa-solid fa-xmark text-xs"></i>
-                <span>Tutup</span>
-              </button>
-            </div>
+          <div className="w-80 max-w-[88%] neu-shell-surface border-r h-full shadow-[12px_0_28px_rgba(163,177,198,0.45)] dark:shadow-[12px_0_30px_rgba(0,0,0,0.72)] p-4 sm:p-5 flex flex-col justify-between transform transition-transform" onClick={e => e.stopPropagation()}>
+            {renderSidebarInner(false, true)}
           </div>
         </div>
       )}
@@ -1371,9 +1303,9 @@ export default function AppScreen({
       {/* Mobile Bottom Navigation Bar (< 1024px) */}
       <nav
         aria-label="Navigasi Cepat Mobile"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-40 neu-shell-surface border-t px-1.5 pt-1.5 pb-[calc(0.45rem+env(safe-area-inset-bottom,0px))] shadow-[0_-4px_18px_rgba(15,23,42,0.09)] dark:shadow-[0_-4px_20px_rgba(0,0,0,0.55)] print:hidden no-print"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 neu-shell-surface border-t px-1.5 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom,0px))] shadow-[0_-4px_16px_rgba(15,23,42,0.08)] dark:shadow-[0_-4px_18px_rgba(0,0,0,0.5)] print:hidden no-print"
       >
-        <div className="grid grid-cols-5 gap-1 max-w-lg mx-auto">
+        <div className="grid grid-cols-5 gap-1 max-w-md mx-auto">
           {mobileBottomItems.map((item) => {
             const isActive = currentView === item.id;
             return (
@@ -1381,35 +1313,25 @@ export default function AppScreen({
                 key={item.id}
                 type="button"
                 onClick={() => handleNavigation(item.id)}
-                className={`relative flex flex-col items-center justify-center gap-1 min-h-[54px] px-1 py-1.5 rounded-2xl transition-colors cursor-pointer active:scale-95 ${
+                className={`flex flex-col items-center justify-center gap-0.5 min-h-[50px] px-1 py-1 rounded-2xl transition-colors cursor-pointer ${
                   isActive
-                    ? 'bg-[#0F766E]/14 dark:bg-teal-400/18 text-[#0F766E] dark:text-teal-300 font-extrabold'
+                    ? 'bg-[#0F766E]/12 dark:bg-teal-400/15 text-[#0F766E] dark:text-teal-300 font-extrabold'
                     : 'text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-slate-200 font-semibold'
                 }`}
               >
-                {isActive && (
-                  <span className="absolute top-1 w-6 h-0.5 rounded-full bg-[#0F766E] dark:bg-teal-400" aria-hidden="true" />
-                )}
-                <i className={`fa-solid ${item.icon} text-[15px]`}></i>
-                <span className="text-[11px] leading-none whitespace-nowrap truncate max-w-full">{getMobileShortLabel(item)}</span>
+                <i className={`fa-solid ${item.icon} text-sm`}></i>
+                <span className="text-[10px] leading-tight truncate max-w-full">{item.label.split(' ')[0]}</span>
               </button>
             );
           })}
           <button
             type="button"
             onClick={() => setSidebarOpen(true)}
-            className={`relative flex flex-col items-center justify-center gap-1 min-h-[54px] px-1 py-1.5 rounded-2xl transition-colors cursor-pointer active:scale-95 ${
-              sidebarOpen
-                ? 'bg-[#0F766E]/14 dark:bg-teal-400/18 text-[#0F766E] dark:text-teal-300 font-extrabold'
-                : 'text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-slate-200 font-semibold'
-            }`}
+            className="flex flex-col items-center justify-center gap-0.5 min-h-[50px] px-1 py-1 rounded-2xl text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-slate-200 font-semibold transition-colors cursor-pointer"
             aria-label="Menu Lengkap"
           >
-            <i className="fa-solid fa-border-all text-[15px]"></i>
-            {unreadCount > 0 && (
-              <span className="absolute top-2 right-3.5 w-2 h-2 rounded-full bg-rose-600" aria-hidden="true" />
-            )}
-            <span className="text-[11px] leading-none whitespace-nowrap">Menu</span>
+            <i className="fa-solid fa-border-all text-sm"></i>
+            <span className="text-[10px] leading-tight">Menu</span>
           </button>
         </div>
       </nav>
@@ -1670,10 +1592,10 @@ export default function AppScreen({
           role="dialog"
           aria-modal="true"
           aria-label="Pengumuman dan Siaran"
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/50 dark:bg-black/70 animate-in fade-in"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 dark:bg-black/70 animate-in fade-in"
           onClick={() => setBroadcastModalOpen(false)}
         >
-          <ClayCard rounded="3xl" className="w-full sm:max-w-lg rounded-b-none sm:rounded-b-3xl overflow-hidden flex flex-col max-h-[88dvh] sm:max-h-[85vh] mobile-sheet-panel" onClick={(e) => e.stopPropagation()}>
+          <ClayCard rounded="3xl" className="w-full max-w-lg overflow-hidden flex flex-col max-h-[85vh]" onClick={(e) => e.stopPropagation()}>
             {/* Modal Header */}
             <div className="px-5 py-4 bg-gradient-to-r from-[#0F766E] to-[#115E59] text-white flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
@@ -1692,7 +1614,7 @@ export default function AppScreen({
                 onClick={() => setBroadcastModalOpen(false)}
                 aria-label="Tutup pengumuman"
                 title="Tutup pengumuman"
-                className="w-11 h-11 sm:w-10 sm:h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-xs transition cursor-pointer shrink-0"
+                className="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-xs transition cursor-pointer shrink-0"
               >
                 <i className="fa-solid fa-xmark"></i>
               </button>
@@ -1793,7 +1715,7 @@ export default function AppScreen({
             </div>
 
             {/* Modal Footer */}
-            <div className="px-5 pt-3 pb-[calc(0.875rem+env(safe-area-inset-bottom,0px))] sm:py-3 bg-[#E6ECF2] dark:bg-[#1F242D] border-t border-slate-300/60 dark:border-slate-700/60 flex flex-wrap items-center justify-between gap-2">
+            <div className="px-5 py-3 bg-[#E6ECF2] dark:bg-[#1F242D] border-t border-slate-300/60 dark:border-slate-700/60 flex flex-wrap items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={() => {

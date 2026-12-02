@@ -1489,17 +1489,17 @@ export default function AdminPenggunaView({ user }: AdminPenggunaViewProps) {
           </div>
         ) : (
           <div className="overflow-x-auto custom-scroll">
-            <table className="w-full min-w-[680px] text-left text-xs border-collapse">
+            <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="bg-slate-500/10 dark:bg-slate-900/40 text-[#0F172A] dark:text-[#F1F5F9] font-bold border-b border-slate-300/60 dark:border-slate-700/60">
-                  <th className="py-2.5 px-3 w-12 text-center whitespace-nowrap">No</th>
-                  <th className="py-2.5 px-3 whitespace-nowrap">Nama Guru</th>
-                  <th className="py-2.5 px-3 whitespace-nowrap">NIP</th>
-                  <th className="py-2.5 px-3 whitespace-nowrap">Username Login</th>
-                  <th className="py-2.5 px-3 whitespace-nowrap">Password Default</th>
-                  <th className="py-2.5 px-3 whitespace-nowrap">Mata Pelajaran</th>
-                  <th className="py-2.5 px-3 text-center whitespace-nowrap">Status</th>
-                  <th className="py-2.5 px-3 text-center w-36 whitespace-nowrap">Aksi Admin</th>
+                  <th className="py-2.5 px-3 w-12 text-center">No</th>
+                  <th className="py-2.5 px-3">Nama Guru</th>
+                  <th className="py-2.5 px-3">NIP</th>
+                  <th className="py-2.5 px-3">Username Login</th>
+                  <th className="py-2.5 px-3">Password Default</th>
+                  <th className="py-2.5 px-3">Mata Pelajaran</th>
+                  <th className="py-2.5 px-3 text-center">Status</th>
+                  <th className="py-2.5 px-3 text-center w-36">Aksi Admin</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200/70 dark:divide-slate-700/60">

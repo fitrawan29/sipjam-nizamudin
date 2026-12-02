@@ -160,14 +160,13 @@ export const NeuSidebar: React.FC<NeuSidebarProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="Menu Navigasi"
-      className="fixed inset-0 bg-slate-900/45 dark:bg-black/65 z-50 flex items-end lg:items-stretch justify-center lg:justify-start transition-opacity animate-in fade-in duration-200"
+      className="fixed inset-0 bg-slate-900/45 dark:bg-black/65 z-50 transition-opacity animate-in fade-in duration-200"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl lg:w-80 lg:max-w-[88%] max-h-[86dvh] lg:max-h-full lg:h-full rounded-t-3xl lg:rounded-none bg-[#E6ECF2] dark:bg-[#1F242D] border-t lg:border-t-0 lg:border-r border-white/55 dark:border-white/5 shadow-[0_-12px_30px_rgba(15,23,42,0.22)] lg:shadow-[12px_0_28px_rgba(163,177,198,0.55)] dark:shadow-[12px_0_30px_rgba(0,0,0,0.72)] p-4 sm:p-5 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] lg:pb-5 flex flex-col justify-between mobile-sheet-panel lg:animate-slideRight"
+        className="w-80 max-w-[88%] h-full bg-[#E6ECF2] dark:bg-[#1F242D] border-r border-white/55 dark:border-white/5 shadow-[12px_0_28px_rgba(163,177,198,0.55)] dark:shadow-[12px_0_30px_rgba(0,0,0,0.72)] p-4 sm:p-5 flex flex-col justify-between animate-slideRight"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="w-12 h-1.5 rounded-full bg-slate-400/50 dark:bg-slate-600 mx-auto mb-2.5 shrink-0 lg:hidden" aria-hidden="true" />
         <div className="flex flex-col h-full overflow-hidden">
           {/* Header */}
           <div className="flex justify-between items-center pb-4 mb-3 border-b border-slate-300/60 dark:border-slate-700/60">

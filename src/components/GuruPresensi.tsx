@@ -1340,7 +1340,7 @@ export default function GuruPresensi({
                       )}
                       
                       <div className="neu-inset border border-amber-500/25 p-4 rounded-2xl">
-                          <label className="text-[11px] font-bold text-[#0F172A] dark:text-[#F1F5F9] mb-2 flex flex-wrap justify-between items-center gap-2 min-w-0">
+                          <label className="block text-[11px] font-bold text-[#0F172A] dark:text-[#F1F5F9] mb-2 flex justify-between items-center">
                               <span><i className="fa-solid fa-pen mr-1 text-[#D97706] dark:text-amber-400"></i> Penjelasan Detail</span>
                               <span className="text-[9px] text-rose-600 dark:text-rose-400 uppercase tracking-wide">Wajib Minimal</span>
                           </label>
@@ -1359,7 +1359,7 @@ export default function GuruPresensi({
 
                 {(jenisPresensi === 'Izin Terlambat' || jenisPresensi === 'Terlambat') && tipeAbsen === 'Datang' && (
                   <div id="row-keterangan-terlambat" className="fade-in space-y-2 neu-inset border border-amber-500/25 p-4 rounded-2xl">
-                    <label className="text-[11px] font-bold text-[#0F172A] dark:text-[#F1F5F9] flex flex-wrap justify-between items-center gap-2 min-w-0">
+                    <label className="block text-[11px] font-bold text-[#0F172A] dark:text-[#F1F5F9] flex justify-between items-center">
                       <span><i className="fa-solid fa-clock mr-1 text-[#D97706] dark:text-amber-400"></i> Alasan Keterlambatan (Opsional)</span>
                       <span className="text-[10px] text-[#D97706] dark:text-amber-400 font-medium">Menunggu Verifikasi Admin</span>
                     </label>
@@ -1462,7 +1462,7 @@ export default function GuruPresensi({
                 {/* Camera Selfie Capture for Datang and Pulang */}
                 {isSelfieRequired && (
                   <div id="row-camera-selfie" className="fade-in pt-1 space-y-2">
-                    <label className="text-[11px] font-bold text-[#0F172A] dark:text-[#F1F5F9] ml-1 flex flex-wrap items-center justify-between gap-2 min-w-0">
+                    <label className="block text-[11px] font-bold text-[#0F172A] dark:text-[#F1F5F9] ml-1 flex items-center justify-between">
                       <span className="flex items-center gap-1.5">
                         <i className="fa-solid fa-camera text-[#0F766E] dark:text-teal-400"></i>
                         {tipeAbsen === 'Pulang' 
@@ -1539,7 +1539,7 @@ export default function GuruPresensi({
                 )}
 
                 <div id="row-tempat" className="fade-in pt-1">
-                    <div className="flex flex-wrap items-center justify-between mb-1.5 ml-1 gap-2 min-w-0">
+                    <div className="flex items-center justify-between mb-1.5 ml-1 gap-2">
                         <label htmlFor="guru-presensi-lokasi" className="text-[11px] font-bold text-[#0F172A] dark:text-[#F1F5F9]">Titik Lokasi (Tempat)</label>
                         <button
                           type="button"
@@ -1561,7 +1561,7 @@ export default function GuruPresensi({
                 {/* Indikator Progres Pengunggahan Dokumen */}
                 {uploadProgress.active && (
                   <div className="p-4 rounded-2xl neu-inset border border-teal-500/25 space-y-2 fade-in">
-                    <div className="flex flex-wrap items-center justify-between gap-2 min-w-0 text-xs font-bold text-[#0F766E] dark:text-teal-300">
+                    <div className="flex items-center justify-between text-xs font-bold text-[#0F766E] dark:text-teal-300">
                       <span className="flex items-center gap-2">
                         <i className="fa-solid fa-cloud-arrow-up text-[#0F766E] dark:text-teal-400 animate-pulse text-sm"></i>
                         <span>{uploadProgress.status}</span>

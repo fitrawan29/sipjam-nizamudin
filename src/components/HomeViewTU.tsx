@@ -975,12 +975,12 @@ export default function HomeViewTU({
           )}
         </div>
 
-        <div className="relative z-10 grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-center pt-2.5 border-t border-slate-300/60 dark:border-slate-700/60">
+        <div className="relative z-10 grid grid-cols-3 gap-2.5 text-center pt-2.5 border-t border-slate-300/60 dark:border-slate-700/60">
           <div className="neu-inset px-2 py-2 rounded-xl">
             <p className="text-[11px] text-[#475569] dark:text-[#94A3B8] uppercase font-bold tracking-wider mb-0.5">Status</p>
             <p className="text-[10px] sm:text-xs font-bold text-[#0F766E] dark:text-teal-400 truncate">Aktif</p>
           </div>
-          <div className="neu-inset px-2 py-2 rounded-xl col-span-2 sm:col-span-1">
+          <div className="neu-inset px-2 py-2 rounded-xl">
             <p className="text-[11px] text-[#475569] dark:text-[#94A3B8] uppercase font-bold tracking-wider mb-0.5">Tanggal</p>
             <p className="text-[10px] sm:text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] leading-tight break-words whitespace-normal">{dashboardDateStr}</p>
           </div>
@@ -1017,7 +1017,7 @@ export default function HomeViewTU({
       </div>
 
       {/* Monthly Summary Cards for TU (Tier 3: Compact) */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3 mb-2">
+      <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-2">
         <div className="clay-card clay-card-mint card-tier-compact p-2.5 rounded-2xl flex flex-col items-center text-center">
           <span className="text-[11px] font-bold text-[#0F766E] dark:text-teal-300 uppercase tracking-wide">Presensi TU</span>
           <span className="text-base sm:text-lg font-black font-num text-[#0F172A] dark:text-[#F1F5F9] mt-0.5">
@@ -1045,7 +1045,7 @@ export default function HomeViewTU({
             {dailyState?.jurnalKegiatan ? 'Hari ini: Terisi ✓' : dailyState?.isLibur ? 'Hari Libur' : 'Hari ini: Belum'}
           </span>
         </div>
-        <div className="clay-card clay-card-purple card-tier-compact p-2.5 rounded-2xl flex flex-col items-center text-center col-span-2 sm:col-span-1">
+        <div className="clay-card clay-card-purple card-tier-compact p-2.5 rounded-2xl flex flex-col items-center text-center">
           <span className="text-[11px] font-bold text-amber-700 dark:text-amber-300 uppercase tracking-wide">Status Kerja</span>
           <span className="text-base sm:text-lg font-black font-num text-[#0F172A] dark:text-[#F1F5F9] mt-0.5">
             {attendanceStats.alpa === 0 ? 'Tertib' : `${attendanceStats.alpa} Alpa`}

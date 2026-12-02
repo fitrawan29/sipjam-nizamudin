@@ -6158,7 +6158,7 @@ export default function GradebookView({
       {/* Modal Add / Edit TP */}
       {isTpModalOpen && (
         <div
-          className="fixed inset-0 bg-[#0F172A]/50 dark:bg-black/65 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 bg-[#0F172A]/50 dark:bg-black/65 z-50 flex items-center justify-center p-4"
           onClick={() => setIsTpModalOpen(false)}
         >
           <div
@@ -6166,7 +6166,7 @@ export default function GradebookView({
             aria-modal="true"
             aria-label={editingTp ? 'Edit Tujuan Pembelajaran' : 'Tambah Tujuan Pembelajaran (TP)'}
             onClick={e => e.stopPropagation()}
-            className="neu-card bg-[var(--neu-surface)] rounded-t-3xl rounded-b-none sm:rounded-3xl mobile-sheet-panel max-w-md w-full p-5 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:pb-5 animate-in fade-in zoom-in-95 duration-150"
+            className="neu-card bg-[var(--neu-surface)] rounded-2xl max-w-md w-full p-5 animate-in fade-in zoom-in-95 duration-150"
           >
             <div className="flex justify-between items-center pb-3 border-b border-slate-300/60 dark:border-slate-700/60">
               <h3 className="text-sm font-black text-[#0F172A] dark:text-[#F1F5F9]">
@@ -6176,7 +6176,7 @@ export default function GradebookView({
                 type="button"
                 onClick={() => setIsTpModalOpen(false)}
                 aria-label="Tutup dialog"
-                className="neu-btn min-w-[44px] min-h-[44px] w-11 h-11 rounded-full text-[#475569] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-white flex items-center justify-center text-sm shrink-0"
+                className="neu-btn w-11 h-11 rounded-full text-[#475569] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-white flex items-center justify-center text-sm shrink-0"
               >
                 <i className="fa-solid fa-xmark"></i>
               </button>
@@ -6305,7 +6305,7 @@ export default function GradebookView({
       {/* Modal Add / Edit Asesmen Kolom */}
       {isColModalOpen && (
         <div
-          className="fixed inset-0 bg-[#0F172A]/50 dark:bg-black/65 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 bg-[#0F172A]/50 dark:bg-black/65 z-50 flex items-center justify-center p-4"
           onClick={() => setIsColModalOpen(false)}
         >
           <div
@@ -6313,7 +6313,7 @@ export default function GradebookView({
             aria-modal="true"
             aria-label={editingCol ? 'Edit Kolom Asesmen' : `Tambah Kolom ${colForm.kategori}`}
             onClick={e => e.stopPropagation()}
-            className="neu-card bg-[var(--neu-surface)] rounded-t-3xl rounded-b-none sm:rounded-3xl mobile-sheet-panel max-w-sm w-full p-5 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:pb-5 animate-in fade-in zoom-in-95 duration-150"
+            className="neu-card bg-[var(--neu-surface)] rounded-2xl max-w-sm w-full p-5 animate-in fade-in zoom-in-95 duration-150"
           >
             <div className="flex justify-between items-center pb-3 border-b border-slate-300/60 dark:border-slate-700/60">
               <h3 className="text-sm font-black text-[#0F172A] dark:text-[#F1F5F9]">
@@ -6323,7 +6323,7 @@ export default function GradebookView({
                 type="button"
                 onClick={() => setIsColModalOpen(false)}
                 aria-label="Tutup dialog"
-                className="neu-btn min-w-[44px] min-h-[44px] w-11 h-11 rounded-full text-[#475569] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-white flex items-center justify-center text-sm shrink-0"
+                className="neu-btn w-11 h-11 rounded-full text-[#475569] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-white flex items-center justify-center text-sm shrink-0"
               >
                 <i className="fa-solid fa-xmark"></i>
               </button>
@@ -6406,7 +6406,7 @@ export default function GradebookView({
       {/* Modal Add / Edit CP */}
       {isCpModalOpen && (
         <div
-          className="fixed inset-0 bg-[#0F172A]/50 dark:bg-black/65 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 bg-[#0F172A]/50 dark:bg-black/65 z-50 flex items-center justify-center p-4"
           onClick={() => setIsCpModalOpen(false)}
         >
           <div
@@ -6414,7 +6414,7 @@ export default function GradebookView({
             aria-modal="true"
             aria-label={editingCp ? 'Edit Capaian Pembelajaran' : 'Tambah Capaian Pembelajaran (CP)'}
             onClick={e => e.stopPropagation()}
-            className="neu-card bg-[var(--neu-surface)] rounded-t-3xl rounded-b-none sm:rounded-3xl mobile-sheet-panel max-w-md w-full p-5 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:pb-5 animate-in fade-in zoom-in-95 duration-150"
+            className="neu-card bg-[var(--neu-surface)] rounded-2xl max-w-md w-full p-5 animate-in fade-in zoom-in-95 duration-150"
           >
             <div className="flex justify-between items-center pb-3 border-b border-slate-300/60 dark:border-slate-700/60">
               <h3 className="text-sm font-black text-[#0F172A] dark:text-[#F1F5F9]">
@@ -6424,7 +6424,7 @@ export default function GradebookView({
                 type="button"
                 onClick={() => setIsCpModalOpen(false)}
                 aria-label="Tutup dialog"
-                className="neu-btn min-w-[44px] min-h-[44px] w-11 h-11 rounded-full text-[#475569] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-white flex items-center justify-center text-sm shrink-0"
+                className="neu-btn w-11 h-11 rounded-full text-[#475569] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-white flex items-center justify-center text-sm shrink-0"
               >
                 <i className="fa-solid fa-xmark"></i>
               </button>
@@ -6473,7 +6473,7 @@ export default function GradebookView({
       {/* Modal Bobot Nilai (Admin Only) */}
       {isBobotModalOpen && isAdmin && (
         <div
-          className="fixed inset-0 bg-[#0F172A]/50 dark:bg-black/65 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 bg-[#0F172A]/50 dark:bg-black/65 z-50 flex items-center justify-center p-4"
           onClick={() => setIsBobotModalOpen(false)}
         >
           <div
@@ -6481,7 +6481,7 @@ export default function GradebookView({
             aria-modal="true"
             aria-label="Pengaturan Bobot Nilai Akhir & Kehadiran"
             onClick={e => e.stopPropagation()}
-            className="neu-card bg-[var(--neu-surface)] rounded-t-3xl rounded-b-none sm:rounded-3xl mobile-sheet-panel max-w-md w-full p-5 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:pb-5 animate-in fade-in zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto custom-scroll"
+            className="neu-card bg-[var(--neu-surface)] rounded-2xl max-w-md w-full p-5 animate-in fade-in zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto custom-scroll"
           >
             <div className="flex justify-between items-center pb-3 border-b border-slate-300/60 dark:border-slate-700/60">
               <h3 className="text-sm font-black text-[#0F172A] dark:text-[#F1F5F9]">Pengaturan Bobot Nilai Akhir & Kehadiran</h3>
@@ -6489,7 +6489,7 @@ export default function GradebookView({
                 type="button"
                 onClick={() => setIsBobotModalOpen(false)}
                 aria-label="Tutup dialog"
-                className="neu-btn min-w-[44px] min-h-[44px] w-11 h-11 rounded-full text-[#475569] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-white flex items-center justify-center text-sm shrink-0"
+                className="neu-btn w-11 h-11 rounded-full text-[#475569] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-white flex items-center justify-center text-sm shrink-0"
               >
                 <i className="fa-solid fa-xmark"></i>
               </button>
@@ -6503,7 +6503,7 @@ export default function GradebookView({
                 <p className="text-[#475569] dark:text-[#94A3B8] text-[11px] mb-2.5">
                   Total bobot kehadiran + formatif + sumatif <strong>harus = 100%</strong>. Berlaku untuk semua guru di sekolah ini.
                 </p>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div className="grid grid-cols-3 gap-2.5">
                   {(['kehadiran', 'formatif', 'sumatif'] as const).map(key => (
                     <div key={key}>
                       <label className="block font-bold text-[#334155] dark:text-[#CBD5E1] mb-1 capitalize text-[11px]">
@@ -6511,7 +6511,7 @@ export default function GradebookView({
                       </label>
                       <input type="number" min="0" max="100" required value={bobotForm[key]}
                         onChange={e => setBobotForm({ ...bobotForm, [key]: parseInt(e.target.value) || 0 })}
-                        className="neu-input w-full px-3 py-2 min-h-[44px] rounded-xl text-[#0F172A] dark:text-[#F1F5F9] focus-visible:ring-2 focus-visible:ring-[#0F766E] text-center font-bold font-num" />
+                        className="neu-input w-full px-3 py-2 min-h-[40px] rounded-xl text-[#0F172A] dark:text-[#F1F5F9] focus-visible:ring-2 focus-visible:ring-[#0F766E] text-center font-bold font-num" />
                     </div>
                   ))}
                 </div>
@@ -6643,7 +6643,7 @@ export default function GradebookView({
       {/* Modal Bulk Fill Grades */}
       {isBulkFillModalOpen && (
         <div
-          className="fixed inset-0 bg-[#0F172A]/50 dark:bg-black/65 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 bg-[#0F172A]/50 dark:bg-black/65 z-50 flex items-center justify-center p-4"
           onClick={() => setIsBulkFillModalOpen(false)}
         >
           <div
@@ -6651,7 +6651,7 @@ export default function GradebookView({
             aria-modal="true"
             aria-label="Isi Nilai Cepat (Bulk Fill)"
             onClick={e => e.stopPropagation()}
-            className="neu-card bg-[var(--neu-surface)] rounded-t-3xl rounded-b-none sm:rounded-3xl mobile-sheet-panel max-w-sm w-full p-5 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:pb-5 animate-in fade-in zoom-in-95 duration-150"
+            className="neu-card bg-[var(--neu-surface)] rounded-2xl max-w-sm w-full p-5 animate-in fade-in zoom-in-95 duration-150"
           >
             <div className="flex justify-between items-center pb-3 border-b border-slate-300/60 dark:border-slate-700/60">
               <h3 className="text-sm font-black text-[#0F172A] dark:text-[#F1F5F9]">
@@ -6661,7 +6661,7 @@ export default function GradebookView({
                 type="button"
                 onClick={() => setIsBulkFillModalOpen(false)}
                 aria-label="Tutup dialog"
-                className="neu-btn min-w-[44px] min-h-[44px] w-11 h-11 rounded-full text-[#475569] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-white flex items-center justify-center text-sm shrink-0"
+                className="neu-btn w-11 h-11 rounded-full text-[#475569] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-white flex items-center justify-center text-sm shrink-0"
               >
                 <i className="fa-solid fa-xmark"></i>
               </button>

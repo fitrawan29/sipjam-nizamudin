@@ -722,7 +722,7 @@ export function TeacherReminderManager({ user, onNavigate }: TeacherReminderMana
     <div
       role="region"
       aria-label="Pengingat Tugas Harian Guru"
-      className="neu-card fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] lg:bottom-6 left-3 right-[4.5rem] sm:left-6 sm:right-auto z-[44] sm:max-w-sm sm:w-96 rounded-2xl p-3.5 sm:p-4 transition-all duration-300 animate-in fade-in slide-in-from-bottom-4"
+      className="neu-card fixed bottom-24 lg:bottom-6 left-4 sm:left-6 z-[44] max-w-sm w-[calc(100vw-2rem)] sm:w-96 rounded-2xl p-4 transition-all duration-300 animate-in fade-in slide-in-from-bottom-4"
     >
       <div className="flex items-start gap-3">
         <div className="neu-inset w-10 h-10 rounded-xl flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0">
@@ -753,7 +753,7 @@ export function TeacherReminderManager({ user, onNavigate }: TeacherReminderMana
             <button
               type="button"
               onClick={handleAction}
-              className="neu-btn neu-btn-primary flex-1 px-3 py-2 min-h-[44px] rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 min-w-[90px]"
+              className="neu-btn neu-btn-primary flex-1 px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 min-w-[90px]"
             >
               <i className="fa-solid fa-arrow-right text-[10px]"></i>
               Buka Menu
@@ -763,7 +763,7 @@ export function TeacherReminderManager({ user, onNavigate }: TeacherReminderMana
               type="button"
               onClick={handleSnooze}
               title="Tunda pengingat selama 30 menit"
-              className="neu-btn neu-btn-amber px-2.5 py-2 min-h-[44px] rounded-xl text-xs font-semibold flex items-center gap-1 shrink-0"
+              className="neu-btn neu-btn-amber px-2.5 py-1.5 min-h-[36px] rounded-xl text-xs font-semibold flex items-center gap-1 shrink-0"
             >
               <i className="fa-solid fa-clock-rotate-left text-[10px]"></i>
               Tunda 30 Menit
@@ -774,7 +774,7 @@ export function TeacherReminderManager({ user, onNavigate }: TeacherReminderMana
                 type="button"
                 onClick={handleNext}
                 title="Lihat pengingat berikutnya"
-                className="neu-btn neu-btn-secondary px-2.5 py-2 min-h-[44px] rounded-xl text-xs font-semibold shrink-0"
+                className="neu-btn neu-btn-secondary px-2.5 py-1.5 min-h-[36px] rounded-xl text-xs font-semibold shrink-0"
               >
                 Lanjut
               </button>

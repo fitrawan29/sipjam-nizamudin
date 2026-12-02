@@ -210,7 +210,7 @@ export default function AnalitikView({ user }: { user: any }) {
   return (
     <section id="view-analitik" className="view-section fade-in">
         <div className="glass-card p-4 sm:p-5 rounded-3xl">
-            <div className="flex flex-wrap justify-between items-center gap-2 mb-4">
+            <div className="flex justify-between items-center mb-4">
                 <h2 className="text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
                   <i className="fa-solid fa-chart-pie text-[#0F766E] dark:text-teal-400"></i> Dasbor Analitik
                 </h2>
@@ -222,7 +222,7 @@ export default function AnalitikView({ user }: { user: any }) {
                 </button>
             </div>
             <div className="neu-card-sm rounded-2xl p-4 mb-5">
-                <div className="flex flex-wrap justify-between items-center gap-2 mb-4">
+                <div className="flex justify-between items-center mb-4">
                     <h3 className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">Statistik Global (Bulan Ini)</h3>
                     <span className="text-[10px] text-[#475569] dark:text-[#94A3B8] italic">Data terverifikasi</span>
                 </div>
@@ -248,7 +248,7 @@ export default function AnalitikView({ user }: { user: any }) {
 
                 <div className="space-y-3">
                   <div>
-                    <div className="flex flex-wrap justify-between gap-2 text-xs mb-1 font-bold text-[#334155] dark:text-[#CBD5E1]">
+                    <div className="flex justify-between text-xs mb-1 font-bold text-[#334155] dark:text-[#CBD5E1]">
                       <span>Hadir Sekolah</span>
                       <span className="font-num">{pSeko}%</span>
                     </div>
@@ -257,7 +257,7 @@ export default function AnalitikView({ user }: { user: any }) {
                     </div>
                   </div>
                   <div>
-                    <div className="flex flex-wrap justify-between gap-2 text-xs mb-1 font-bold text-[#334155] dark:text-[#CBD5E1]">
+                    <div className="flex justify-between text-xs mb-1 font-bold text-[#334155] dark:text-[#CBD5E1]">
                       <span>Izin / Sakit</span>
                       <span className="font-num">{pIzin}%</span>
                     </div>
@@ -266,7 +266,7 @@ export default function AnalitikView({ user }: { user: any }) {
                     </div>
                   </div>
                   <div>
-                    <div className="flex flex-wrap justify-between gap-2 text-xs mb-1 font-bold text-[#334155] dark:text-[#CBD5E1]">
+                    <div className="flex justify-between text-xs mb-1 font-bold text-[#334155] dark:text-[#CBD5E1]">
                       <span>Dinas Luar</span>
                       <span className="font-num">{pDinas}%</span>
                     </div>

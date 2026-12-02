@@ -1733,10 +1733,10 @@ export default function AdminKelasView({ user }: AdminKelasViewProps) {
 
                     return (
                       <div className="overflow-x-auto rounded-xl border border-slate-300/60 dark:border-slate-700/60">
-                        <table className="w-full min-w-[640px] text-left text-xs text-[#334155] dark:text-[#CBD5E1]">
+                        <table className="w-full text-left text-xs text-[#334155] dark:text-[#CBD5E1]">
                           <thead className="bg-slate-500/10 dark:bg-slate-900/40 text-[11px] uppercase font-bold text-[#475569] dark:text-[#94A3B8] border-b border-slate-300/60 dark:border-slate-700/60">
                             <tr>
-                              <th className="p-2.5 w-8 text-center whitespace-nowrap">
+                              <th className="p-2.5 w-8 text-center">
                                 <input
                                   type="checkbox"
                                   checked={isAllSelected}
@@ -1750,10 +1750,10 @@ export default function AdminKelasView({ user }: AdminKelasViewProps) {
                                   className="rounded text-[#0F766E] cursor-pointer"
                                 />
                               </th>
-                              <th className="p-2.5 whitespace-nowrap">Siswa</th>
-                              <th className="p-2.5 whitespace-nowrap">L/P</th>
-                              <th className="p-2.5 whitespace-nowrap">Status</th>
-                              <th className="p-2.5 text-right whitespace-nowrap">Aksi</th>
+                              <th className="p-2.5">Siswa</th>
+                              <th className="p-2.5">L/P</th>
+                              <th className="p-2.5">Status</th>
+                              <th className="p-2.5 text-right">Aksi</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-slate-200/70 dark:divide-slate-700/60">
@@ -1952,10 +1952,10 @@ export default function AdminKelasView({ user }: AdminKelasViewProps) {
                         )}
 
                         <div className="overflow-x-auto rounded-xl border border-slate-300/60 dark:border-slate-700/60">
-                          <table className="w-full min-w-[640px] text-left text-xs text-[#334155] dark:text-[#CBD5E1]">
+                          <table className="w-full text-left text-xs text-[#334155] dark:text-[#CBD5E1]">
                             <thead className="bg-slate-500/10 dark:bg-slate-900/40 text-[11px] uppercase font-bold text-[#475569] dark:text-[#94A3B8] border-b border-slate-300/60 dark:border-slate-700/60">
                               <tr>
-                                <th className="p-2.5 w-8 text-center whitespace-nowrap">
+                                <th className="p-2.5 w-8 text-center">
                                   <input
                                     type="checkbox"
                                     checked={isAllCandidatesSelected}
@@ -1969,10 +1969,10 @@ export default function AdminKelasView({ user }: AdminKelasViewProps) {
                                     className="rounded text-[#0F766E] cursor-pointer"
                                   />
                                 </th>
-                                <th className="p-2.5 whitespace-nowrap">Siswa</th>
-                                <th className="p-2.5 whitespace-nowrap">Kelas Saat Ini</th>
-                                <th className="p-2.5 whitespace-nowrap">L/P</th>
-                                <th className="p-2.5 text-right whitespace-nowrap">Aksi</th>
+                                <th className="p-2.5">Siswa</th>
+                                <th className="p-2.5">Kelas Saat Ini</th>
+                                <th className="p-2.5">L/P</th>
+                                <th className="p-2.5 text-right">Aksi</th>
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-200/70 dark:divide-slate-700/60">
@@ -2156,11 +2156,11 @@ export default function AdminKelasView({ user }: AdminKelasViewProps) {
                 const isAllSelected = filteredIds.length > 0 && filteredIds.every(id => selectedUnassignedStudentIds.includes(id));
 
                 return (
-                  <div className="rounded-xl border border-slate-300/60 dark:border-slate-700/60 overflow-x-auto custom-scroll">
-                    <table className="w-full min-w-[640px] text-left text-xs text-[#334155] dark:text-[#CBD5E1]">
+                  <div className="rounded-xl border border-slate-300/60 dark:border-slate-700/60 overflow-hidden">
+                    <table className="w-full text-left text-xs text-[#334155] dark:text-[#CBD5E1]">
                       <thead className="bg-slate-500/10 dark:bg-slate-900/40 text-[11px] uppercase font-bold text-[#475569] dark:text-[#94A3B8] border-b border-slate-300/60 dark:border-slate-700/60">
                         <tr>
-                          <th className="p-2.5 w-8 text-center whitespace-nowrap">
+                          <th className="p-2.5 w-8 text-center">
                             <input
                               type="checkbox"
                               checked={isAllSelected}
@@ -2174,9 +2174,9 @@ export default function AdminKelasView({ user }: AdminKelasViewProps) {
                               className="rounded text-[#0F766E] cursor-pointer"
                             />
                           </th>
-                          <th className="p-2.5 whitespace-nowrap">Nama Siswa</th>
-                          <th className="p-2.5 whitespace-nowrap">Gender</th>
-                          <th className="p-2.5 text-right whitespace-nowrap">Aksi Cepat</th>
+                          <th className="p-2.5">Nama Siswa</th>
+                          <th className="p-2.5">Gender</th>
+                          <th className="p-2.5 text-right">Aksi Cepat</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-200/70 dark:divide-slate-700/60">

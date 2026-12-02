@@ -1467,16 +1467,16 @@ export default function RekapSiswaView({
                   </div>
                 ) : (
                   <div className="overflow-x-auto w-full border border-gray-300 dark:border-gray-700 print:border-black rounded-xl print:overflow-visible shadow-sm">
-                    <table className="w-full min-w-[760px] print:min-w-0 text-xs text-left border-collapse border border-gray-300 dark:border-gray-700 print:border-black print:text-[8pt]">
+                    <table className="w-full text-xs text-left border-collapse border border-gray-300 dark:border-gray-700 print:border-black print:text-[8pt]">
                       <thead className="bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-white font-bold border-b border-gray-300 dark:border-gray-700 print:bg-gray-100 print:text-black print:border-black">
                         <tr>
-                          <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center whitespace-nowrap w-10">No</th>
-                          <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black whitespace-nowrap w-28">NISN</th>
-                          <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black whitespace-nowrap">Nama Siswa</th>
-                          <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center whitespace-nowrap w-32">Jam Datang</th>
-                          <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center whitespace-nowrap w-32">Jam Pulang</th>
-                          <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center whitespace-nowrap w-36">Status</th>
-                          <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:hidden text-center whitespace-nowrap w-20">WA Ortu</th>
+                          <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center w-10">No</th>
+                          <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black w-28">NISN</th>
+                          <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black">Nama Siswa</th>
+                          <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center w-32">Jam Datang</th>
+                          <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center w-32">Jam Pulang</th>
+                          <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center w-36">Status</th>
+                          <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:hidden text-center w-20">WA Ortu</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1735,27 +1735,27 @@ export default function RekapSiswaView({
                   </div>
 
                   <div className="overflow-x-auto w-full border border-gray-300 dark:border-gray-700 print:border-black rounded-xl print:overflow-visible shadow-sm">
-                      <table className="w-full min-w-[760px] print:min-w-0 text-xs text-left border-collapse border border-gray-300 dark:border-gray-700 print:border-black print:text-[8pt]">
+                      <table className="w-full text-xs text-left border-collapse border border-gray-300 dark:border-gray-700 print:border-black print:text-[8pt]">
                           <thead className="bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-white font-bold border-b border-gray-300 dark:border-gray-700 print:bg-gray-100 print:text-black print:border-black">
                             <tr>
-                              <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center whitespace-nowrap w-10">No</th>
-                              <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black whitespace-nowrap w-28">NISN</th>
-                              <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black whitespace-nowrap">Nama Siswa</th>
-                              <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center whitespace-nowrap w-16 text-emerald-700 dark:text-emerald-400 print:text-black">Hadir</th>
+                              <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center w-10">No</th>
+                              <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black w-28">NISN</th>
+                              <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black">Nama Siswa</th>
+                              <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center w-16 text-emerald-700 dark:text-emerald-400 print:text-black">Hadir</th>
                               {!mapel && (
                                 <>
-                                  <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center whitespace-nowrap w-16 text-yellow-700 dark:text-yellow-400 print:text-black">Sakit</th>
-                                  <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center whitespace-nowrap w-16 text-orange-700 dark:text-orange-400 print:text-black">Izin</th>
+                                  <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center w-16 text-yellow-700 dark:text-yellow-400 print:text-black">Sakit</th>
+                                  <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center w-16 text-orange-700 dark:text-orange-400 print:text-black">Izin</th>
                                 </>
                               )}
-                              <th className="px-2 py-1.5 border border-slate-300/70 dark:border-slate-600/70 print:border-black text-center whitespace-nowrap w-16 text-red-700 dark:text-red-400 print:text-black">{mapel ? 'Alfa' : 'Alpa'}</th>
+                              <th className="px-2 py-1.5 border border-slate-300/70 dark:border-slate-600/70 print:border-black text-center w-16 text-red-700 dark:text-red-400 print:text-black">{mapel ? 'Alfa' : 'Alpa'}</th>
                               {!mapel && (
-                                <th className="px-2 py-1.5 border border-slate-300/70 dark:border-slate-600/70 print:border-black text-center whitespace-nowrap w-16 text-[#334155] dark:text-[#CBD5E1] print:text-black">Bolos</th>
+                                <th className="px-2 py-1.5 border border-slate-300/70 dark:border-slate-600/70 print:border-black text-center w-16 text-[#334155] dark:text-[#CBD5E1] print:text-black">Bolos</th>
                               )}
-                              <th className="px-2 py-1.5 border border-slate-300/70 dark:border-slate-600/70 print:border-black text-center whitespace-nowrap w-24 text-sky-700 dark:text-sky-400 print:text-black">
+                              <th className="px-2 py-1.5 border border-slate-300/70 dark:border-slate-600/70 print:border-black text-center w-24 text-sky-700 dark:text-sky-400 print:text-black">
                                 {mapel ? '% Keaktifan KBM' : '% Kehadiran'}
                               </th>
-                              <th className="px-2 py-1.5 border border-slate-300/70 dark:border-slate-600/70 print:hidden text-center whitespace-nowrap w-20">WA Ortu</th>
+                              <th className="px-2 py-1.5 border border-slate-300/70 dark:border-slate-600/70 print:hidden text-center w-20">WA Ortu</th>
                             </tr>
                           </thead>
                           <tbody>

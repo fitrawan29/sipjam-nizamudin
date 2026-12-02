@@ -1750,17 +1750,17 @@ export default function DokumenView({ user, isReadOnly = false, statusKepalaSeko
 
             {/* Syarat List Table */}
             <div className="neu-card-sm bg-[var(--neu-surface)] rounded-2xl p-2">
-              <div className="overflow-x-auto custom-scroll rounded-xl">
-                <table className="w-full min-w-[680px] text-left text-xs">
+              <div className="overflow-x-auto rounded-xl">
+                <table className="w-full text-left text-xs">
                   <thead className="bg-slate-200/70 dark:bg-slate-800/70 text-slate-700 dark:text-slate-200 uppercase text-[10px] font-bold border-b border-slate-300/70 dark:border-slate-700">
                     <tr>
-                      <th className="p-3 text-center w-12 whitespace-nowrap">No</th>
-                      <th className="p-3 whitespace-nowrap">Mata Pelajaran</th>
-                      <th className="p-3 whitespace-nowrap">Kode</th>
-                      <th className="p-3 whitespace-nowrap">Nama Dokumen &amp; Panduan</th>
-                      <th className="p-3 whitespace-nowrap">Format</th>
-                      <th className="p-3 text-center whitespace-nowrap">Status</th>
-                      <th className="p-3 text-center whitespace-nowrap">Aksi</th>
+                      <th className="p-3 text-center w-12">No</th>
+                      <th className="p-3">Mata Pelajaran</th>
+                      <th className="p-3">Kode</th>
+                      <th className="p-3">Nama Dokumen &amp; Panduan</th>
+                      <th className="p-3">Format</th>
+                      <th className="p-3 text-center">Status</th>
+                      <th className="p-3 text-center">Aksi</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-300/50 dark:divide-slate-700/60">
@@ -2179,16 +2179,15 @@ export default function DokumenView({ user, isReadOnly = false, statusKepalaSeko
               </tbody>
             </table>
           ) : activeTab === 'syarat' ? (
-            <div className="overflow-x-auto custom-scroll print:overflow-visible">
-            <table className="w-full min-w-[600px] print:min-w-0 text-left text-xs border-collapse border border-black print:border-black print:text-[8pt]">
+            <table className="w-full text-left text-xs border-collapse border border-black print:border-black print:text-[8pt]">
               <thead>
                 <tr className="bg-gray-100 text-black font-bold border-b border-black print:bg-gray-100 print:text-black print:border-black">
-                  <th className="px-2 py-1.5 border border-black text-center w-10 whitespace-nowrap">No</th>
-                  <th className="px-2 py-1.5 border border-black whitespace-nowrap">Mata Pelajaran</th>
-                  <th className="px-2 py-1.5 border border-black text-center w-16 whitespace-nowrap">Kode</th>
-                  <th className="px-2 py-1.5 border border-black whitespace-nowrap">Nama Dokumen</th>
-                  <th className="px-2 py-1.5 border border-black text-center w-24 whitespace-nowrap">Format</th>
-                  <th className="px-2 py-1.5 border border-black text-center w-24 whitespace-nowrap">Status</th>
+                  <th className="px-2 py-1.5 border border-black text-center w-10">No</th>
+                  <th className="px-2 py-1.5 border border-black">Mata Pelajaran</th>
+                  <th className="px-2 py-1.5 border border-black text-center w-16">Kode</th>
+                  <th className="px-2 py-1.5 border border-black">Nama Dokumen</th>
+                  <th className="px-2 py-1.5 border border-black text-center w-24">Format</th>
+                  <th className="px-2 py-1.5 border border-black text-center w-24">Status</th>
                 </tr>
               </thead>
               <tbody>
@@ -2204,23 +2203,21 @@ export default function DokumenView({ user, isReadOnly = false, statusKepalaSeko
                 ))}
               </tbody>
             </table>
-            </div>
           ) : (
-            <div className="overflow-x-auto custom-scroll print:overflow-visible">
-            <table className="w-full min-w-[600px] print:min-w-0 text-left text-xs border-collapse border border-black print:border-black print:text-[8pt]">
+            <table className="w-full text-left text-xs border-collapse border border-black print:border-black print:text-[8pt]">
               <thead>
                 <tr className="bg-gray-100 text-black font-bold border-b border-black print:bg-gray-100 print:text-black print:border-black">
-                  <th className="px-2 py-1.5 border border-black text-center w-10 whitespace-nowrap">No</th>
-                  <th className="px-2 py-1.5 border border-black whitespace-nowrap">Nama Guru</th>
-                  <th className="px-2 py-1.5 border border-black text-center w-24 whitespace-nowrap">NIP</th>
-                  <th className="px-2 py-1.5 border border-black whitespace-nowrap">Mata Pelajaran Diampu</th>
-                  <th className="px-2 py-1.5 border border-black text-center w-10 whitespace-nowrap">CP</th>
-                  <th className="px-2 py-1.5 border border-black text-center w-10 whitespace-nowrap">ATP</th>
-                  <th className="px-2 py-1.5 border border-black text-center w-10 whitespace-nowrap">RPE</th>
-                  <th className="px-2 py-1.5 border border-black text-center w-10 whitespace-nowrap">Prota</th>
-                  <th className="px-2 py-1.5 border border-black text-center w-10 whitespace-nowrap">Promes</th>
-                  <th className="px-2 py-1.5 border border-black text-center w-10 whitespace-nowrap">RPM</th>
-                  <th className="px-2 py-1.5 border border-black text-center w-28 whitespace-nowrap">Kelengkapan</th>
+                  <th className="px-2 py-1.5 border border-black text-center w-10">No</th>
+                  <th className="px-2 py-1.5 border border-black">Nama Guru</th>
+                  <th className="px-2 py-1.5 border border-black text-center w-24">NIP</th>
+                  <th className="px-2 py-1.5 border border-black">Mata Pelajaran Diampu</th>
+                  <th className="px-2 py-1.5 border border-black text-center w-10">CP</th>
+                  <th className="px-2 py-1.5 border border-black text-center w-10">ATP</th>
+                  <th className="px-2 py-1.5 border border-black text-center w-10">RPE</th>
+                  <th className="px-2 py-1.5 border border-black text-center w-10">Prota</th>
+                  <th className="px-2 py-1.5 border border-black text-center w-10">Promes</th>
+                  <th className="px-2 py-1.5 border border-black text-center w-10">RPM</th>
+                  <th className="px-2 py-1.5 border border-black text-center w-28">Kelengkapan</th>
                 </tr>
               </thead>
               <tbody>
@@ -2248,7 +2245,6 @@ export default function DokumenView({ user, isReadOnly = false, statusKepalaSeko
                 })}
               </tbody>
             </table>
-            </div>
           )}
         </div>
 
@@ -2269,7 +2265,7 @@ export default function DokumenView({ user, isReadOnly = false, statusKepalaSeko
       {/* ========================================================================= */}
       {previewDoc && (
         <div
-          className="fixed inset-0 bg-slate-900/50 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4"
           onClick={() => setPreviewDoc(null)}
         >
           <div
@@ -2277,7 +2273,7 @@ export default function DokumenView({ user, isReadOnly = false, statusKepalaSeko
             aria-modal="true"
             aria-label={`Pratinjau dokumen ${previewDoc.judul || previewDoc.jenis_dokumen}`}
             onClick={e => e.stopPropagation()}
-            className="neu-card bg-[var(--neu-surface)] rounded-t-3xl rounded-b-none sm:rounded-3xl mobile-sheet-panel w-full max-w-lg p-5 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:p-6 modal-pop space-y-4 max-h-[90vh] overflow-y-auto custom-scroll"
+            className="neu-card bg-[var(--neu-surface)] rounded-2xl w-full max-w-lg p-5 sm:p-6 modal-pop space-y-4 max-h-[90vh] overflow-y-auto custom-scroll"
           >
             <div className="flex justify-between items-start gap-3 pb-3 border-b border-slate-300/60 dark:border-slate-700/60">
               <div className="min-w-0">
@@ -2292,7 +2288,7 @@ export default function DokumenView({ user, isReadOnly = false, statusKepalaSeko
                 type="button"
                 onClick={() => setPreviewDoc(null)}
                 aria-label="Tutup pratinjau dokumen"
-                className="neu-btn min-w-[44px] min-h-[44px] w-11 h-11 rounded-xl flex items-center justify-center text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white shrink-0 cursor-pointer"
+                className="neu-btn w-11 h-11 rounded-xl flex items-center justify-center text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white shrink-0 cursor-pointer"
               >
                 <i className="fa-solid fa-xmark text-base"></i>
               </button>
@@ -2383,7 +2379,7 @@ export default function DokumenView({ user, isReadOnly = false, statusKepalaSeko
       {/* ========================================================================= */}
       {showSyaratModal && (
         <div
-          className="fixed inset-0 bg-slate-900/50 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4"
           onClick={() => setShowSyaratModal(false)}
         >
           <div
@@ -2391,7 +2387,7 @@ export default function DokumenView({ user, isReadOnly = false, statusKepalaSeko
             aria-modal="true"
             aria-label={editingSyarat ? 'Edit Syarat Dokumen' : 'Tambah Syarat Dokumen Baru'}
             onClick={e => e.stopPropagation()}
-            className="neu-card bg-[var(--neu-surface)] rounded-t-3xl rounded-b-none sm:rounded-3xl mobile-sheet-panel w-full max-w-md p-5 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:p-6 modal-pop space-y-4 max-h-[90vh] overflow-y-auto custom-scroll"
+            className="neu-card bg-[var(--neu-surface)] rounded-2xl w-full max-w-md p-5 sm:p-6 modal-pop space-y-4 max-h-[90vh] overflow-y-auto custom-scroll"
           >
             <div className="flex justify-between items-center gap-3 pb-3 border-b border-slate-300/60 dark:border-slate-700/60">
               <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2 min-w-0">
@@ -2402,7 +2398,7 @@ export default function DokumenView({ user, isReadOnly = false, statusKepalaSeko
                 type="button"
                 onClick={() => setShowSyaratModal(false)}
                 aria-label="Tutup modal syarat dokumen"
-                className="neu-btn min-w-[44px] min-h-[44px] w-11 h-11 rounded-xl flex items-center justify-center text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white shrink-0 cursor-pointer"
+                className="neu-btn w-11 h-11 rounded-xl flex items-center justify-center text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white shrink-0 cursor-pointer"
               >
                 <i className="fa-solid fa-xmark text-base"></i>
               </button>

@@ -341,7 +341,7 @@ export default function InformasiView({ user, setView: _setView }: { user: any; 
               type="button"
               onClick={loadData}
               title="Muat Ulang Data"
-              className="neu-btn btn-click w-11 h-11 sm:w-9 sm:h-9 text-[#334155] dark:text-[#F1F5F9] rounded-xl text-xs font-bold flex justify-center items-center"
+              className="neu-btn btn-click w-9 h-9 text-[#334155] dark:text-[#F1F5F9] rounded-xl text-xs font-bold flex justify-center items-center"
             >
               <i className={`fa-solid fa-rotate-right ${loading ? 'animate-spin' : ''}`}></i>
             </button>
@@ -444,7 +444,7 @@ export default function InformasiView({ user, setView: _setView }: { user: any; 
                             type="button"
                             onClick={() => handleTogglePin(p)}
                             title={p.is_pinned ? 'Cabut Sematan' : 'Sematkan ke Atas'}
-                            className={`neu-btn min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 p-2 sm:p-1.5 rounded-lg text-xs transition flex items-center justify-center ${
+                            className={`neu-btn p-1.5 rounded-lg text-xs transition ${
                               p.is_pinned ? 'text-[#D97706] dark:text-amber-400 font-bold' : 'text-[#475569] dark:text-[#94A3B8]'
                             }`}
                           >
@@ -454,7 +454,7 @@ export default function InformasiView({ user, setView: _setView }: { user: any; 
                             type="button"
                             onClick={() => handleOpenEditModal(p)}
                             title="Edit Pengumuman"
-                            className="neu-btn min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 p-2 sm:p-1.5 rounded-lg text-sky-600 dark:text-sky-400 text-xs transition flex items-center justify-center"
+                            className="neu-btn p-1.5 rounded-lg text-sky-600 dark:text-sky-400 text-xs transition"
                           >
                             <i className="fa-solid fa-pen-to-square"></i>
                           </button>
@@ -462,7 +462,7 @@ export default function InformasiView({ user, setView: _setView }: { user: any; 
                             type="button"
                             onClick={() => handleDeleteAnnouncement(p.id, p.judul)}
                             title="Hapus Pengumuman"
-                            className="neu-btn min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 p-2 sm:p-1.5 rounded-lg text-rose-600 dark:text-rose-400 text-xs transition flex items-center justify-center"
+                            className="neu-btn p-1.5 rounded-lg text-rose-600 dark:text-rose-400 text-xs transition"
                           >
                             <i className="fa-solid fa-trash"></i>
                           </button>
@@ -630,7 +630,7 @@ export default function InformasiView({ user, setView: _setView }: { user: any; 
       {/* Compose / Edit Modal */}
       {showModal && (
         <div
-          className="fixed inset-0 bg-[#0F172A]/50 dark:bg-black/65 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 bg-[#0F172A]/50 dark:bg-black/65 z-50 flex items-center justify-center p-4"
           onClick={() => { if (!submitting) setShowModal(false); }}
         >
           <div
@@ -638,7 +638,7 @@ export default function InformasiView({ user, setView: _setView }: { user: any; 
             aria-modal="true"
             aria-label={modalMode === 'create' ? 'Buat Siaran / Pengumuman Baru' : 'Edit Siaran Pengumuman'}
             onClick={(e) => e.stopPropagation()}
-            className="neu-card bg-[#E6ECF2] dark:bg-[#1F242D] rounded-t-3xl rounded-b-none sm:rounded-3xl mobile-sheet-panel w-full max-w-lg p-5 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:p-6 modal-pop max-h-[90dvh] overflow-y-auto custom-scroll"
+            className="neu-card bg-[#E6ECF2] dark:bg-[#1F242D] rounded-3xl w-full max-w-lg p-5 sm:p-6 modal-pop max-h-[90dvh] overflow-y-auto custom-scroll"
           >
             <div className="flex justify-between items-center pb-3 border-b border-slate-300/60 dark:border-slate-700/60 mb-4">
               <h3 className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
@@ -649,7 +649,7 @@ export default function InformasiView({ user, setView: _setView }: { user: any; 
                 type="button"
                 aria-label="Tutup modal pengumuman"
                 onClick={() => setShowModal(false)}
-                className="neu-btn min-w-[44px] min-h-[44px] w-11 h-11 rounded-full flex items-center justify-center text-[#475569] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-[#F1F5F9] transition shrink-0"
+                className="neu-btn w-11 h-11 rounded-full flex items-center justify-center text-[#475569] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-[#F1F5F9] transition shrink-0"
               >
                 <i className="fa-solid fa-xmark text-sm"></i>
               </button>

@@ -2171,7 +2171,7 @@ export default function PiketView({ user, statusKepalaSekolah }: { user: any; st
                           <button
                             type="button"
                             onClick={() => setActiveTab('lapor')}
-                            className="neu-btn neu-btn-rose text-xs font-bold text-white px-3.5 py-1.5 min-h-[44px] rounded-xl transition cursor-pointer"
+                            className="neu-btn neu-btn-rose text-xs font-bold text-white px-3.5 py-1.5 min-h-[36px] rounded-xl transition cursor-pointer"
                           >
                             Isi Ulang Sekarang →
                           </button>
@@ -2189,7 +2189,7 @@ export default function PiketView({ user, statusKepalaSekolah }: { user: any; st
                           <button
                             type="button"
                             onClick={() => setActiveTab('penugasan')}
-                            className="neu-btn text-[11px] font-bold text-[#0F766E] dark:text-[#14B8A6] px-3 py-1.5 min-h-[44px] rounded-xl inline-flex items-center gap-1 cursor-pointer"
+                            className="neu-btn text-[11px] font-bold text-[#0F766E] dark:text-[#14B8A6] px-3 py-1.5 min-h-[34px] rounded-xl inline-flex items-center gap-1 cursor-pointer"
                           >
                             <i className="fa-solid fa-gear text-[10px]"></i> Kelola Penugasan
                           </button>
@@ -2791,16 +2791,16 @@ export default function PiketView({ user, statusKepalaSekolah }: { user: any; st
 
                     {/* Table */}
                     <div className="overflow-x-auto custom-scroll neu-inset rounded-2xl p-1.5">
-                      <table className="w-full min-w-[680px] text-left text-xs text-[#334155] dark:text-[#CBD5E1] border-collapse">
+                      <table className="w-full text-left text-xs text-[#334155] dark:text-[#CBD5E1] border-collapse">
                         <thead>
                           <tr className="border-b border-slate-300/50 dark:border-slate-700/60 bg-[#DDE4EE] dark:bg-[#181C24] print:bg-gray-100 print:text-black text-[11px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase">
-                            <th className="py-3 px-3 w-12 text-center rounded-tl-xl whitespace-nowrap">No</th>
-                            <th className="py-3 px-3 whitespace-nowrap">Nama Siswa</th>
-                            <th className="py-3 px-3 whitespace-nowrap">NISN</th>
-                            <th className="py-3 px-3 whitespace-nowrap">Kelas</th>
-                            <th className="py-3 px-3 text-center min-w-[140px] whitespace-nowrap">Presensi Datang</th>
-                            <th className="py-3 px-3 text-center min-w-[140px] whitespace-nowrap">Presensi Pulang</th>
-                            <th className="py-3 px-3 text-center w-20 rounded-tr-xl whitespace-nowrap">WA Ortu</th>
+                            <th className="py-3 px-3 w-12 text-center rounded-tl-xl">No</th>
+                            <th className="py-3 px-3">Nama Siswa</th>
+                            <th className="py-3 px-3">NISN</th>
+                            <th className="py-3 px-3">Kelas</th>
+                            <th className="py-3 px-3 text-center min-w-[140px]">Presensi Datang</th>
+                            <th className="py-3 px-3 text-center min-w-[140px]">Presensi Pulang</th>
+                            <th className="py-3 px-3 text-center w-20 rounded-tr-xl">WA Ortu</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-300/40 dark:divide-slate-700/50 font-medium">
@@ -3035,17 +3035,17 @@ export default function PiketView({ user, statusKepalaSekolah }: { user: any; st
 
                   {/* Table */}
                   <div className="overflow-x-auto custom-scroll neu-inset rounded-2xl p-1.5">
-                    <table className="w-full min-w-[680px] text-left text-xs text-[#334155] dark:text-[#CBD5E1] border-collapse">
+                    <table className="w-full text-left text-xs text-[#334155] dark:text-[#CBD5E1] border-collapse">
                       <thead>
                         <tr className="border-b border-slate-300/50 dark:border-slate-700/60 bg-[#DDE4EE] dark:bg-[#181C24] print:bg-gray-100 print:text-black text-[11px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase">
-                          <th className="py-2.5 px-3 rounded-tl-xl whitespace-nowrap">No</th>
-                          <th className="py-2.5 px-3 whitespace-nowrap">Waktu</th>
-                          <th className="py-2.5 px-3 whitespace-nowrap">Nama Siswa</th>
-                          <th className="py-2.5 px-3 whitespace-nowrap">Kelas</th>
-                          <th className="py-2.5 px-3 whitespace-nowrap">NISN</th>
-                          <th className="py-2.5 px-3 whitespace-nowrap">Status</th>
-                          <th className="py-2.5 px-3 whitespace-nowrap">Kios</th>
-                          <th className="py-2.5 px-3 text-center w-20 rounded-tr-xl whitespace-nowrap">WA Ortu</th>
+                          <th className="py-2.5 px-3 rounded-tl-xl">No</th>
+                          <th className="py-2.5 px-3">Waktu</th>
+                          <th className="py-2.5 px-3">Nama Siswa</th>
+                          <th className="py-2.5 px-3">Kelas</th>
+                          <th className="py-2.5 px-3">NISN</th>
+                          <th className="py-2.5 px-3">Status</th>
+                          <th className="py-2.5 px-3">Kios</th>
+                          <th className="py-2.5 px-3 text-center w-20 rounded-tr-xl">WA Ortu</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-300/40 dark:divide-slate-700/50 font-medium">
@@ -3572,7 +3572,7 @@ export default function PiketView({ user, statusKepalaSekolah }: { user: any; st
                   <div className="text-[10px] font-bold text-[#0F766E] dark:text-[#14B8A6] mb-2 uppercase tracking-wide">
                     Pilih Hari Penugasan:
                   </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
+                  <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
                     {HARI_PIKET_LIST.map(day => (
                       <button
                         key={day}

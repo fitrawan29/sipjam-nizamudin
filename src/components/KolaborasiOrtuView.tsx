@@ -1122,7 +1122,7 @@ export default function KolaborasiOrtuView({ user }: { user: AppUser }) {
                           key={st}
                           type="button"
                           onClick={() => setTopicStatusFilter(st)}
-                          className={`flex-1 py-1.5 px-2 min-h-[44px] sm:min-h-[36px] rounded-xl text-[11px] font-bold transition cursor-pointer ${
+                          className={`flex-1 py-1.5 px-2 min-h-[36px] rounded-xl text-[11px] font-bold transition cursor-pointer ${
                             active
                               ? 'neu-card-primary text-white'
                               : 'neu-inset text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
@@ -1836,7 +1836,7 @@ export default function KolaborasiOrtuView({ user }: { user: AppUser }) {
       {/* Accessible React Modal: Buat Topik Kolaborasi Baru */}
       {showCreateModal && (
         <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs"
           role="dialog"
           aria-modal="true"
           aria-labelledby="modal-create-topic-title"
@@ -1844,7 +1844,7 @@ export default function KolaborasiOrtuView({ user }: { user: AppUser }) {
             if (e.target === e.currentTarget && !creatingTopic) setShowCreateModal(false);
           }}
         >
-          <ClayCard className="w-full max-w-lg p-5 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto rounded-t-3xl rounded-b-none sm:rounded-3xl mobile-sheet-panel">
+          <ClayCard className="w-full max-w-lg p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-300/60 dark:border-slate-700/60">
               <h2 id="modal-create-topic-title" className="text-base font-black text-[#0F172A] dark:text-[#F1F5F9]">
                 Buat Topik Kolaborasi Baru
@@ -1853,7 +1853,7 @@ export default function KolaborasiOrtuView({ user }: { user: AppUser }) {
                 type="button"
                 onClick={() => !creatingTopic && setShowCreateModal(false)}
                 aria-label="Tutup modal"
-                className="min-h-[44px] min-w-[44px] rounded-xl neu-card-sm flex items-center justify-center text-[#475569] dark:text-[#94A3B8] cursor-pointer"
+                className="min-h-[40px] min-w-[40px] rounded-xl neu-card-sm flex items-center justify-center text-[#475569] dark:text-[#94A3B8] cursor-pointer"
               >
                 <i className="fa-solid fa-xmark"></i>
               </button>

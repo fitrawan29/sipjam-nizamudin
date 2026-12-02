@@ -1256,7 +1256,7 @@ export default function AdminVerifView({
     <section id="view-admin-verif" className="view-section fade-in">
       <div className="neu-card p-4 sm:p-5">
         {/* View Header */}
-        <div className="flex flex-wrap justify-between items-center gap-2 mb-4">
+        <div className="flex justify-between items-center mb-4">
           <h2 className="text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
             <i className="fa-solid fa-clipboard-check text-[#0F766E] dark:text-[#14B8A6]"></i> Verifikasi Data
           </h2>
@@ -1479,7 +1479,7 @@ export default function AdminVerifView({
                   className={`neu-card-sm p-3.5 rounded-2xl flex flex-col justify-between gap-2.5 transition ${isPresensiUnsubmitted ? 'ring-1 ring-red-500/35' : ''}`}
                 >
                   <div className="space-y-2">
-                    <div className="flex flex-wrap justify-between items-start gap-2">
+                    <div className="flex justify-between items-start gap-2">
                       <div className="min-w-0">
                         <h3 className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] leading-tight truncate">
                           {item.nama_guru || item.guru_pelapor}
@@ -1541,7 +1541,7 @@ export default function AdminVerifView({
                       </div>
                     )}
 
-                    <div className="text-[10px] text-[#64748B] dark:text-[#94A3B8] flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <div className="text-[10px] text-[#64748B] dark:text-[#94A3B8] flex items-center justify-between pt-1">
                       <span>Tanggal: <span className="font-num">{item.tanggal}</span></span>
                       <span className={`font-semibold ${
                         isBebasHadir 
@@ -1577,7 +1577,7 @@ export default function AdminVerifView({
             // Render Standard Submitted Verification Card
             return (
               <div key={item.id} className="neu-card-sm p-3.5 rounded-2xl flex flex-col gap-2.5">
-                <div className="flex flex-wrap justify-between items-start gap-2 mb-0.5">
+                <div className="flex justify-between items-start gap-2 mb-0.5">
                   <h3 className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] truncate">
                     {activeTab === 'Piket' ? item.guru_pelapor : item.nama_guru}
                   </h3>
@@ -1941,7 +1941,7 @@ export default function AdminVerifView({
         </div>
 
         {/* Footer Summary */}
-        <div className="flex flex-wrap justify-between items-center gap-2 mt-5 pt-4 border-t border-slate-300/60 dark:border-slate-700/60">
+        <div className="flex justify-between items-center mt-5 pt-4 border-t border-slate-300/60 dark:border-slate-700/60">
           <span className="text-xs text-[#475569] dark:text-[#CBD5E1] font-medium">
             <span className="font-num font-bold text-[#0F172A] dark:text-[#F1F5F9]">{displayList.length}</span> Data {taskFilter === 'Belum' ? 'Guru Belum Menyelesaikan' : taskFilter === 'Semua' ? 'Guru (Sudah & Belum)' : 'Diverifikasi'}
           </span>

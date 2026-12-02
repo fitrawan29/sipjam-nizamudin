@@ -116,7 +116,7 @@ function BlokModeAndJamSection({
                 type="time"
                 value={overrides.datangMulai}
                 onChange={(e) => onOverridesChange({ ...overrides, datangMulai: e.target.value })}
-                className="w-full px-2.5 py-1.5 min-h-[44px] sm:min-h-0 text-xs rounded-xl input-premium text-[#0F172A] dark:text-[#F1F5F9]"
+                className="w-full px-2.5 py-1.5 text-xs rounded-xl input-premium text-[#0F172A] dark:text-[#F1F5F9]"
               />
             </div>
             <div>
@@ -127,7 +127,7 @@ function BlokModeAndJamSection({
                 type="time"
                 value={overrides.datangBatas}
                 onChange={(e) => onOverridesChange({ ...overrides, datangBatas: e.target.value })}
-                className="w-full px-2.5 py-1.5 min-h-[44px] sm:min-h-0 text-xs rounded-xl input-premium text-[#0F172A] dark:text-[#F1F5F9]"
+                className="w-full px-2.5 py-1.5 text-xs rounded-xl input-premium text-[#0F172A] dark:text-[#F1F5F9]"
               />
             </div>
             <div>
@@ -138,7 +138,7 @@ function BlokModeAndJamSection({
                 type="time"
                 value={overrides.datangAkhir}
                 onChange={(e) => onOverridesChange({ ...overrides, datangAkhir: e.target.value })}
-                className="w-full px-2.5 py-1.5 min-h-[44px] sm:min-h-0 text-xs rounded-xl input-premium text-[#0F172A] dark:text-[#F1F5F9]"
+                className="w-full px-2.5 py-1.5 text-xs rounded-xl input-premium text-[#0F172A] dark:text-[#F1F5F9]"
               />
             </div>
           </div>
@@ -152,7 +152,7 @@ function BlokModeAndJamSection({
                 type="time"
                 value={overrides.pulangMulai}
                 onChange={(e) => onOverridesChange({ ...overrides, pulangMulai: e.target.value })}
-                className="w-full px-2.5 py-1.5 min-h-[44px] sm:min-h-0 text-xs rounded-xl input-premium text-[#0F172A] dark:text-[#F1F5F9]"
+                className="w-full px-2.5 py-1.5 text-xs rounded-xl input-premium text-[#0F172A] dark:text-[#F1F5F9]"
               />
             </div>
             <div>
@@ -163,7 +163,7 @@ function BlokModeAndJamSection({
                 type="time"
                 value={overrides.pulangAkhir}
                 onChange={(e) => onOverridesChange({ ...overrides, pulangAkhir: e.target.value })}
-                className="w-full px-2.5 py-1.5 min-h-[44px] sm:min-h-0 text-xs rounded-xl input-premium text-[#0F172A] dark:text-[#F1F5F9]"
+                className="w-full px-2.5 py-1.5 text-xs rounded-xl input-premium text-[#0F172A] dark:text-[#F1F5F9]"
               />
             </div>
           </div>
@@ -1417,7 +1417,7 @@ export default function SistemBlokView({ user }: { user: any }) {
       {/* Modal Edit Periode Blok */}
       {isAdmin && isEditModalOpen && (
         <div
-          className="fixed inset-0 bg-[#0F172A]/50 dark:bg-black/65 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 bg-[#0F172A]/50 dark:bg-black/65 z-50 flex items-center justify-center p-4"
           onClick={() => {
             setIsEditModalOpen(false);
             setEditingItem(null);
@@ -1427,7 +1427,7 @@ export default function SistemBlokView({ user }: { user: any }) {
             role="dialog"
             aria-modal="true"
             aria-label="Edit Periode Sistem Blok"
-            className="neu-card bg-[#E6ECF2] dark:bg-[#1F242D] rounded-t-3xl rounded-b-none sm:rounded-3xl mobile-sheet-panel max-w-lg w-full p-5 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:pb-5 space-y-4 max-h-[90dvh] overflow-y-auto"
+            className="neu-card bg-[#E6ECF2] dark:bg-[#1F242D] rounded-2xl max-w-lg w-full p-5 space-y-4 max-h-[90dvh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-3 border-b border-slate-300/60 dark:border-slate-700/60">
@@ -1442,7 +1442,7 @@ export default function SistemBlokView({ user }: { user: any }) {
                   setIsEditModalOpen(false);
                   setEditingItem(null);
                 }}
-                className="neu-btn min-w-[44px] min-h-[44px] w-11 h-11 rounded-full text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] flex items-center justify-center text-sm"
+                className="neu-btn w-11 h-11 rounded-full text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] flex items-center justify-center text-sm"
               >
                 <i className="fa-solid fa-xmark"></i>
               </button>

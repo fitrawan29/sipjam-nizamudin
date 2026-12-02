@@ -457,7 +457,7 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
               <button
                 type="button"
                 onClick={handlePrev}
-                className="neu-btn neu-btn-secondary px-3 py-1.5 min-h-[44px] text-xs font-semibold rounded-xl flex items-center gap-1.5"
+                className="neu-btn neu-btn-secondary px-3 py-1.5 min-h-[36px] text-xs font-semibold rounded-xl flex items-center gap-1.5"
               >
                 <i className="fa-solid fa-arrow-left text-[10px]"></i>
                 Kembali
@@ -467,7 +467,7 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
             <button
               type="button"
               onClick={handleNext}
-              className="neu-btn neu-btn-primary px-4 py-1.5 min-h-[44px] text-xs font-bold rounded-xl flex items-center gap-1.5"
+              className="neu-btn neu-btn-primary px-4 py-1.5 min-h-[36px] text-xs font-bold rounded-xl flex items-center gap-1.5"
             >
               {isLastStep ? (
                 <>
