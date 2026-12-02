@@ -252,15 +252,19 @@ export function evaluateReminderConditions(
   const currentMinutes = parseTimeToMinutes(currentWitaTime);
   const isJumat = getWitaDayName(now) === 'Jumat';
 
-  const datangMulai = parseTimeToMinutes(config.jam_datang_mulai || '06:00');
-  const datangBatas = parseTimeToMinutes(config.jam_datang_batas || '07:15');
-  const datangAkhir = parseTimeToMinutes(config.jam_datang_akhir || '12:00');
+  const datangMulaiStr = dailyState.jamPresensi?.datangMulai || config.jam_datang_mulai || '06:45';
+  const datangBatasStr = dailyState.jamPresensi?.datangBatas || config.jam_datang_batas || '07:15';
+  const datangAkhirStr = dailyState.jamPresensi?.datangAkhir || config.jam_datang_akhir || '08:00';
 
-  const pulangMulaiStr = isJumat
+  const datangMulai = parseTimeToMinutes(datangMulaiStr);
+  const datangBatas = parseTimeToMinutes(datangBatasStr);
+  const datangAkhir = parseTimeToMinutes(datangAkhirStr);
+
+  const pulangMulaiStr = dailyState.jamPresensi?.effectivePulangMulai || (isJumat
     ? (config.jam_pulang_jumat || config.jam_pulang_mulai || '11:00')
-    : (config.jam_pulang_mulai || '14:00');
+    : (config.jam_pulang_mulai || '11:00'));
   const pulangMulai = parseTimeToMinutes(pulangMulaiStr);
-  const pulangAkhir = parseTimeToMinutes(config.jam_pulang_akhir || '18:00');
+  const pulangAkhir = parseTimeToMinutes(dailyState.jamPresensi?.pulangAkhir || config.jam_pulang_akhir || '22:00');
 
   // Condition 1: Presensi Datang
   const needsDatang = !dailyState.presensiDatang || Boolean(dailyState.presensiDatangDitolak);
@@ -272,8 +276,8 @@ export function evaluateReminderConditions(
         category: 'presensi',
         title: 'Pengingat Presensi Datang',
         message: isPastBatas
-          ? `Waktu presensi telah melewati batas masuk (${config.jam_datang_batas || '07:15'} WITA). Harap segera lakukan presensi selfie.`
-          : `Harap segera melakukan Presensi Datang selfie sebelum batas waktu (${config.jam_datang_batas || '07:15'} WITA).`,
+          ? `Waktu presensi telah melewati batas masuk (${datangBatasStr} WITA). Harap segera lakukan presensi selfie.`
+          : `Harap segera melakukan Presensi Datang selfie sebelum batas waktu (${datangBatasStr} WITA).`,
         targetView: 'view-guru-presensi',
         urgency: isPastBatas ? 'warning' : 'normal',
       });

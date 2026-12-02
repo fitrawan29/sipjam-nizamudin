@@ -13,7 +13,7 @@ import {
 import { supabase } from '@/lib/supabaseClient';
 import { renderUserAvatar } from '@/lib/avatars';
 import { AppUser } from '@/types/user';
-import { fetchUserRejectedItemsWithin7Days, RejectedRepairItem, getVerifStatusBadgeMeta, isTeacherRecordMatch } from '@/lib/workflow';
+import { fetchUserRejectedItemsWithin7Days, RejectedRepairItem, getVerifStatusBadgeMeta, isTeacherRecordMatch, getActiveSistemBloks, resolveEffectiveJamPresensi } from '@/lib/workflow';
 import { fetchPersonalAttendanceStats } from '@/lib/personalAttendanceStats';
 
 function getValidMonthBounds(selectedMonth: string): { monthStart: string; monthEnd: string } {
@@ -218,9 +218,18 @@ export default function HomeViewTU({
         const ph = cfgRows.find((r: any) => r.key === 'jumlah_hari_penalti_telat')?.value;
         if (Number(ph) > 0) penaltiHariTelat = Math.floor(Number(ph));
 
+        let jdm = '06:45';
+        let jdb = '07:15';
+        let jda = '08:00';
         let jpm = '11:00';
         let jpj = '11:00';
         let jpa = '22:00';
+        const jdmRow = cfgRows.find((r: any) => r.key === 'jam_datang_mulai')?.value;
+        if (jdmRow) jdm = jdmRow;
+        const jdbRow = cfgRows.find((r: any) => r.key === 'jam_datang_batas')?.value;
+        if (jdbRow) jdb = jdbRow;
+        const jdaRow = cfgRows.find((r: any) => r.key === 'jam_datang_akhir')?.value;
+        if (jdaRow) jda = jdaRow;
         const jpmRow = cfgRows.find((r: any) => r.key === 'jam_pulang_mulai')?.value;
         if (jpmRow) jpm = jpmRow;
         const jpjRow = cfgRows.find((r: any) => r.key === 'jam_pulang_jumat')?.value;
@@ -229,7 +238,29 @@ export default function HomeViewTU({
         if (jpaRow) jpa = jpaRow;
         const isJumat = getWitaDayName() === 'Jumat';
         const eff = isJumat ? (jpj || jpm) : jpm;
-        setJamPresensi({ pulangMulai: jpm, pulangJumat: jpj, pulangAkhir: jpa, effectivePulangMulai: eff });
+
+        const activeBloks = await getActiveSistemBloks(todayStr, user?.sekolah_id);
+        const { jamPresensi: resolvedJam } = resolveEffectiveJamPresensi(
+          {
+            datangMulai: jdm,
+            datangBatas: jdb,
+            datangAkhir: jda,
+            pulangMulai: jpm,
+            pulangJumat: jpj,
+            pulangAkhir: jpa,
+            effectivePulangMulai: eff,
+          },
+          activeBloks,
+          { id: user.id, user_id: user.id, nama: user.nama, username: user.username },
+          [],
+          isJumat
+        );
+        setJamPresensi({
+          pulangMulai: resolvedJam.pulangMulai,
+          pulangJumat: resolvedJam.pulangJumat,
+          pulangAkhir: resolvedJam.pulangAkhir,
+          effectivePulangMulai: resolvedJam.effectivePulangMulai,
+        });
       }
 
       setTelatConfig({ aktif: aktifTelat, batasJam: batasJamTelat, penaltiHari: penaltiHariTelat });

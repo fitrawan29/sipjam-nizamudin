@@ -322,6 +322,36 @@ export default function GuruPresensi({
     } catch {}
   }, []);
 
+  // Realtime sync when Admin updates jam presensi or Sistem Blok
+  useEffect(() => {
+    const syncJamPresensi = async () => {
+      try {
+        const state = await getGuruDailyState(user.nama, user.username, user.id, user.sekolah_id);
+        if (!isMountedRef.current) return;
+        setDailyState(state);
+        if (state.jamPresensi) {
+          setJamPresensi({
+            datangMulai: state.jamPresensi.datangMulai,
+            datangBatas: state.jamPresensi.datangBatas,
+            datangAkhir: state.jamPresensi.datangAkhir,
+            pulangMulai: state.jamPresensi.pulangMulai,
+            pulangJumat: state.jamPresensi.pulangJumat,
+            pulangAkhir: state.jamPresensi.pulangAkhir,
+          });
+        }
+      } catch {}
+    };
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === 'sipjam_config_sync') syncJamPresensi();
+    };
+    window.addEventListener('sipjam:config_updated', syncJamPresensi);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      window.removeEventListener('sipjam:config_updated', syncJamPresensi);
+      window.removeEventListener('storage', onStorage);
+    };
+  }, [user.nama, user.username, user.id, user.sekolah_id]);
+
   const togglePresensiFields = async (val: string) => {
     if (isSwitchingRef.current) return;
 
@@ -531,10 +561,10 @@ export default function GuruPresensi({
       hour: 'numeric',
       minute: 'numeric',
       second: 'numeric',
-      hour12: false
+      hourCycle: 'h23'
     }).formatToParts(now);
 
-    const currH = parseInt(witaParts.find(p => p.type === 'hour')?.value || '0', 10);
+    const currH = parseInt(witaParts.find(p => p.type === 'hour')?.value || '0', 10) % 24;
     const currM = parseInt(witaParts.find(p => p.type === 'minute')?.value || '0', 10);
     const currS = parseInt(witaParts.find(p => p.type === 'second')?.value || '0', 10);
     const currTimeVal = currH * 60 + currM;
@@ -966,9 +996,9 @@ export default function GuruPresensi({
     timeZone: 'Asia/Makassar',
     hour: 'numeric',
     minute: 'numeric',
-    hour12: false
+    hourCycle: 'h23'
   }).formatToParts(new Date());
-  const currentWitaH = parseInt(currentWitaParts.find(p => p.type === 'hour')?.value || '0', 10);
+  const currentWitaH = parseInt(currentWitaParts.find(p => p.type === 'hour')?.value || '0', 10) % 24;
   const currentWitaM = parseInt(currentWitaParts.find(p => p.type === 'minute')?.value || '0', 10);
   const currentMinutesVal = currentWitaH * 60 + currentWitaM;
   const parseTimeMinutes = (timeStr: string) => {

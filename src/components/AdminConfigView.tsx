@@ -11,6 +11,7 @@ import AdminBackupView from './AdminBackupView';
 import NeuTabs, { TabItem } from '@/components/neu/NeuTabs';
 import { isMasterDataModificationAllowed, getStorageCache, setStorageCache, isInvalidMapel } from '@/lib/dataIntegrityGuard';
 import { formatKepalaSekolahLabel, normalizeStatusKepalaSekolah } from '@/utils/textUtils';
+import { parseTimeToMinutes } from '@/lib/wita';
 import {
   isTeacherRecordMatch,
   resolveLinkedUserForTeacher,
@@ -443,6 +444,22 @@ export default function AdminConfigView({
 
     if (!isMasterDataModificationAllowed(user?.role)) {
       showToast('Akses Ditolak', 'Hanya Admin yang dapat mengubah konfigurasi sistem dan data master guru.', 'error');
+      return;
+    }
+
+    const datangMulaiMin = parseTimeToMinutes(config.jam_datang_mulai);
+    const datangBatasMin = parseTimeToMinutes(config.jam_datang_batas);
+    const datangAkhirMin = parseTimeToMinutes(config.jam_datang_akhir);
+    const pulangMulaiMin = parseTimeToMinutes(config.jam_pulang_mulai);
+    const pulangJumatMin = parseTimeToMinutes(config.jam_pulang_jumat || '11:00');
+    const pulangAkhirMin = parseTimeToMinutes(config.jam_pulang_akhir);
+
+    if (datangMulaiMin > datangBatasMin || datangBatasMin > datangAkhirMin) {
+      showToast('Jam Presensi Tidak Valid', 'Urutan jam datang harus: Datang Buka ≤ Batas Terlambat ≤ Datang Tutup.', 'error');
+      return;
+    }
+    if (pulangMulaiMin > pulangAkhirMin || pulangJumatMin > pulangAkhirMin) {
+      showToast('Jam Presensi Tidak Valid', 'Jam Pulang Buka dan Jam Pulang Hari Jumat tidak boleh melebihi Pulang Tutup.', 'error');
       return;
     }
 
