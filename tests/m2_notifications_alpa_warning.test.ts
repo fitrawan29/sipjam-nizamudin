@@ -13,7 +13,7 @@ if (!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
 }
 
 import { NextRequest } from 'next/server';
-import { calculateStreak, buildEvaluationDates } from '../src/lib/warningSystem';
+import { calculateStreak, buildEvaluationDates, evaluateTeacherWarningsSync } from '../src/lib/warningSystem';
 import { isBeforeCutoff } from '../src/lib/attendanceAlpa';
 import { POST as rejectionPostHandler } from '../src/app/api/notifications/rejection/route';
 
@@ -305,6 +305,62 @@ async function runTests() {
   assert(
     resInvalidType.status === 400 && resWhitespace.status === 400,
     'F5.9 (Behavioral): /api/notifications/rejection returns HTTP 400 for non-string and whitespace payloads'
+  );
+
+  // 4.5 Regression: kalender_pendidikan Kegiatan must not zero out stats, and piket/jadwal schema columns stay valid
+  const decEval = evaluateTeacherWarningsSync(
+    'guru-ade-id',
+    'Ade Fitrawan Ibrahim',
+    true,
+    'school-1',
+    [{ key: 'hari_sekolah', value: '6' }],
+    [
+      { tanggal: '2026-11-02', tipe: 'Kegiatan', keterangan: 'Asesmen' },
+      { tanggal: '2026-11-03', tipe: 'Kegiatan', keterangan: 'Asesmen' },
+      { tanggal: '2026-11-07', tipe: 'Kegiatan', keterangan: 'Asesmen' },
+      { tanggal: '2026-11-09', tipe: 'Libur', keterangan: 'Libur Nasional' }
+    ],
+    [
+      { hari: 'Senin', kelas: 'X Merdeka', mata_pelajaran: 'MTK', nama_guru: 'Ade' },
+      { hari: 'Selasa', kelas: 'X Merdeka', mata_pelajaran: 'MTK', nama_guru: 'Ade' },
+      { hari: 'Sabtu', kelas: 'X Merdeka', mata_pelajaran: 'Informatika', nama_guru: 'Ade' }
+    ],
+    [
+      { hari: 'Sabtu', guru_id: 'guru-ade-id', guru_nama: 'Ade Fitrawan Ibrahim', tipe_petugas: 'Guru' }
+    ],
+    [
+      { hari: 'Selasa', daftar_guru: 'Ade Fitrawan Ibrahim, Tika Mamonto, S.Pd.' }
+    ],
+    [
+      { timestamp: '2026-11-02T07:10:00+08:00', tipe_absen: 'Datang', jenis_presensi: 'Sekolah', status_verifikasi: 'Disetujui' },
+      { timestamp: '2026-11-03T07:10:00+08:00', tipe_absen: 'Datang', jenis_presensi: 'Sekolah', status_verifikasi: 'Disetujui' }
+    ],
+    [
+      { tanggal: '2026-11-02', kelas: 'X Merdeka', mapel: 'MTK', materi: 'Aljabar', kegiatan: 'Diskusi', status_verifikasi: 'Disetujui' }
+    ],
+    [
+      { tanggal: '2026-11-07', status_verifikasi: 'Disetujui' }
+    ],
+    '2026-11'
+  );
+
+  assert(
+    (decEval.stats?.presensi.required ?? 0) > 0 &&
+    (decEval.stats?.presensi.filled ?? 0) >= 2 &&
+    (decEval.stats?.jurnal.required ?? 0) > 0 &&
+    (decEval.stats?.jurnal.filled ?? 0) >= 1 &&
+    (decEval.stats?.piket.required ?? 0) > 0 &&
+    (decEval.stats?.piket.filled ?? 0) >= 1,
+    'F7.10 (Regression): Kegiatan calendar rows do not zero out Presensi/Jurnal/Piket and penugasan/legacy daftar_guru piket are counted',
+    `Got stats: ${JSON.stringify(decEval.stats)}`
+  );
+
+  assert(
+    !warningServiceContent.includes('jam_ke') &&
+    !warningServiceContent.includes('hari, guru_piket') &&
+    warningServiceContent.includes("from('jadwal_piket').select('id, hari, daftar_guru, sekolah_id')") &&
+    warningServiceContent.includes("from('penugasan_piket').select('id, hari, guru_id, guru_nama, guru_nip, tipe_petugas, sekolah_id')"),
+    'F7.11 (Regression): warningSystem queries use valid live columns for jadwal_pelajaran, penugasan_piket, and jadwal_piket'
   );
 
   console.log('\n====================================================');

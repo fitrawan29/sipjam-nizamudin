@@ -2,14 +2,17 @@ import { supabase, isSchemaCacheOrMissingTableError } from '@/lib/supabaseClient
 import {
   getPresensiLeaveCategory,
   isBkAccount,
+  isGuruDiPiket,
   isPresensiCoveringDate,
   isTeacherNameEquivalent,
   resolveLinkedUserForTeacher,
+  resolveSchoolAturanKehadiran,
   resolveSchoolLegacyGhmList,
   resolveTeacherAttendancePolicy,
   isTeacherRecordMatch,
   hasJournalContent
 } from '@/lib/workflow';
+import { buildHolidaySet } from '@/lib/personalAttendanceStats';
 import { 
   getWitaDateStr, 
   getWitaDayName, extractWitaDateStr 
@@ -106,7 +109,7 @@ export function evaluateTeacherWarningsSync(
       return Boolean(cat && isPresensiCoveringDate(p, dateStr));
     });
 
-  const holidaySet = new Set((holidaysData || []).map(h => h.tanggal));
+  const holidaySet = buildHolidaySet(holidaysData || []);
 
   const teacherJadwal = (jadwalData || []).filter(j =>
     isTeacherNameEquivalent(j.nama_guru, normName, true)
@@ -114,6 +117,7 @@ export function evaluateTeacherWarningsSync(
 
   const isAssignedPenugasan = (day: string) => (penugasanData || []).some(p => {
     if (p.hari !== day) return false;
+    if (teacherId && p.guru_id && String(p.guru_id) === String(teacherId)) return true;
     if (isTeacherNameEquivalent(p.guru_nama, normName, true)) return true;
     if (Array.isArray(p.daftar_guru)) {
       return p.daftar_guru.some((dg: any) => {
@@ -125,7 +129,10 @@ export function evaluateTeacherWarningsSync(
   });
 
   const isAssignedLegacy = (day: string) => (legacyPiketData || []).some(lp =>
-    lp.hari === day && isTeacherNameEquivalent(lp.nama_guru, normName, true)
+    lp.hari === day && (
+      (typeof lp.daftar_guru === 'string' && isGuruDiPiket(lp.daftar_guru, normName)) ||
+      isTeacherNameEquivalent(lp.nama_guru, normName, true)
+    )
   );
 
   const isTeacherPiketOnDay = (day: string) => isAssignedPenugasan(day) || isAssignedLegacy(day);
@@ -445,14 +452,14 @@ export async function getTeacherDisciplineWarnings(
   const resolvedSekolahId = sekolahId || guruData?.sekolah_id;
 
   let configQuery = supabase.from('pengaturan').select('key, value, sekolah_id');
-  let calQuery = supabase.from('kalender_pendidikan').select('tanggal, tipe, keterangan, sekolah_id');
-  let jadwalQuery = supabase.from('jadwal_pelajaran').select('id, kelas, hari, jam_ke, mata_pelajaran, mapel, nama_guru, user_id, sekolah_id');
-  let penugasanQuery = supabase.from('penugasan_piket').select('id, hari, nama_guru, user_id, tipe_petugas, sekolah_id').eq('tipe_petugas', 'Guru');
-  let legacyPiketQuery = supabase.from('jadwal_piket').select('id, hari, guru_piket, nama_guru, sekolah_id');
+  let calQuery = supabase.from('kalender_pendidikan').select('tanggal, tanggal_mulai, tanggal_selesai, tipe, keterangan, sekolah_id');
+  let jadwalQuery = supabase.from('jadwal_pelajaran').select('id, kelas, hari, mata_pelajaran, mapel, nama_guru, user_id, sekolah_id');
+  let penugasanQuery = supabase.from('penugasan_piket').select('id, hari, guru_id, guru_nama, guru_nip, tipe_petugas, sekolah_id').eq('tipe_petugas', 'Guru');
+  let legacyPiketQuery = supabase.from('jadwal_piket').select('id, hari, daftar_guru, sekolah_id');
 
   if (resolvedSekolahId) {
     configQuery = configQuery.eq('sekolah_id', resolvedSekolahId);
-    calQuery = calQuery.eq('sekolah_id', resolvedSekolahId);
+    calQuery = calQuery.or(`sekolah_id.eq.${resolvedSekolahId},sekolah_id.is.null,sekolah_id.eq.00000000-0000-0000-0000-000000000000`);
     jadwalQuery = jadwalQuery.eq('sekolah_id', resolvedSekolahId);
     penugasanQuery = penugasanQuery.eq('sekolah_id', resolvedSekolahId);
     legacyPiketQuery = legacyPiketQuery.eq('sekolah_id', resolvedSekolahId);
@@ -572,11 +579,13 @@ export async function getTeacherDisciplineWarnings(
   const bkJurnalRes = (bkJurnalRaw || []).filter((b: any) => isTeacherRecordMatch(b, teacherProfile, linkedUser));
 
   const ghmList = resolveSchoolLegacyGhmList(configs || []);
+  const aturanGlobal = resolveSchoolAturanKehadiran(configs || []);
   const validJadwal = (jadwalData || []).filter((j: any) => !isInvalidMapel(j.mata_pelajaran || j.mapel));
   const isExemptNonTeaching = resolveTeacherAttendancePolicy({
     teacher: guruData || teacherProfile,
     linkedUser,
     weeklySchedules: validJadwal,
+    aturanGlobal,
     guruHanyaMengajarList: ghmList,
     preferLegacyListWhenGlobalKbm: true,
   }).isTeacherExempt;
@@ -619,15 +628,15 @@ export async function getAllTeachersDisciplineWarnings(
   if (teachers.length === 0) return [];
 
   let configQuery = supabase.from('pengaturan').select('key, value, sekolah_id');
-  let calQuery = supabase.from('kalender_pendidikan').select('tanggal, tipe, keterangan, sekolah_id');
-  let jadwalQuery = supabase.from('jadwal_pelajaran').select('id, kelas, hari, jam_ke, mata_pelajaran, mapel, nama_guru, user_id, sekolah_id');
-  let penugasanQuery = supabase.from('penugasan_piket').select('id, hari, nama_guru, user_id, tipe_petugas, sekolah_id').eq('tipe_petugas', 'Guru');
-  let legacyPiketQuery = supabase.from('jadwal_piket').select('id, hari, guru_piket, nama_guru, sekolah_id');
+  let calQuery = supabase.from('kalender_pendidikan').select('tanggal, tanggal_mulai, tanggal_selesai, tipe, keterangan, sekolah_id');
+  let jadwalQuery = supabase.from('jadwal_pelajaran').select('id, kelas, hari, mata_pelajaran, mapel, nama_guru, user_id, sekolah_id');
+  let penugasanQuery = supabase.from('penugasan_piket').select('id, hari, guru_id, guru_nama, guru_nip, tipe_petugas, sekolah_id').eq('tipe_petugas', 'Guru');
+  let legacyPiketQuery = supabase.from('jadwal_piket').select('id, hari, daftar_guru, sekolah_id');
   let usersRoleQuery = supabase.from('users').select('id, nama, username, role, sekolah_id');
 
   if (sekolahId) {
     configQuery = configQuery.eq('sekolah_id', sekolahId);
-    calQuery = calQuery.eq('sekolah_id', sekolahId);
+    calQuery = calQuery.or(`sekolah_id.eq.${sekolahId},sekolah_id.is.null,sekolah_id.eq.00000000-0000-0000-0000-000000000000`);
     jadwalQuery = jadwalQuery.eq('sekolah_id', sekolahId);
     penugasanQuery = penugasanQuery.eq('sekolah_id', sekolahId);
     legacyPiketQuery = legacyPiketQuery.eq('sekolah_id', sekolahId);
@@ -732,12 +741,14 @@ export async function getAllTeachersDisciplineWarnings(
       const sameSchool = (r: any) => !r.sekolah_id || r.sekolah_id === resolvedSekolahId;
       const tConfigs = (configs || []).filter(c => c.sekolah_id === resolvedSekolahId || !c.sekolah_id);
       const ghmList = resolveSchoolLegacyGhmList(tConfigs);
+      const aturanGlobal = resolveSchoolAturanKehadiran(tConfigs);
       const tHolidays = (holidaysData || []).filter(h => h.sekolah_id === resolvedSekolahId || !h.sekolah_id);
       const tJadwal = (jadwalData || []).filter(j => (j.sekolah_id === resolvedSekolahId || !j.sekolah_id) && !isInvalidMapel(j.mata_pelajaran || j.mapel));
       const isExemptNonTeaching = resolveTeacherAttendancePolicy({
         teacher,
         linkedUser,
         weeklySchedules: tJadwal,
+        aturanGlobal,
         guruHanyaMengajarList: ghmList,
         preferLegacyListWhenGlobalKbm: true,
       }).isTeacherExempt;
