@@ -81,11 +81,16 @@ export type Database = {
           bobot: number | null
           created_at: string | null
           id: string
+          jenis_sumatif: string | null
           kategori: string
+          kelas: string | null
           keterangan: string | null
           nama: string
+          nama_mapel: string | null
           sekolah_id: string
-          tp_id: string
+          semester: string | null
+          tahun_ajaran: string | null
+          tp_id: string | null
           updated_at: string | null
           urutan: number
         }
@@ -93,11 +98,16 @@ export type Database = {
           bobot?: number | null
           created_at?: string | null
           id?: string
+          jenis_sumatif?: string | null
           kategori: string
+          kelas?: string | null
           keterangan?: string | null
           nama: string
+          nama_mapel?: string | null
           sekolah_id?: string
-          tp_id: string
+          semester?: string | null
+          tahun_ajaran?: string | null
+          tp_id?: string | null
           updated_at?: string | null
           urutan?: number
         }
@@ -105,11 +115,16 @@ export type Database = {
           bobot?: number | null
           created_at?: string | null
           id?: string
+          jenis_sumatif?: string | null
           kategori?: string
+          kelas?: string | null
           keterangan?: string | null
           nama?: string
+          nama_mapel?: string | null
           sekolah_id?: string
-          tp_id?: string
+          semester?: string | null
+          tahun_ajaran?: string | null
+          tp_id?: string | null
           updated_at?: string | null
           urutan?: number
         }
@@ -815,7 +830,7 @@ export type Database = {
           nisn: string
           sekolah_id: string
           siswa_id: string | null
-          tp_id: string
+          tp_id: string | null
           updated_at: string | null
         }
         Insert: {
@@ -831,7 +846,7 @@ export type Database = {
           nisn: string
           sekolah_id?: string
           siswa_id?: string | null
-          tp_id: string
+          tp_id?: string | null
           updated_at?: string | null
         }
         Update: {
@@ -847,7 +862,7 @@ export type Database = {
           nisn?: string
           sekolah_id?: string
           siswa_id?: string | null
-          tp_id?: string
+          tp_id?: string | null
           updated_at?: string | null
         }
         Relationships: [

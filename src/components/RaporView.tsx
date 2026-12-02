@@ -1148,25 +1148,42 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
       mapels.sort();
       setActiveMapels(mapels);
 
-      // 6. Fetch Asesmen Kolom (asesmen_kolom)
+      // 6. Fetch Asesmen Kolom (asesmen_kolom) - TP-scoped + Semester-level Sumatif
       const tpIds = currentTps.map(tp => tp.id);
       let currentCols: AsesmenKolom[] = [];
       if (tpIds.length > 0) {
         let akQuery = supabase
           .from('asesmen_kolom')
-          .select('id, tp_id, kategori, nama, bobot, urutan, keterangan')
+          .select('id, tp_id, kategori, jenis_sumatif, nama_mapel, kelas, semester, tahun_ajaran, nama, bobot, urutan, keterangan')
           .in('tp_id', tpIds);
         if (sekolahId) akQuery = akQuery.eq('sekolah_id', sekolahId);
         let { data: akData } = await akQuery.order('urutan', { ascending: true });
         if ((!akData || akData.length === 0) && sekolahId) {
           const { data: fbAk } = await supabase
             .from('asesmen_kolom')
-            .select('id, tp_id, kategori, nama, bobot, urutan, keterangan')
+            .select('id, tp_id, kategori, jenis_sumatif, nama_mapel, kelas, semester, tahun_ajaran, nama, bobot, urutan, keterangan')
             .in('tp_id', tpIds)
             .order('urutan', { ascending: true });
           if (fbAk && fbAk.length > 0) akData = fbAk;
         }
         currentCols = (akData || []) as AsesmenKolom[];
+      }
+
+      // Also fetch semester-level Sumatif columns (Mid Semester & Nilai Semester)
+      let semAkQuery = supabase
+        .from('asesmen_kolom')
+        .select('id, tp_id, kategori, jenis_sumatif, nama_mapel, kelas, semester, tahun_ajaran, nama, bobot, urutan, keterangan')
+        .is('tp_id', null)
+        .eq('kategori', 'Sumatif')
+        .in('kelas', classCandidates);
+      if (sekolahId) semAkQuery = semAkQuery.eq('sekolah_id', sekolahId);
+      const { data: semAkData } = await semAkQuery.order('urutan', { ascending: true });
+      if (semAkData && semAkData.length > 0) {
+        const compatibleSemCols = (semAkData as AsesmenKolom[]).filter(c =>
+          (!c.semester || normSem(c.semester) === targetSemNorm) &&
+          (!c.tahun_ajaran || normTa(c.tahun_ajaran) === targetTaNorm)
+        );
+        currentCols = [...currentCols, ...compatibleSemCols];
       }
       setColumnsList(currentCols);
 
@@ -1602,6 +1619,9 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
             formatRaporSubjectName(tp.nama_mapel || '').trim().toLowerCase() === normTargetMapel
         );
 
+        const allAvgF: number[] = [];
+        const allAvgS: number[] = [];
+
         const tpScoresList = subjectTps.map(tp => {
           const cols = columnsList.filter(c => c.tp_id === tp.id);
           const fCols = cols.filter(c => c.kategori === 'Formatif');
@@ -1617,6 +1637,7 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
             }
           });
           const avgF = wF > 0 ? sumF / wF : null;
+          if (avgF !== null) allAvgF.push(avgF);
 
           let sumS = 0, wS = 0;
           sCols.forEach(c => {
@@ -1628,6 +1649,7 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
             }
           });
           const avgS = wS > 0 ? sumS / wS : null;
+          if (avgS !== null) allAvgS.push(avgS);
 
           let score: number | null = null;
           if (avgF !== null && avgS !== null) {
@@ -1647,13 +1669,65 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
           };
         });
 
+        // Include semester-level Sumatif columns (Mid Semester & Nilai Semester) in Sumatif scope
+        const semesterSumatifForSubject = columnsList.filter(
+          c =>
+            c.tp_id === null &&
+            c.kategori === 'Sumatif' &&
+            ((c.nama_mapel || '').trim().toLowerCase() === mapel.trim().toLowerCase() ||
+              formatRaporSubjectName(c.nama_mapel || '').trim().toLowerCase() === normTargetMapel)
+        );
+        let sumSemS = 0;
+        let wSemS = 0;
+        allAvgS.forEach(s => {
+          sumSemS += s;
+          wSemS += 1;
+        });
+        semesterSumatifForSubject.forEach(c => {
+          const val = gradesMap[student.nisn]?.[c.id];
+          if (val !== null && val !== undefined && !isNaN(val)) {
+            const w = c.bobot ? Number(c.bobot) : 1;
+            sumSemS += val * w;
+            wSemS += w;
+          }
+        });
+        const avgFormatifSubject = allAvgF.length > 0 ? allAvgF.reduce((a, b) => a + b, 0) / allAvgF.length : null;
+        const avgSumatifSubject = wSemS > 0 ? sumSemS / wSemS : null;
+
         const res = generateKurikulumMerdekaDeskripsi(student.nama_siswa, tpScoresList);
+
+        let nilaiAkhir = res.nilaiRapor;
+        if (semesterSumatifForSubject.length > 0 && avgSumatifSubject !== null) {
+          if (avgFormatifSubject !== null) {
+            nilaiAkhir = Math.round(avgFormatifSubject * 0.5 + avgSumatifSubject * 0.5);
+          } else {
+            nilaiAkhir = Math.round(avgSumatifSubject);
+          }
+        }
+
+        let predikat = res.predikat;
+        let predikatBadge = res.predikatBadge;
+        if (typeof nilaiAkhir === 'number' && !isNaN(nilaiAkhir)) {
+          if (nilaiAkhir >= 85) {
+            predikat = 'Sangat Baik (A)';
+            predikatBadge = 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300';
+          } else if (nilaiAkhir >= 75) {
+            predikat = 'Baik (B)';
+            predikatBadge = 'bg-teal-500/15 text-[#0F766E] dark:text-teal-300';
+          } else if (nilaiAkhir >= 65) {
+            predikat = 'Cukup (C)';
+            predikatBadge = 'bg-amber-500/15 text-amber-700 dark:text-amber-300';
+          } else {
+            predikat = 'Perlu Bimbingan (D)';
+            predikatBadge = 'bg-red-500/15 text-red-700 dark:text-red-300';
+          }
+        }
 
         return {
           namaMapel: formatRaporSubjectName(mapel),
-          nilaiAkhir: res.nilaiRapor,
-          predikat: res.predikat,
-          predikatBadge: res.predikatBadge,
+          nilaiAkhir,
+          predikat,
+          predikatBadge,
           deskripsiCapaian: res.deskripsiCapaian
         };
       })

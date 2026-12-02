@@ -543,6 +543,7 @@ export default function GradebookView({
   const [selectedTpId, setSelectedTpId] = useState<string | null>(null);
   const [columnsList, setColumnsList] = useState<AsesmenKolom[]>([]);
   const [allSemesterColumns, setAllSemesterColumns] = useState<Record<string, AsesmenKolom[]>>({});
+  const [semesterSumatifCols, setSemesterSumatifCols] = useState<AsesmenKolom[]>([]);
 
   // Matrix Grades: gradesMap[nisn][asesmenId] = number | null
   const [gradesMap, setGradesMap] = useState<Record<string, Record<string, number | null>>>({});
@@ -2011,6 +2012,41 @@ export default function GradebookView({
     fetchAllColumns();
   }, [innerTab, tpList]);
 
+  // 5b. Fetch Semester-level Sumatif Columns (Mid Semester & Nilai Semester)
+  const fetchSemesterSumatifColumns = useCallback(async () => {
+    if (!selectedMapel || !selectedKelas) {
+      setSemesterSumatifCols([]);
+      return;
+    }
+    try {
+      let query = supabase
+        .from('asesmen_kolom')
+        .select('*')
+        .is('tp_id', null)
+        .eq('kategori', 'Sumatif')
+        .eq('nama_mapel', selectedMapel)
+        .eq('kelas', selectedKelas)
+        .eq('semester', selectedSemester)
+        .eq('tahun_ajaran', selectedTahunAjaran)
+        .order('urutan', { ascending: true })
+        .order('created_at', { ascending: true });
+
+      if (sekolahId) {
+        query = query.eq('sekolah_id', sekolahId);
+      }
+
+      const { data, error } = await query;
+      if (error) throw error;
+      setSemesterSumatifCols((data || []) as AsesmenKolom[]);
+    } catch (err) {
+      console.error('Error fetching semester sumatif columns:', err);
+    }
+  }, [selectedMapel, selectedKelas, selectedSemester, selectedTahunAjaran, sekolahId]);
+
+  useEffect(() => {
+    fetchSemesterSumatifColumns();
+  }, [fetchSemesterSumatifColumns]);
+
   // 6. Fetch Student Grades for this Class & Mapel
   const fetchGrades = useCallback(async () => {
     if (!selectedKelas || !selectedMapel) {
@@ -2268,7 +2304,7 @@ export default function GradebookView({
       return;
     }
 
-    if (!selectedTpId || !currentTP) {
+    if ((!selectedTpId || !currentTP) && semesterSumatifCols.length === 0) {
       showToast('Perhatian', 'Pilih atau buat Tujuan Pembelajaran terlebih dahulu.', 'warning');
       return;
     }
@@ -2285,10 +2321,13 @@ export default function GradebookView({
       const studentMap = new Map<string, StudentItem>();
       students.forEach(s => studentMap.set(s.nisn, s));
 
-      // Build column lookup map across active columns & allSemesterColumns
+      // Build column lookup map across active columns, allSemesterColumns, & semesterSumatifCols
       const colMap = new Map<string, AsesmenKolom>();
       columnsList.forEach(c => colMap.set(c.id, c));
       Object.values(allSemesterColumns).flat().forEach(c => {
+        if (!colMap.has(c.id)) colMap.set(c.id, c);
+      });
+      semesterSumatifCols.forEach(c => {
         if (!colMap.has(c.id)) colMap.set(c.id, c);
       });
 
@@ -2304,8 +2343,9 @@ export default function GradebookView({
         if (!student) return;
 
         const col = colMap.get(colId);
-        const targetTpId = col?.tp_id || selectedTpId;
-        if (!targetTpId) return;
+        const isSemesterCol = col && col.tp_id === null;
+        const targetTpId = isSemesterCol ? null : (col?.tp_id || selectedTpId || null);
+        if (!isSemesterCol && !targetTpId) return;
 
         const studentGrades = gradesMap[nisn] || {};
         const rawVal = studentGrades[colId];
@@ -2765,7 +2805,11 @@ export default function GradebookView({
 
       setIsColModalOpen(false);
       setInlineMode('idle');
-      if (selectedTpId) await fetchColumnsForActiveTP(selectedTpId);
+      if (editingCol?.tp_id === null) {
+        await fetchSemesterSumatifColumns();
+      } else if (selectedTpId) {
+        await fetchColumnsForActiveTP(selectedTpId);
+      }
     } catch (err: any) {
       console.error('Error saving column:', err);
       showToast('Gagal Menyimpan Kolom', err.message || 'Terjadi kesalahan.', 'error');
@@ -2811,11 +2855,76 @@ export default function GradebookView({
       if (error) throw error;
 
       showToast('Terhapus', `Kolom "${col.nama}" berhasil dihapus.`, 'success');
-      if (selectedTpId) await fetchColumnsForActiveTP(selectedTpId);
+      if (col.tp_id === null) {
+        await fetchSemesterSumatifColumns();
+      } else if (selectedTpId) {
+        await fetchColumnsForActiveTP(selectedTpId);
+      }
       await fetchGrades();
     } catch (err: any) {
       console.error('Error deleting column:', err);
       showToast('Gagal Menghapus Kolom', err.message || 'Terjadi kesalahan.', 'error');
+    }
+  };
+
+  // Create Semester-level Sumatif Column (Mid Semester [Opsional] or Nilai Semester)
+  const handleCreateSemesterSumatifCol = async (jenis: 'mid_semester' | 'semester') => {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      return showToast(
+        'Koneksi Internet Diperlukan',
+        'Perangkat Anda sedang offline. Koneksi internet aktif diwajibkan untuk membuat kolom penilaian.',
+        'warning'
+      );
+    }
+    if (isAdmin || !isGuruPengampu) {
+      showToast('Akses Ditolak', 'Hanya guru pengampu mata pelajaran ini yang berhak membuat kolom penilaian.', 'warning');
+      return;
+    }
+    if (!selectedMapel || !selectedKelas) {
+      showToast('Pilih Mapel & Kelas', 'Silakan pilih Mata Pelajaran dan Kelas terlebih dahulu.', 'warning');
+      return;
+    }
+
+    const exists = semesterSumatifCols.some(c => c.jenis_sumatif === jenis);
+    if (exists) {
+      const label = jenis === 'mid_semester' ? 'Mid Semester' : 'Nilai Semester';
+      showToast('Sudah Tersedia', `Kolom ${label} untuk Semester ${selectedSemester} sudah ada.`, 'info');
+      return;
+    }
+
+    const isMid = jenis === 'mid_semester';
+    const defaultNama = isMid
+      ? `Mid Semester ${selectedSemester}`
+      : `Nilai Semester ${selectedSemester}`;
+
+    try {
+      const newCol = {
+        sekolah_id: sekolahId || undefined,
+        tp_id: null,
+        kategori: 'Sumatif',
+        jenis_sumatif: jenis,
+        nama_mapel: selectedMapel,
+        kelas: selectedKelas,
+        semester: selectedSemester,
+        tahun_ajaran: selectedTahunAjaran,
+        nama: defaultNama,
+        bobot: 1,
+        keterangan: isMid
+          ? `Sumatif Tengah Semester (STS) ${selectedSemester}`
+          : `Sumatif Akhir Semester (SAS) ${selectedSemester}`,
+        urutan: isMid ? 1 : 2,
+      };
+
+      const { error } = await supabase
+        .from('asesmen_kolom')
+        .insert(newCol as any);
+
+      if (error) throw error;
+      showToast('Berhasil', `Kolom ${defaultNama} berhasil ditambahkan ke ruang lingkup Sumatif.`, 'success');
+      await fetchSemesterSumatifColumns();
+    } catch (err: any) {
+      console.error('Error creating semester sumatif column:', err);
+      showToast('Gagal Membuat Kolom', err.message || 'Terjadi kesalahan.', 'error');
     }
   };
 
@@ -2999,7 +3108,26 @@ export default function GradebookView({
 
     // Aggregate semester final with real kehadiran component
     const avgFormatifAll = allAvgF.length > 0 ? allAvgF.reduce((a, b) => a + b, 0) / allAvgF.length : null;
-    const avgSumatifAll = allAvgS.length > 0 ? allAvgS.reduce((a, b) => a + b, 0) / allAvgS.length : null;
+
+    // Combine TP Sumatif averages (weight 1 each) + semester-level Sumatif columns (Mid Semester & Nilai Semester)
+    let totalSumatifWeighted = 0;
+    let totalSumatifWeight = 0;
+    allAvgS.forEach(s => {
+      totalSumatifWeighted += s;
+      totalSumatifWeight += 1;
+    });
+    const semesterSumatifValues: Record<string, number | null> = {};
+    semesterSumatifCols.forEach(col => {
+      const val = sGrades[col.id];
+      const num = val !== null && val !== undefined && !isNaN(val) ? Number(val) : null;
+      semesterSumatifValues[col.id] = num;
+      if (num !== null) {
+        const w = col.bobot ? Number(col.bobot) : 1;
+        totalSumatifWeighted += num * w;
+        totalSumatifWeight += w;
+      }
+    });
+    const avgSumatifAll = totalSumatifWeight > 0 ? totalSumatifWeighted / totalSumatifWeight : null;
     const kehadiranScore = attendanceRates[nisn] ?? 100;
 
     let semesterFinalRaw: number | null = null;
@@ -3022,6 +3150,7 @@ export default function GradebookView({
       tpResults,
       tpFormatifResults,
       tpSumatifResults,
+      semesterSumatifValues,
       avgFormatifAll: avgFormatifAll !== null ? parseFloat(avgFormatifAll.toFixed(1)) : null,
       avgSumatifAll: avgSumatifAll !== null ? parseFloat(avgSumatifAll.toFixed(1)) : null,
       kehadiranScore,
@@ -3032,7 +3161,7 @@ export default function GradebookView({
       highestTp: cpAnalysis.highestTp,
       lowestTp: cpAnalysis.lowestTp,
     };
-  }, [gradesMap, tpList, allSemesterColumns, bobotKehadiran, bobotFormatif, bobotSumatif, attendanceRates]);
+  }, [gradesMap, tpList, allSemesterColumns, semesterSumatifCols, bobotKehadiran, bobotFormatif, bobotSumatif, attendanceRates]);
 
 
   // Filtered Students for Display
@@ -3146,11 +3275,12 @@ export default function GradebookView({
 
   // CSV Export for Semester Overview
   const exportSemesterToCsv = () => {
-    if (students.length === 0 || tpList.length === 0) return;
+    if (students.length === 0 || (tpList.length === 0 && semesterSumatifCols.length === 0)) return;
 
     const headers = ['No', 'NISN', 'Nama Siswa', 'L/P'];
     tpList.forEach(tp => headers.push(`Nilai_${tp.kode_tp}`));
-    headers.push('Nilai_Rapor_Semester', 'Predikat', 'Deskripsi_Capaian');
+    semesterSumatifCols.forEach(col => headers.push(col.nama.replace(/\s+/g, '_')));
+    headers.push('Rata_Sumatif', 'Nilai_Rapor_Semester', 'Predikat', 'Deskripsi_Capaian');
 
     const csvRows = [headers.map(h => `"${String(h).replace(/"/g, '""')}"`).join(',')];
 
@@ -3168,7 +3298,13 @@ export default function GradebookView({
         row.push(score !== null ? score : '');
       });
 
+      semesterSumatifCols.forEach(col => {
+        const val = semStats.semesterSumatifValues?.[col.id] ?? null;
+        row.push(val !== null ? val : '');
+      });
+
       row.push(
+        semStats.avgSumatifAll !== null ? semStats.avgSumatifAll : '',
         semStats.semesterFinal !== null ? semStats.semesterFinal : '',
         `"${semStats.predikat}"`,
         `"${(semStats.deskripsiCapaian || '').replace(/"/g, '""')}"`
@@ -4993,10 +5129,34 @@ export default function GradebookView({
                   Rekapitulasi Nilai Akhir Semester (Rapor)
                 </h3>
                 <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
-                  Nilai Akhir dari setiap Tujuan Pembelajaran (TP) dikompilasi untuk menghasilkan Nilai Rapor Semester.
+                  Nilai Akhir dari setiap Tujuan Pembelajaran (TP), Mid Semester (opsional), dan Nilai Semester ({selectedSemester}) dikompilasi ke dalam ruang lingkup Sumatif untuk menghasilkan Nilai Rapor.
                 </p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                {!isAdmin && isGuruPengampu && (
+                  <>
+                    {!semesterSumatifCols.some(c => c.jenis_sumatif === 'mid_semester') && (
+                      <button
+                        type="button"
+                        onClick={() => handleCreateSemesterSumatifCol('mid_semester')}
+                        className="btn-click neu-btn px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold text-[#0F766E] dark:text-teal-300 flex items-center gap-1.5 transition"
+                      >
+                        <i className="fa-solid fa-plus text-[10px]"></i>
+                        Mid Semester {selectedSemester} (Opsional)
+                      </button>
+                    )}
+                    {!semesterSumatifCols.some(c => c.jenis_sumatif === 'semester') && (
+                      <button
+                        type="button"
+                        onClick={() => handleCreateSemesterSumatifCol('semester')}
+                        className="btn-click neu-btn-teal px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold text-white flex items-center gap-1.5 transition"
+                      >
+                        <i className="fa-solid fa-plus text-[10px]"></i>
+                        Nilai Semester {selectedSemester}
+                      </button>
+                    )}
+                  </>
+                )}
                 <span className="neu-inset text-xs font-bold font-num text-[#0F766E] dark:text-teal-300 px-3 py-1.5 rounded-xl">
                   Total {tpList.length} TP Terkompilasi
                 </span>
@@ -5004,11 +5164,11 @@ export default function GradebookView({
             </div>
           </div>
 
-          {tpList.length === 0 ? (
+          {tpList.length === 0 && semesterSumatifCols.length === 0 ? (
             <div className="neu-card-sm rounded-2xl p-10 text-center">
               <i className="fa-solid fa-folder-open text-3xl text-[#64748B] mb-2"></i>
               <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
-                Belum ada TP yang dibuat untuk semester ini.
+                Belum ada TP atau kolom Nilai Semester yang dibuat untuk semester ini.
               </p>
             </div>
           ) : (
@@ -5033,10 +5193,10 @@ export default function GradebookView({
                         Asesmen Formatif (Proses) • Bobot {bobotFormatif}%
                       </th>
                       <th
-                        colSpan={tpList.length + 1}
+                        colSpan={tpList.length + semesterSumatifCols.length + 1}
                         className="py-2.5 px-3 border-r border-slate-300/60 dark:border-slate-700/60 text-center bg-teal-500/15 text-[#0F766E] dark:text-teal-300"
                       >
-                        Asesmen Sumatif (Lingkup Materi) • Bobot {bobotSumatif}%
+                        Asesmen Sumatif (Lingkup Materi &amp; Semester) • Bobot {bobotSumatif}%
                       </th>
                       <th
                         className="py-2.5 px-3 border-r border-slate-300/60 dark:border-slate-700/60 text-center bg-sky-500/10 text-sky-800 dark:text-sky-300"
@@ -5088,6 +5248,54 @@ export default function GradebookView({
                           </div>
                           <div className="font-normal text-[11px] text-[#475569] dark:text-[#94A3B8] truncate max-w-[80px] mx-auto">
                             {tp.deskripsi}
+                          </div>
+                        </th>
+                      ))}
+                      {/* Semester-level Sumatif Columns (Mid Semester & Nilai Semester) */}
+                      {semesterSumatifCols.map(col => (
+                        <th
+                          key={`sem-s-${col.id}`}
+                          className="py-2 px-2.5 w-28 text-center bg-teal-500/10 border-r border-slate-300/60 dark:border-slate-700/60"
+                        >
+                          <div className="font-extrabold text-[#0F766E] dark:text-teal-300 flex items-center justify-center gap-1">
+                            <span className="truncate max-w-[96px]" title={col.nama}>{col.nama}</span>
+                            <span className="text-[10px] px-1 bg-teal-500/20 text-[#0F766E] dark:text-teal-200 rounded font-black">
+                              {col.jenis_sumatif === 'mid_semester' ? 'STS' : 'SAS'}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-center gap-1.5 mt-0.5 text-[10px] text-[#475569] dark:text-[#94A3B8] font-num">
+                            <span>Bobot {col.bobot || 1}</span>
+                            {!isAdmin && isGuruPengampu && (
+                              <span className="inline-flex items-center gap-1 no-print">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setEditingCol(col);
+                                    setColForm({
+                                      kategori: 'Sumatif',
+                                      nama: col.nama,
+                                      bobot: col.bobot ? Number(col.bobot) : 1,
+                                      keterangan: col.keterangan || '',
+                                    });
+                                    setIsColModalOpen(true);
+                                  }}
+                                  className="hover:text-[#0F766E] dark:hover:text-teal-300"
+                                  title="Edit Kolom"
+                                  aria-label={`Edit ${col.nama}`}
+                                >
+                                  <i className="fa-solid fa-pen text-[9px]"></i>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteCol(col)}
+                                  className="hover:text-red-600 dark:hover:text-red-400"
+                                  title="Hapus Kolom"
+                                  aria-label={`Hapus ${col.nama}`}
+                                >
+                                  <i className="fa-solid fa-trash text-[9px]"></i>
+                                </button>
+                              </span>
+                            )}
                           </div>
                         </th>
                       ))}
@@ -5169,6 +5377,46 @@ export default function GradebookView({
                                 {sScore !== null ? (
                                   <span className={sScore >= 75 ? 'text-[#0F766E] dark:text-teal-300' : 'text-red-600 dark:text-red-400'}>
                                     {sScore}
+                                  </span>
+                                ) : (
+                                  <span className="text-slate-400 dark:text-slate-600">-</span>
+                                )}
+                              </td>
+                            );
+                          })}
+                          {/* Semester-level Sumatif Inputs (Mid Semester & Nilai Semester) */}
+                          {semesterSumatifCols.map(col => {
+                            const rawVal = gradesMap[student.nisn]?.[col.id];
+                            const displayVal = rawVal !== null && rawVal !== undefined ? String(rawVal) : '';
+                            const isDirty = !!dirtyGrades[`${student.nisn}_${col.id}`];
+                            return (
+                              <td
+                                key={`sem-s-${col.id}`}
+                                className="py-2 px-2 text-center font-bold font-num border-r border-slate-300/60 dark:border-slate-700/60 bg-teal-500/10"
+                              >
+                                {!isAdmin && isGuruPengampu ? (
+                                  <input
+                                    type="number"
+                                    min={0}
+                                    max={100}
+                                    step="0.1"
+                                    value={displayVal}
+                                    onChange={e => handleGradeChange(student.nisn, col.id, e.target.value)}
+                                    placeholder="-"
+                                    aria-label={`${col.nama} - ${student.nama_siswa}`}
+                                    className={`w-16 text-center font-bold font-num text-xs py-1 px-1.5 rounded-lg neu-inset bg-transparent focus:outline-none focus:ring-2 focus:ring-[#0F766E]/40 ${
+                                      isDirty ? 'ring-2 ring-amber-400/70' : ''
+                                    } ${
+                                      rawVal !== null && rawVal !== undefined
+                                        ? rawVal >= 75
+                                          ? 'text-[#0F766E] dark:text-teal-300'
+                                          : 'text-red-600 dark:text-red-400'
+                                        : 'text-[#0F172A] dark:text-[#F1F5F9]'
+                                    }`}
+                                  />
+                                ) : rawVal !== null && rawVal !== undefined ? (
+                                  <span className={rawVal >= 75 ? 'text-[#0F766E] dark:text-teal-300' : 'text-red-600 dark:text-red-400'}>
+                                    {rawVal}
                                   </span>
                                 ) : (
                                   <span className="text-slate-400 dark:text-slate-600">-</span>
