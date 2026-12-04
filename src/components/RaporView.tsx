@@ -6,11 +6,11 @@ import Swal from 'sweetalert2';
 import { showToast } from '@/lib/toast';
 import { PrintHeader, PrintSignature } from './PrintHeader';
 import { triggerPrintWithGps } from '@/utils/printWithGps';
-import { generateKurikulumMerdekaDeskripsi } from './GradebookView';
+import { generateKurikulumMerdekaDeskripsi, DEFAULT_STATUS_POINTS, AttendanceStatusPoints } from './GradebookView';
 import { TujuanPembelajaran, AsesmenKolom, CapaianPembelajaran } from '@/types/database';
 import { isInvalidMapel } from '@/lib/dataIntegrityGuard';
 import { isStudentEligibleForSubject } from '@/lib/agamaFilter';
-import { getSemesterDateRange } from '@/lib/workflow';
+import { getSemesterDateRange, parseLegacyOrModernAttendance } from '@/lib/workflow';
 import { formatKepalaSekolahLabel, formatRaporSubjectName } from '@/utils/textUtils';
 import { downloadRaporXlsx, downloadRaporDocx, RaporExportPayload, EkstrakurikulerItem } from '@/utils/raporExport';
 import { checkIsKepalaSekolah } from '@/hooks/useKepalaSekolah';
@@ -226,6 +226,10 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
   const [tpList, setTpList] = useState<TujuanPembelajaran[]>([]);
   const [columnsList, setColumnsList] = useState<AsesmenKolom[]>([]);
   const [gradesMap, setGradesMap] = useState<Record<string, Record<string, number | null>>>({});
+  const [bobotKehadiran, setBobotKehadiran] = useState<number>(40);
+  const [bobotFormatif, setBobotFormatif] = useState<number>(30);
+  const [bobotSumatif, setBobotSumatif] = useState<number>(30);
+  const [mapelAttendanceRates, setMapelAttendanceRates] = useState<Record<string, Record<string, number>>>({});
 
   // Assigned Wali Kelas Information for Print Signatures
   const [assignedWaliInfo, setAssignedWaliInfo] = useState<WaliKelasInfo | null>(null);
@@ -847,7 +851,7 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
       try {
         let jQ = supabase
           .from('jurnal_pembelajaran')
-          .select('tanggal, jam_ke, mapel, absensi_siswa, detail_absen, kehadiran_murid, kelas')
+          .select('id, tanggal, pertemuan_ke, jam_ke, mapel, absensi_siswa, detail_absen, kehadiran_murid, kelas')
           .in('kelas', classCandidates)
           .gte('tanggal', startDate)
           .lte('tanggal', endDate);
@@ -1207,6 +1211,104 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
         });
       }
       setGradesMap(currentGrades);
+
+      // 7b. Fetch bobot_nilai_mapel & compute per-mapel attendanceRates (100% aligned with GradebookView Matriks)
+      let loadedBobotK = 40;
+      let loadedBobotF = 30;
+      let loadedBobotS = 30;
+      let loadedStatusPoints: AttendanceStatusPoints = { ...DEFAULT_STATUS_POINTS };
+      try {
+        let bQ = supabase.from('pengaturan').select('value').eq('key', 'bobot_nilai_mapel');
+        if (sekolahId) bQ = bQ.eq('sekolah_id', sekolahId);
+        const { data: bData } = await bQ.maybeSingle();
+        if (bData?.value) {
+          const parsed = JSON.parse(bData.value);
+          if (parsed.kehadiran !== undefined) {
+            loadedBobotK = Number(parsed.kehadiran);
+            loadedBobotF = Number(parsed.formatif);
+            loadedBobotS = Number(parsed.sumatif);
+            loadedStatusPoints = {
+              hadir: typeof parsed.status_points?.hadir === 'number' ? parsed.status_points.hadir : 100,
+              sakit: typeof parsed.status_points?.sakit === 'number' ? parsed.status_points.sakit : 75,
+              izin: typeof parsed.status_points?.izin === 'number' ? parsed.status_points.izin : 75,
+              terlambat: typeof parsed.status_points?.terlambat === 'number' ? parsed.status_points.terlambat : 75,
+              alpa: typeof parsed.status_points?.alpa === 'number' ? parsed.status_points.alpa : 0,
+            };
+          }
+        }
+      } catch {
+        // keep defaults
+      }
+      setBobotKehadiran(loadedBobotK);
+      setBobotFormatif(loadedBobotF);
+      setBobotSumatif(loadedBobotS);
+
+      const getStatusPointValue = (rawStatus: string): number => {
+        const st = (rawStatus || '').trim().toUpperCase();
+        if (st === 'H' || st === 'HADIR') return loadedStatusPoints.hadir ?? 100;
+        if (st === 'S' || st === 'SAKIT') return loadedStatusPoints.sakit ?? 75;
+        if (st === 'I' || st === 'IZIN') return loadedStatusPoints.izin ?? 75;
+        if (st === 'T' || st === 'TERLAMBAT') return loadedStatusPoints.terlambat ?? 75;
+        if (st === 'A' || st === 'ALPA') return loadedStatusPoints.alpa ?? 0;
+        if (st === 'B' || st === 'BOLOS') return loadedStatusPoints.bolos ?? loadedStatusPoints.alpa ?? 0;
+        if (st.includes('HADIR') || st.includes('BEBAS')) return loadedStatusPoints.hadir ?? 100;
+        if (st.includes('SAKIT')) return loadedStatusPoints.sakit ?? 75;
+        if (st.includes('IZIN') || st.includes('DINAS')) return loadedStatusPoints.izin ?? 75;
+        if (st.includes('TERLAMBAT')) return loadedStatusPoints.terlambat ?? 75;
+        if (st.includes('ALPA') || st.includes('BOLOS')) return loadedStatusPoints.alpa ?? 0;
+        return 0;
+      };
+
+      const computedMapelRates: Record<string, Record<string, number>> = {};
+      mapels.forEach(mapel => {
+        const normTargetMapel = formatRaporSubjectName(mapel).trim().toLowerCase();
+        const jDataForMapel = jAttData.filter(
+          (j: any) =>
+            (!j.tanggal || (j.tanggal >= startDate && j.tanggal <= endDate)) &&
+            ((j.mapel || '').trim().toLowerCase() === mapel.trim().toLowerCase() ||
+              formatRaporSubjectName(j.mapel || '').trim().toLowerCase() === normTargetMapel)
+        );
+        const sessions = Array.from({ length: 16 }, () => ({
+          journalId: null as string | null,
+          isRecorded: false,
+          attendanceMap: {} as Record<string, string>,
+        }));
+        jDataForMapel.forEach((j: any) => {
+          const parsedMap = j.absensi_siswa ? parseLegacyOrModernAttendance(j.absensi_siswa) : {};
+          const num = parseInt(j.pertemuan_ke || '', 10);
+          if (!isNaN(num) && num >= 1 && num <= 16) {
+            sessions[num - 1] = {
+              journalId: j.id || null,
+              isRecorded: Boolean(j.absensi_siswa && Object.keys(parsedMap).length > 0),
+              attendanceMap: parsedMap,
+            };
+          } else {
+            const openSlot = sessions.find(s => !s.isRecorded && !s.journalId);
+            if (openSlot) {
+              openSlot.journalId = j.id || null;
+              openSlot.isRecorded = Boolean(j.absensi_siswa && Object.keys(parsedMap).length > 0);
+              openSlot.attendanceMap = parsedMap;
+            }
+          }
+        });
+        const studentEarnedPoints: Record<string, number> = {};
+        sessions.forEach(sess => {
+          Object.entries(sess.attendanceMap).forEach(([key, status]) => {
+            studentEarnedPoints[key] = (studentEarnedPoints[key] || 0) + getStatusPointValue(String(status));
+          });
+        });
+        const recordedSessionsCount = sessions.filter(s => Object.keys(s.attendanceMap).length > 0).length;
+        const unrecordedCount = sessions.length - recordedSessionsCount;
+        const totalPossiblePoints = sessions.length * 100;
+        const rates: Record<string, number> = {};
+        sortedStudents.forEach((s: any) => {
+          const totalEarned = studentEarnedPoints[s.nisn] || 0;
+          const rateActual = ((totalEarned + unrecordedCount * 100) / totalPossiblePoints) * 100;
+          rates[s.nisn] = parseFloat(Math.min(100, Math.max(0, rateActual)).toFixed(1));
+        });
+        computedMapelRates[normTargetMapel] = rates;
+      });
+      setMapelAttendanceRates(computedMapelRates);
 
       // 8. Load saved teacher notes from database Supabase (pengaturan) with localStorage fallback
       const notesKey = `sipjam_rapor_catatan_${selectedKelas}_${selectedSemester}_${selectedTahunAjaran}`;
@@ -1606,11 +1708,13 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
   };
 
   // Compute Kurikulum Merdeka subject scores & descriptions from real Supabase data
+  // Aligned 100% with GradebookView calculateStudentSemesterStats (Matriks Nilai Akhir)
   const getStudentSubjectScores = useCallback(
     (student: StudentItem): SubjectScoreItem[] => {
       if (activeMapels.length === 0) return [];
 
       const eligibleMapels = activeMapels.filter(mapel => isStudentEligibleForSubject(student, mapel));
+      const fsTotal = bobotFormatif + bobotSumatif;
 
       return eligibleMapels.map(mapel => {
         const normTargetMapel = formatRaporSubjectName(mapel).trim().toLowerCase();
@@ -1636,7 +1740,7 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
               wF += w;
             }
           });
-          const avgF = wF > 0 ? sumF / wF : null;
+          const avgF = wF > 0 ? parseFloat((sumF / wF).toFixed(1)) : null;
           if (avgF !== null) allAvgF.push(avgF);
 
           let sumS = 0, wS = 0;
@@ -1648,12 +1752,12 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
               wS += w;
             }
           });
-          const avgS = wS > 0 ? sumS / wS : null;
+          const avgS = wS > 0 ? parseFloat((sumS / wS).toFixed(1)) : null;
           if (avgS !== null) allAvgS.push(avgS);
 
           let score: number | null = null;
-          if (avgF !== null && avgS !== null) {
-            score = parseFloat((avgF * 0.5 + avgS * 0.5).toFixed(1));
+          if (avgF !== null && avgS !== null && fsTotal > 0) {
+            score = parseFloat((avgF * (bobotFormatif / fsTotal) + avgS * (bobotSumatif / fsTotal)).toFixed(1));
           } else if (avgS !== null) {
             score = parseFloat(avgS.toFixed(1));
           } else if (avgF !== null) {
@@ -1685,24 +1789,26 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
         });
         semesterSumatifForSubject.forEach(c => {
           const val = gradesMap[student.nisn]?.[c.id];
-          if (val !== null && val !== undefined && !isNaN(val)) {
+          const num = val !== null && val !== undefined && !isNaN(val) ? Number(val) : null;
+          if (num !== null) {
             const w = c.bobot ? Number(c.bobot) : 1;
-            sumSemS += val * w;
+            sumSemS += num * w;
             wSemS += w;
           }
         });
         const avgFormatifSubject = allAvgF.length > 0 ? allAvgF.reduce((a, b) => a + b, 0) / allAvgF.length : null;
         const avgSumatifSubject = wSemS > 0 ? sumSemS / wSemS : null;
+        const kehadiranScore = mapelAttendanceRates[normTargetMapel]?.[student.nisn] ?? 100;
 
         const res = generateKurikulumMerdekaDeskripsi(student.nama_siswa, tpScoresList);
 
-        let nilaiAkhir = res.nilaiRapor;
-        if (semesterSumatifForSubject.length > 0 && avgSumatifSubject !== null) {
-          if (avgFormatifSubject !== null) {
-            nilaiAkhir = Math.round(avgFormatifSubject * 0.5 + avgSumatifSubject * 0.5);
-          } else {
-            nilaiAkhir = Math.round(avgSumatifSubject);
-          }
+        let nilaiAkhir: number | null = null;
+        if (avgFormatifSubject !== null && avgSumatifSubject !== null) {
+          nilaiAkhir = parseFloat((
+            kehadiranScore * (bobotKehadiran / 100) +
+            avgFormatifSubject * (bobotFormatif / 100) +
+            avgSumatifSubject * (bobotSumatif / 100)
+          ).toFixed(1));
         }
 
         let predikat = res.predikat;
@@ -1737,7 +1843,7 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
         return arr.findIndex(other => other.namaMapel.trim().toLowerCase() === key) === idx;
       });
     },
-    [activeMapels, tpList, columnsList, gradesMap]
+    [activeMapels, tpList, columnsList, gradesMap, bobotKehadiran, bobotFormatif, bobotSumatif, mapelAttendanceRates]
   );
 
   // Filtered students for table search
