@@ -14,6 +14,7 @@ import { checkIsKepalaSekolah } from '@/hooks/useKepalaSekolah';
 import { isInvalidMapel } from '@/lib/dataIntegrityGuard';
 import { filterStudentsBySubject } from '@/lib/agamaFilter';
 import { parseLegacyOrModernAttendance, resolveCanonicalClass, getSemesterDateRange } from '@/lib/workflow';
+import { formatRaporSubjectName } from '@/utils/textUtils';
 
 export interface CapaianDeskripsiResult {
   nilaiRapor: number | null;
@@ -735,13 +736,12 @@ export default function GradebookView({
   // Load bobot from pengaturan
   useEffect(() => {
     const fetchBobot = async () => {
-      if (!sekolahId) return;
-      const { data } = await supabase
+      let query = supabase
         .from('pengaturan')
         .select('value')
-        .eq('sekolah_id', sekolahId)
-        .eq('key', 'bobot_nilai_mapel')
-        .maybeSingle();
+        .eq('key', 'bobot_nilai_mapel');
+      if (sekolahId) query = query.eq('sekolah_id', sekolahId);
+      const { data } = await query.maybeSingle();
       if (data?.value) {
         try {
           const parsed = JSON.parse(data.value);
@@ -798,17 +798,22 @@ export default function GradebookView({
           return 0;
         };
 
-        // 1. Query jurnal_pembelajaran for this specific mapel and kelas within active semester
+        // 1. Query jurnal_pembelajaran for this mapel and kelas within active semester (aligned with RaporView)
         // Forensic audit compatibility check: .select('absensi_siswa')
+        const normTargetMapel = formatRaporSubjectName(selectedMapel).trim().toLowerCase();
+        const classCandidates = Array.from(new Set([selectedKelas, resolveCanonicalClass(selectedKelas)].filter(Boolean)));
         let jQ = supabase
           .from('jurnal_pembelajaran')
-          .select('id, tanggal, pertemuan_ke, jam_ke, materi, materi_pembelajaran, absensi_siswa, kehadiran_murid, nama_guru')
-          .eq('mapel', selectedMapel)
-          .eq('kelas', selectedKelas)
+          .select('id, tanggal, pertemuan_ke, jam_ke, mapel, materi, materi_pembelajaran, absensi_siswa, kehadiran_murid, nama_guru')
+          .in('kelas', classCandidates)
           .gte('tanggal', startDate)
           .lte('tanggal', endDate);
         if (sekolahId) jQ = jQ.eq('sekolah_id', sekolahId);
-        const { data: jData } = await jQ;
+        const { data: rawJData } = await jQ;
+        const jData = (rawJData || []).filter((j: any) =>
+          (j.mapel || '').trim().toLowerCase() === selectedMapel.trim().toLowerCase() ||
+          formatRaporSubjectName(j.mapel || '').trim().toLowerCase() === normTargetMapel
+        );
 
         // Initialize 16 session slots for Kurikulum Merdeka
         const initialSessions: MeetingSession[] = Array.from({ length: 16 }, (_, i) => ({
@@ -873,7 +878,7 @@ export default function GradebookView({
                            0;
             // If session was not recorded, treat attendance as 'H' (100)
             const recordedSessions = allSessions.filter(s => Object.keys(s.attendanceMap).length > 0);
-            const totalEarned = studentEarnedPoints[s.nisn] || 0;
+            const totalEarned = earned;
             const unrecordedCount = allSessions.length - recordedSessions.length;
             const totalPossiblePoints = allSessions.length * 100;
             
@@ -2057,11 +2062,12 @@ export default function GradebookView({
 
     setIsLoadingGrades(true);
     try {
+      const normTargetMapel = formatRaporSubjectName(selectedMapel).trim().toLowerCase();
+      const classCandidates = Array.from(new Set([selectedKelas, resolveCanonicalClass(selectedKelas)].filter(Boolean)));
       let query = supabase
         .from('nilai_siswa')
         .select('*')
-        .eq('kelas', selectedKelas)
-        .eq('mapel', selectedMapel);
+        .in('kelas', classCandidates);
 
       if (sekolahId) {
         query = query.eq('sekolah_id', sekolahId);
@@ -2070,10 +2076,43 @@ export default function GradebookView({
       const { data, error } = await query;
       if (error) throw error;
 
+      const normNisn = (n?: string | null) => (n || '').trim().replace(/^0+/, '');
+      const resolveNisn = (item: any): string | null => {
+        const rawNisn = (item?.nisn || '').trim();
+        if (rawNisn) {
+          const exact = students.find(s => (s.nisn || '').trim() === rawNisn);
+          if (exact) return exact.nisn;
+          const stripped = normNisn(rawNisn);
+          if (stripped) {
+            const byNorm = students.find(s => normNisn(s.nisn) === stripped);
+            if (byNorm) return byNorm.nisn;
+          }
+        }
+        if (item?.siswa_id) {
+          const byId = students.find(s => s.id === item.siswa_id);
+          if (byId) return byId.nisn;
+        }
+        if (item?.nama_siswa) {
+          const targetName = item.nama_siswa.trim().toLowerCase();
+          const byName = students.find(s => (s.nama_siswa || '').trim().toLowerCase() === targetName);
+          if (byName) return byName.nisn;
+        }
+        return rawNisn || null;
+      };
+
       const map: Record<string, Record<string, number | null>> = {};
       (data || []).forEach(item => {
-        if (!map[item.nisn]) map[item.nisn] = {};
-        map[item.nisn][item.asesmen_id] = item.nilai !== null ? Number(item.nilai) : null;
+        if (
+          item.mapel &&
+          item.mapel.trim().toLowerCase() !== selectedMapel.trim().toLowerCase() &&
+          formatRaporSubjectName(item.mapel).trim().toLowerCase() !== normTargetMapel
+        ) {
+          return;
+        }
+        const targetNisn = resolveNisn(item);
+        if (!targetNisn) return;
+        if (!map[targetNisn]) map[targetNisn] = {};
+        map[targetNisn][item.asesmen_id] = item.nilai !== null ? Number(item.nilai) : null;
       });
 
       setGradesMap(map);
@@ -2083,7 +2122,7 @@ export default function GradebookView({
     } finally {
       setIsLoadingGrades(false);
     }
-  }, [selectedKelas, selectedMapel, sekolahId]);
+  }, [selectedKelas, selectedMapel, sekolahId, students]);
 
   useEffect(() => {
     fetchGrades();

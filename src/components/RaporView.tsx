@@ -1131,6 +1131,7 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
           .order('urutan', { ascending: true });
         if (extraTps && extraTps.length > 0) {
           const compatibleExtra = extraTps.filter((tp: any) =>
+            (!tp.kelas || normK(tp.kelas) === targetClassNorm) &&
             (!tp.semester || normSem(tp.semester) === targetSemNorm) &&
             (!tp.tahun_ajaran || normTa(tp.tahun_ajaran) === targetTaNorm)
           );
@@ -1302,7 +1303,13 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
         const totalPossiblePoints = sessions.length * 100;
         const rates: Record<string, number> = {};
         sortedStudents.forEach((s: any) => {
-          const totalEarned = studentEarnedPoints[s.nisn] || 0;
+          const totalEarned =
+            studentEarnedPoints[s.nisn] ??
+            (s.nama_siswa
+              ? (studentEarnedPoints[s.nama_siswa] ?? studentEarnedPoints[s.nama_siswa.trim().toLowerCase()])
+              : undefined) ??
+            (s.id ? studentEarnedPoints[s.id] : 0) ??
+            0;
           const rateActual = ((totalEarned + unrecordedCount * 100) / totalPossiblePoints) * 100;
           rates[s.nisn] = parseFloat(Math.min(100, Math.max(0, rateActual)).toFixed(1));
         });
@@ -1837,7 +1844,7 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
           deskripsiCapaian: res.deskripsiCapaian
         };
       })
-      .filter(item => typeof item.nilaiAkhir === 'number' && !isNaN(item.nilaiAkhir) && item.nilaiAkhir >= 1)
+      .filter(item => typeof item.nilaiAkhir === 'number' && !isNaN(item.nilaiAkhir) && item.nilaiAkhir >= 0)
       .filter((item, idx, arr) => {
         const key = item.namaMapel.trim().toLowerCase();
         return arr.findIndex(other => other.namaMapel.trim().toLowerCase() === key) === idx;
