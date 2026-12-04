@@ -202,7 +202,9 @@ body.fade-out {
   }
 
   .neu-btn-primary,
-  .clay-btn-primary {
+  .clay-btn-primary,
+  .neu-btn-teal {
+    cursor: pointer;
     background: linear-gradient(135deg, #0F766E 0%, #115E59 100%);
     color: #ffffff;
     border-color: rgba(255, 255, 255, 0.22);
@@ -212,7 +214,8 @@ body.fade-out {
   }
   @media (hover: hover) and (pointer: fine) {
     .neu-btn-primary:hover,
-    .clay-btn-primary:hover {
+    .clay-btn-primary:hover,
+    .neu-btn-teal:hover {
       background: linear-gradient(135deg, #0D645D 0%, #0F534E 100%);
       box-shadow:
         7px 7px 16px rgba(15, 118, 110, 0.42),
@@ -220,13 +223,15 @@ body.fade-out {
     }
   }
   .neu-btn-primary:active,
-  .clay-btn-primary:active {
+  .clay-btn-primary:active,
+  .neu-btn-teal:active {
     box-shadow:
       inset 3px 3px 8px rgba(0, 0, 0, 0.34),
       inset -2px -2px 6px rgba(255, 255, 255, 0.14);
   }
   .dark .neu-btn-primary,
-  .dark .clay-btn-primary {
+  .dark .clay-btn-primary,
+  .dark .neu-btn-teal {
     background: linear-gradient(135deg, #0F766E 0%, #0D5E58 100%);
     color: #F0FDFA;
     border-color: rgba(45, 212, 191, 0.28);
