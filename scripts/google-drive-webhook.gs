@@ -3,24 +3,20 @@
  *
  * STRUKTUR FOLDER OTOMATIS DI GOOGLE DRIVE:
  * SIPJAM/
- * ├── Presensi_Guru/
- * │   ├── <Nama Guru 1>/
- * │   └── <Nama Guru 2>/
- * ├── Presensi_DinasLuar/
- * │   ├── <Nama Guru 1>/
- * │   └── <Nama Guru 2>/
- * ├── Jurnal_KBM/
- * │   ├── <Nama Guru 1>/
- * │   └── <Nama Guru 2>/
- * ├── Jurnal_Kegiatan/
- * │   ├── <Nama Guru 1>/
- * │   └── <Nama Guru 2>/
- * ├── Laporan_Piket/
- * │   ├── <Nama Guru 1>/
- * │   └── <Nama Guru 2>/
- * └── Perangkat_Pembelajaran/
- *     ├── <Nama Guru 1>/
- *     └── <Nama Guru 2>/
+ * ├── <Nama Guru 1>/
+ * │   ├── Presensi_Guru/
+ * │   ├── Presensi_DinasLuar/
+ * │   ├── Jurnal_KBM/
+ * │   ├── Jurnal_Kegiatan/
+ * │   ├── Laporan_Piket/
+ * │   └── Perangkat_Pembelajaran/
+ * └── <Nama Guru 2>/
+ *     ├── Presensi_Guru/
+ *     ├── Presensi_DinasLuar/
+ *     ├── Jurnal_KBM/
+ *     ├── Jurnal_Kegiatan/
+ *     ├── Laporan_Piket/
+ *     └── Perangkat_Pembelajaran/
  *
  * PANDUAN PEMASANGAN / UPDATE DI GOOGLE APPS SCRIPT:
  * 1. Buka https://script.google.com/ pada akun Google Drive penyimpanan SIPJAM.
@@ -45,7 +41,7 @@ function normalizeFolderFitur(rawFitur) {
   const clean = (rawFitur || "Umum").toString().trim();
   if (!clean) return "Umum";
   const lower = clean.toLowerCase().replace(/[\s_-]+/g, "_");
-  if (lower === "presensi" || lower === "presensi_guru") return "Presensi_Guru";
+  if (lower === "presensi" || lower === "presensi_guru" || lower === "izin" || lower === "sakit") return "Presensi_Guru";
   if (lower === "presensi_dinasluar" || lower === "presensi_dinas_luar" || lower === "dinas_luar") return "Presensi_DinasLuar";
   if (lower === "jurnal_kbm" || lower === "jurnal") return "Jurnal_KBM";
   if (lower === "jurnal_kegiatan") return "Jurnal_Kegiatan";
@@ -64,10 +60,10 @@ function ensureDefaultStructure(rootFolder, daftarGuru) {
     ? daftarGuru.map(normalizeNamaGuru).filter(Boolean)
     : [];
 
-  for (let i = 0; i < DEFAULT_FEATURE_FOLDERS.length; i++) {
-    const featureFolder = getOrCreateFolder(rootFolder, DEFAULT_FEATURE_FOLDERS[i]);
-    for (let j = 0; j < teachers.length; j++) {
-      getOrCreateFolder(featureFolder, teachers[j]);
+  for (let i = 0; i < teachers.length; i++) {
+    const guruFolder = getOrCreateFolder(rootFolder, teachers[i]);
+    for (let j = 0; j < DEFAULT_FEATURE_FOLDERS.length; j++) {
+      getOrCreateFolder(guruFolder, DEFAULT_FEATURE_FOLDERS[j]);
     }
   }
 }
@@ -93,7 +89,7 @@ function doPost(e) {
     if (data.action === "sync_folders") {
       return ContentService.createTextOutput(JSON.stringify({
         success: true,
-        message: "Struktur folder SIPJAM -> Fitur -> Nama Guru berhasil disinkronkan.",
+        message: "Struktur folder SIPJAM -> Nama Guru -> Fitur berhasil disinkronkan.",
         rootFolder: ROOT_FOLDER_NAME,
         featureFolders: DEFAULT_FEATURE_FOLDERS
       })).setMimeType(ContentService.MimeType.JSON);
@@ -117,14 +113,14 @@ function doPost(e) {
     const decodedBytes = Utilities.base64Decode(cleanBase64);
     const blob = Utilities.newBlob(decodedBytes, mimeType, filename);
 
-    // 2. Ambil atau buat subfolder fitur di dalam SIPJAM (Presensi_Guru, Jurnal_KBM, Laporan_Piket, dll.)
-    const featureFolder = getOrCreateFolder(rootFolder, folderFitur);
+    // 2. Ambil atau buat subfolder nama masing-masing guru di dalam SIPJAM
+    const guruFolder = getOrCreateFolder(rootFolder, namaGuru);
 
-    // 3. Ambil atau buat subfolder nama masing-masing guru di dalam masing-masing folder fitur
-    const guruFolder = getOrCreateFolder(featureFolder, namaGuru);
+    // 3. Ambil atau buat subfolder fitur di dalam folder guru (Presensi_Guru, Jurnal_KBM, Laporan_Piket, dll.)
+    const featureFolder = getOrCreateFolder(guruFolder, folderFitur);
 
-    // 4. Simpan file ke dalam folder guru pada fitur terkait: SIPJAM/<folderFitur>/<namaGuru>/<filename>
-    const file = guruFolder.createFile(blob);
+    // 4. Simpan file ke dalam folder fitur pada guru terkait: SIPJAM/<namaGuru>/<folderFitur>/<filename>
+    const file = featureFolder.createFile(blob);
     file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
 
     // URL langsung untuk preview/view
@@ -134,7 +130,7 @@ function doPost(e) {
       success: true,
       url: directUrl,
       fileId: file.getId(),
-      folderPath: ROOT_FOLDER_NAME + "/" + folderFitur + "/" + namaGuru
+      folderPath: ROOT_FOLDER_NAME + "/" + namaGuru + "/" + folderFitur
     })).setMimeType(ContentService.MimeType.JSON);
 
   } catch (err) {

@@ -29,35 +29,35 @@ assert.strictEqual(normalizeDriveFeatureFolder('Jurnal Kegiatan'), 'Jurnal_Kegia
 assert.strictEqual(normalizeDriveFeatureFolder('Laporan_Piket'), 'Laporan_Piket');
 assert.strictEqual(normalizeDriveFeatureFolder('Perangkat_Pembelajaran'), 'Perangkat_Pembelajaran');
 
-// 2. Verify hierarchy: SIPJAM -> <Fitur> -> <Nama Guru>
+// 2. Verify hierarchy: SIPJAM -> <Nama Guru> -> <Fitur>
 const presensiPath = buildDriveFolderPath('Presensi_Guru', 'Fitri Aprilia Dotulong, S.Pd.');
 assert.strictEqual(presensiPath.rootFolder, 'SIPJAM');
 assert.strictEqual(presensiPath.folderFitur, 'Presensi_Guru');
 assert.strictEqual(presensiPath.guruFolder, 'Fitri Aprilia Dotulong, S.Pd.');
-assert.strictEqual(presensiPath.folderPath, 'SIPJAM/Presensi_Guru/Fitri Aprilia Dotulong, S.Pd.');
+assert.strictEqual(presensiPath.folderPath, 'SIPJAM/Fitri Aprilia Dotulong, S.Pd./Presensi_Guru');
 
 const jurnalPath = buildDriveFolderPath('Jurnal KBM', 'Ade Fitrawan Ibrahim, M.Pd., Gr.');
-assert.strictEqual(jurnalPath.folderPath, 'SIPJAM/Jurnal_KBM/Ade Fitrawan Ibrahim, M.Pd., Gr.');
+assert.strictEqual(jurnalPath.folderPath, 'SIPJAM/Ade Fitrawan Ibrahim, M.Pd., Gr./Jurnal_KBM');
 
 const piketPath = buildDriveFolderPath('Laporan_Piket', 'Rohani Marham');
-assert.strictEqual(piketPath.folderPath, 'SIPJAM/Laporan_Piket/Rohani Marham');
+assert.strictEqual(piketPath.folderPath, 'SIPJAM/Rohani Marham/Laporan_Piket');
 
 const dokumenPath = buildDriveFolderPath('Perangkat_Pembelajaran', 'Setia Ambar Ningsih Mamonto');
-assert.strictEqual(dokumenPath.folderPath, 'SIPJAM/Perangkat_Pembelajaran/Setia Ambar Ningsih Mamonto');
+assert.strictEqual(dokumenPath.folderPath, 'SIPJAM/Setia Ambar Ningsih Mamonto/Perangkat_Pembelajaran');
 
 assert.strictEqual(normalizeDriveTeacherFolder('  Guru/Test:1  '), 'Guru Test 1');
 
-// 3. Verify Google Apps Script webhook implements SIPJAM -> folderFitur -> namaGuru
+// 3. Verify Google Apps Script webhook implements SIPJAM -> namaGuru -> folderFitur
 const gsSrc = fs.readFileSync(path.join(root, 'scripts', 'google-drive-webhook.gs'), 'utf8');
 assert.ok(gsSrc.includes('const ROOT_FOLDER_NAME = "SIPJAM";'), 'Root folder in GAS must be SIPJAM');
 for (const feature of SIPJAM_FEATURE_FOLDERS) {
   assert.ok(gsSrc.includes(`"${feature}"`), `GAS script must include feature folder ${feature}`);
 }
 assert.ok(
-  gsSrc.includes('const featureFolder = getOrCreateFolder(rootFolder, folderFitur);') &&
-    gsSrc.includes('const guruFolder = getOrCreateFolder(featureFolder, namaGuru);') &&
-    gsSrc.includes('const file = guruFolder.createFile(blob);'),
-  'GAS webhook must create featureFolder inside rootFolder (SIPJAM) and guruFolder inside featureFolder'
+  gsSrc.includes('const guruFolder = getOrCreateFolder(rootFolder, namaGuru);') &&
+    gsSrc.includes('const featureFolder = getOrCreateFolder(guruFolder, folderFitur);') &&
+    gsSrc.includes('const file = featureFolder.createFile(blob);'),
+  'GAS webhook must create guruFolder inside rootFolder (SIPJAM) and featureFolder inside guruFolder'
 );
 
-console.log('✅ All SIPJAM -> Fitur -> Nama Guru Drive hierarchy checks passed!');
+console.log('✅ All SIPJAM -> Nama Guru -> Fitur Drive hierarchy checks passed!');
