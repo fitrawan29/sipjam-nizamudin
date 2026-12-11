@@ -91,6 +91,34 @@ async function run() {
 
   const accountModalSrc = fs.readFileSync(path.join(projectRoot, 'src/components/AccountSettingsModal.tsx'), 'utf8');
   check('3.12 AccountSettingsModal.tsx compresses avatar uploads via compressImageToDataUrl', accountModalSrc.includes('compressImageToDataUrl'));
+  check('3.13 AccountSettingsModal.tsx routes avatar uploads to Google Drive without base64 DB fallback', accountModalSrc.includes('uploadToDrive') && !accountModalSrc.includes('setSelectedAvatar(compressedUrl)'));
+
+  const bkSrc = fs.readFileSync(path.join(projectRoot, 'src/components/BkJurnalView.tsx'), 'utf8');
+  check('3.14 BkJurnalView.tsx does not store base64 fallback images into PostgreSQL', !bkSrc.includes('compressImageToDataUrl'));
+
+  const rekapJurnalSrc = fs.readFileSync(path.join(projectRoot, 'src/components/RekapJurnalView.tsx'), 'utf8');
+  check('3.15 RekapJurnalView.tsx does not store base64 fallback images into PostgreSQL', !rekapJurnalSrc.includes('compressImageToDataUrl'));
+
+  const autoAlpaRouteSrc = fs.readFileSync(path.join(projectRoot, 'src/app/api/attendance/auto-alpa/route.ts'), 'utf8');
+  check('3.16 auto-alpa route defaults daily cron to yesterday instead of full-month loop', autoAlpaRouteSrc.includes("dateParam || getWitaYesterdayStr()"));
+
+  const sendRemindersSrc = fs.readFileSync(path.join(projectRoot, 'src/app/api/push/send-reminders/route.ts'), 'utf8');
+  check('3.17 send-reminders route enforces active WITA window, cooldown, and zero select(*)', sendRemindersSrc.includes('isWithinActiveReminderWindow') && sendRemindersSrc.includes('REMINDER_DISPATCH_COOLDOWN_MS') && !sendRemindersSrc.includes(".select('*')"));
+
+  const adminVerifSrc = fs.readFileSync(path.join(projectRoot, 'src/components/AdminVerifView.tsx'), 'utf8');
+  check('3.18 AdminVerifView.tsx consolidates Realtime into 1 channel and avoids select(*)', adminVerifSrc.includes('verif-unified-') && !adminVerifSrc.includes(".select('*')"));
+
+  const broadcastsSrc = fs.readFileSync(path.join(projectRoot, 'src/hooks/useBroadcasts.ts'), 'utf8');
+  check('3.19 useBroadcasts.ts caches announcements with fetchWithCache and limits rows', broadcastsSrc.includes('fetchWithCache') && broadcastsSrc.includes('.limit(50)') && !broadcastsSrc.includes(".select('*')"));
+
+  const workflowSrc = fs.readFileSync(path.join(projectRoot, 'src/lib/workflow.ts'), 'utf8');
+  check('3.20 workflow.ts extends DAILY_STATE_CACHE_TTL_MS to 5 minutes', workflowSrc.includes('5 * 60 * 1000'));
+
+  const migrationScriptExists = fs.existsSync(path.join(projectRoot, 'scripts/migrate-base64-to-gdrive.ts'));
+  check('3.21 scripts/migrate-base64-to-gdrive.ts exists for per-database Google Drive migration', migrationScriptExists);
+
+  const sqlMigrationExists = fs.existsSync(path.join(projectRoot, 'supabase/migrations/20261212_free_tier_1year_sustainability.sql'));
+  check('3.22 20261212_free_tier_1year_sustainability.sql migration exists', sqlMigrationExists);
 
   console.log(`\nSummary: ${passed} passed, ${failed} failed\n`);
   if (failed > 0) process.exit(1);

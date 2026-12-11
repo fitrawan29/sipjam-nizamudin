@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabaseClient';
 import { sendWebPush, PushNotificationPayload } from '@/lib/vapid';
-import { getWitaDateStr, getWitaDayName } from '@/lib/wita';
+import { getWitaDateStr, getWitaDayName, getWitaTimeStr } from '@/lib/wita';
 import {
   getPresensiLeaveCategory,
   isGuruDiPiket,
@@ -27,6 +27,24 @@ export interface ReminderItem {
   url: string;
 }
 
+// Module-level cooldown map to prevent rapid external cron pings from draining free-tier egress
+const REMINDER_DISPATCH_COOLDOWN_MS = 15 * 60 * 1000;
+const lastReminderDispatchMap = new Map<string, number>();
+
+function isWithinActiveReminderWindow(): { active: boolean; reason?: string } {
+  const dayName = getWitaDayName();
+  if (dayName === 'Minggu') {
+    return { active: false, reason: 'Hari Minggu (di luar jam operasional sekolah).' };
+  }
+  const timeStr = getWitaTimeStr(); // HH:MM
+  const [h, m] = timeStr.split(':').map(Number);
+  const mins = (h || 0) * 60 + (m || 0);
+  if (mins < 6 * 60 || mins > 22 * 60) {
+    return { active: false, reason: `Di luar jam operasional (06:00-22:00 WITA, saat ini ${timeStr}).` };
+  }
+  return { active: true };
+}
+
 export async function checkMissingTasks(targetDateStr?: string, targetDayName?: string, filterSekolahId?: string) {
   const todayStr = targetDateStr || getWitaDateStr();
   const todayDay = targetDayName || getWitaDayName();
@@ -50,7 +68,9 @@ export async function checkMissingTasks(targetDateStr?: string, targetDayName?: 
     const sekolahId = school.id;
 
     // A. Fetch data_guru for this school
-    let guruQuery = supabase.from('data_guru').select('*');
+    let guruQuery = supabase
+      .from('data_guru')
+      .select('id, nama_guru, nip, mata_pelajaran, user_id, sekolah_id, wajib_hadir_hanya_mengajar');
     if (sekolahId && sekolahId !== '00000000-0000-0000-0000-000000000000') {
       guruQuery = guruQuery.eq('sekolah_id', sekolahId);
     }
@@ -58,7 +78,9 @@ export async function checkMissingTasks(targetDateStr?: string, targetDayName?: 
     if (!teachers || teachers.length === 0) continue;
 
     // Query school exempt teachers list from pengaturan (pure per-person policy)
-    let pengaturanQuery = supabase.from('pengaturan').select('*');
+    let pengaturanQuery = supabase
+      .from('pengaturan')
+      .select('id, key, value, aturan_kehadiran_guru, guru_hanya_mengajar, sekolah_id');
     if (sekolahId && sekolahId !== '00000000-0000-0000-0000-000000000000') {
       pengaturanQuery = pengaturanQuery.eq('sekolah_id', sekolahId);
     }
@@ -66,7 +88,9 @@ export async function checkMissingTasks(targetDateStr?: string, targetDayName?: 
     const guruHanyaMengajarList = resolveSchoolLegacyGhmList(pengaturanRows || []);
 
     // C. Fetch weekly & today schedule
-    let scheduleQuery = supabase.from('jadwal_pelajaran').select('*');
+    let scheduleQuery = supabase
+      .from('jadwal_pelajaran')
+      .select('id, hari, kelas, mapel, mata_pelajaran, nama_guru, user_id, sekolah_id');
     if (sekolahId && sekolahId !== '00000000-0000-0000-0000-000000000000') {
       scheduleQuery = scheduleQuery.eq('sekolah_id', sekolahId);
     }
@@ -104,13 +128,14 @@ export async function checkMissingTasks(targetDateStr?: string, targetDayName?: 
     const isSchoolDayOff = isHoliday || isWeekendOff;
 
     // C. Fetch presensi for today (Datang & Pulang) + active multi-day leaves
+    const presensiCols = 'id, nama_guru, user_id, timestamp, tipe_absen, jenis_presensi, detail_izin, status_verifikasi, tanggal_mulai, tanggal_selesai, durasi_hari, sekolah_id';
     let presensiQuery = supabase
       .from('presensi_guru')
-      .select('*')
+      .select(presensiCols)
       .ilike('timestamp', `${todayStr}%`);
     let multiLeaveQuery = supabase
       .from('presensi_guru')
-      .select('*')
+      .select(presensiCols)
       .lte('tanggal_mulai', todayStr)
       .gte('tanggal_selesai', todayStr)
       .neq('status_verifikasi', 'Ditolak');
@@ -159,7 +184,10 @@ export async function checkMissingTasks(targetDateStr?: string, targetDayName?: 
     );
 
     // D. Fetch journals for today
-    let jurnalQuery = supabase.from('jurnal_pembelajaran').select('*').eq('tanggal', todayStr);
+    let jurnalQuery = supabase
+      .from('jurnal_pembelajaran')
+      .select('id, nama_guru, user_id, tanggal, kelas, mapel, keterangan, status_verifikasi, sekolah_id')
+      .eq('tanggal', todayStr);
     if (sekolahId && sekolahId !== '00000000-0000-0000-0000-000000000000') {
       jurnalQuery = jurnalQuery.eq('sekolah_id', sekolahId);
     }
@@ -179,7 +207,7 @@ export async function checkMissingTasks(targetDateStr?: string, targetDayName?: 
     // E. Fetch piket assignment and reports for today
     let penugasanQuery = supabase
       .from('penugasan_piket')
-      .select('*')
+      .select('id, hari, guru_nama, guru_nip, guru_id, tipe_petugas, sekolah_id')
       .eq('hari', todayDay)
       .eq('tipe_petugas', 'Guru');
     if (sekolahId && sekolahId !== '00000000-0000-0000-0000-000000000000') {
@@ -190,7 +218,7 @@ export async function checkMissingTasks(targetDateStr?: string, targetDayName?: 
 
     let jadwalPiketQuery = supabase
       .from('jadwal_piket')
-      .select('*')
+      .select('id, hari, daftar_guru, sekolah_id')
       .eq('hari', todayDay);
     if (sekolahId && sekolahId !== '00000000-0000-0000-0000-000000000000') {
       jadwalPiketQuery = jadwalPiketQuery.eq('sekolah_id', sekolahId);
@@ -198,7 +226,10 @@ export async function checkMissingTasks(targetDateStr?: string, targetDayName?: 
     const { data: jadwalPiketRes } = await jadwalPiketQuery;
     const jadwalPiketList = jadwalPiketRes || [];
 
-    let piketLaporanQuery = supabase.from('laporan_piket').select('*').eq('tanggal', todayStr);
+    let piketLaporanQuery = supabase
+      .from('laporan_piket')
+      .select('id, tanggal, guru_pelapor, kehadiran_guru_piket, status_verifikasi, sekolah_id')
+      .eq('tanggal', todayStr);
     if (sekolahId && sekolahId !== '00000000-0000-0000-0000-000000000000') {
       piketLaporanQuery = piketLaporanQuery.eq('sekolah_id', sekolahId);
     }
@@ -210,7 +241,7 @@ export async function checkMissingTasks(targetDateStr?: string, targetDayName?: 
     // F. Fetch active sistem_blok for this school and today
     let blokQuery = supabase
       .from('sistem_blok')
-      .select('*')
+      .select('id, nama_kegiatan, mode_blok, tipe_target, target_guru, target_angkatan, target_kelas, tanggal_mulai, tanggal_selesai, is_full_day, sekolah_id')
       .lte('tanggal_mulai', todayStr)
       .gte('tanggal_selesai', todayStr)
       .order('created_at', { ascending: false });
@@ -501,6 +532,38 @@ export async function GET(req: NextRequest) {
     const sekolahParam = searchParams.get('sekolah_id') || undefined;
     const dryRun = searchParams.get('dry_run') === 'true';
 
+    // Free-tier efficiency guards for live push dispatches (skipped for explicit test/dryRun overrides)
+    if (!dryRun && !dateParam && !dayParam) {
+      const win = isWithinActiveReminderWindow();
+      if (!win.active) {
+        return NextResponse.json({ success: true, skipped: true, reason: win.reason });
+      }
+      const cooldownKey = sekolahParam || 'all';
+      const lastRun = lastReminderDispatchMap.get(cooldownKey) || 0;
+      if (Date.now() - lastRun < REMINDER_DISPATCH_COOLDOWN_MS) {
+        return NextResponse.json({ success: true, skipped: true, reason: 'Cooldown aktif (15 menit).' });
+      }
+    }
+
+    // Fetch active push subscriptions early when dispatching live pushes; skip heavy evaluation if 0 subscribers
+    let subQuery = supabase.from('push_subscriptions').select('id, endpoint, p256dh, auth, user_id, user_nama, sekolah_id');
+    if (sekolahParam) {
+      subQuery = subQuery.eq('sekolah_id', sekolahParam);
+    }
+    const { data: subscriptions } = dryRun ? { data: [] } : await subQuery;
+    const subList = subscriptions || [];
+
+    if (!dryRun && subList.length === 0) {
+      lastReminderDispatchMap.set(sekolahParam || 'all', Date.now());
+      return NextResponse.json({
+        success: true,
+        skipped: true,
+        reason: 'Tidak ada perangkat terdaftar pada push_subscriptions.',
+        summary: { totalMissingTasks: 0, presensiReminders: 0, jurnalReminders: 0, piketReminders: 0, pushesSent: 0, pushErrors: 0 },
+        reminders: []
+      });
+    }
+
     const result = await checkMissingTasks(dateParam, dayParam, sekolahParam);
     const { reminders, todayStr, todayDay } = result;
 
@@ -515,17 +578,11 @@ export async function GET(req: NextRequest) {
       });
     }
 
+    lastReminderDispatchMap.set(sekolahParam || 'all', Date.now());
+
     // Dispatch Web Push Notifications
     let sentCount = 0;
     let failCount = 0;
-
-    // Fetch active push subscriptions
-    let subQuery = supabase.from('push_subscriptions').select('*');
-    if (sekolahParam) {
-      subQuery = subQuery.eq('sekolah_id', sekolahParam);
-    }
-    const { data: subscriptions } = await subQuery;
-    const subList = subscriptions || [];
 
     for (const reminder of reminders) {
       // Find matching subscriptions by user_id or user_nama
@@ -602,6 +659,36 @@ export async function POST(req: NextRequest) {
     const body = await req.json().catch(() => ({}));
     const { date, day, sekolah_id, dry_run } = body;
 
+    if (!dry_run && !date && !day) {
+      const win = isWithinActiveReminderWindow();
+      if (!win.active) {
+        return NextResponse.json({ success: true, skipped: true, reason: win.reason });
+      }
+      const cooldownKey = sekolah_id || 'all';
+      const lastRun = lastReminderDispatchMap.get(cooldownKey) || 0;
+      if (Date.now() - lastRun < REMINDER_DISPATCH_COOLDOWN_MS) {
+        return NextResponse.json({ success: true, skipped: true, reason: 'Cooldown aktif (15 menit).' });
+      }
+    }
+
+    let subQuery = supabase.from('push_subscriptions').select('id, endpoint, p256dh, auth, user_id, user_nama, sekolah_id');
+    if (sekolah_id) {
+      subQuery = subQuery.eq('sekolah_id', sekolah_id);
+    }
+    const { data: subscriptions } = dry_run ? { data: [] } : await subQuery;
+    const subList = subscriptions || [];
+
+    if (!dry_run && subList.length === 0) {
+      lastReminderDispatchMap.set(sekolah_id || 'all', Date.now());
+      return NextResponse.json({
+        success: true,
+        skipped: true,
+        reason: 'Tidak ada perangkat terdaftar pada push_subscriptions.',
+        summary: { totalMissingTasks: 0, presensiReminders: 0, jurnalReminders: 0, piketReminders: 0, pushesSent: 0, pushErrors: 0 },
+        reminders: []
+      });
+    }
+
     const result = await checkMissingTasks(date, day, sekolah_id);
     const { reminders, todayStr, todayDay } = result;
 
@@ -616,16 +703,11 @@ export async function POST(req: NextRequest) {
       });
     }
 
+    lastReminderDispatchMap.set(sekolah_id || 'all', Date.now());
+
     // Dispatch Web Push Notifications
     let sentCount = 0;
     let failCount = 0;
-
-    let subQuery = supabase.from('push_subscriptions').select('*');
-    if (sekolah_id) {
-      subQuery = subQuery.eq('sekolah_id', sekolah_id);
-    }
-    const { data: subscriptions } = await subQuery;
-    const subList = subscriptions || [];
 
     for (const reminder of reminders) {
       const matchedSubs = subList.filter(s => {

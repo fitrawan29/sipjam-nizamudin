@@ -101,7 +101,7 @@ export default function HistoryView({
     if (activeTab === 'presensi') {
       let base = supabase
         .from('presensi_guru')
-        .select('*');
+        .select('id, timestamp, nama_guru, user_id, tipe_absen, jenis_presensi, detail_izin, status_verifikasi, catatan_admin, link_bukti, tanggal_mulai, tanggal_selesai, sekolah_id');
       if (user?.sekolah_id) base = base.eq('sekolah_id', user.sekolah_id);
       if (monthStart && monthEnd) {
         base = base.gte('timestamp', getWitaStartOfDay(monthStart)).lte('timestamp', getWitaEndOfDay(monthEnd));
@@ -112,7 +112,7 @@ export default function HistoryView({
     } else {
       let base = supabase
         .from('jurnal_pembelajaran')
-        .select('*');
+        .select('id, tanggal, timestamp, nama_guru, user_id, mapel, kelas, materi, materi_pembelajaran, konten, kegiatan, kegiatan_pembelajaran, keterangan, status_verifikasi, catatan_admin, link_bukti_foto, foto_kegiatan, sekolah_id');
       if (user?.sekolah_id) base = base.eq('sekolah_id', user.sekolah_id);
       if (monthStart && monthEnd) {
         base = base.gte('tanggal', monthStart).lte('tanggal', monthEnd);

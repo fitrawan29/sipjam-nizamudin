@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabaseClient';
+import { fetchWithCache, invalidateSchoolDataCache } from '@/lib/schoolDataCache';
 import { Pengumuman } from '@/types/database';
 import { AppUser } from '@/types/user';
 
@@ -17,17 +18,27 @@ export function useBroadcasts(
 
   const myUserId = String(user?.id || user?.username || user?.nama || 'user');
 
-  const fetchBroadcasts = async () => {
+  const fetchBroadcasts = async (forceFresh = false) => {
     try {
-      let annQuery = supabase
-        .from('pengumuman')
-        .select('*')
-        .order('is_pinned', { ascending: false })
-        .order('created_at', { ascending: false });
-      if (user?.sekolah_id) {
-        annQuery = annQuery.eq('sekolah_id', user.sekolah_id);
-      }
-      const { data: annData } = await annQuery;
+      const sid = user?.sekolah_id || 'global';
+      const annData = await fetchWithCache<Pengumuman[]>(
+        `pengumuman:${sid}`,
+        10 * 60 * 1000,
+        async () => {
+          let annQuery = supabase
+            .from('pengumuman')
+            .select('id, judul, konten, lampiran_url, mode, penulis_nama, penulis_role, sasaran, is_pinned, created_at, updated_at, sekolah_id')
+            .order('is_pinned', { ascending: false })
+            .order('created_at', { ascending: false })
+            .limit(50);
+          if (user?.sekolah_id) {
+            annQuery = annQuery.eq('sekolah_id', user.sekolah_id);
+          }
+          const { data } = await annQuery;
+          return (data || []) as Pengumuman[];
+        },
+        { forceFresh }
+      );
       if (!annData) return;
 
       // Filter by sasaran based on role
@@ -76,7 +87,8 @@ export function useBroadcasts(
     const scheduleBroadcastRefresh = () => {
       if (broadcastTimer) clearTimeout(broadcastTimer);
       broadcastTimer = setTimeout(() => {
-        fetchBroadcasts();
+        invalidateSchoolDataCache('pengumuman');
+        fetchBroadcasts(true);
       }, 1500);
     };
 

@@ -141,15 +141,15 @@ export function getReminderConfig(userId?: string): { enabled: boolean; interval
     const storedEnabled = safeGetStorageItem(getReminderEnabledKey(userId));
     const enabled = storedEnabled !== null ? storedEnabled === 'true' : true;
     const storedInterval = safeGetStorageItem(getReminderIntervalKey(userId));
-    const intervalMinutes = storedInterval ? parseInt(storedInterval, 10) : 5;
-    const validMinutes = isNaN(intervalMinutes) || intervalMinutes < 1 ? 5 : intervalMinutes;
+    const intervalMinutes = storedInterval ? parseInt(storedInterval, 10) : 15;
+    const validMinutes = isNaN(intervalMinutes) || intervalMinutes < 1 ? 15 : intervalMinutes;
     return {
       enabled,
       intervalMs: validMinutes * 60 * 1000,
       intervalMinutes: validMinutes,
     };
   } catch {
-    return { enabled: true, intervalMs: 300_000, intervalMinutes: 5 };
+    return { enabled: true, intervalMs: 900_000, intervalMinutes: 15 };
   }
 }
 
@@ -395,6 +395,12 @@ export function TeacherReminderManager({ user, onNavigate }: TeacherReminderMana
 
   const checkReminders = useCallback(async () => {
     if (!isGuru || !user) return;
+
+    // Skip reminder polling on Sunday or outside school active hours (06:00-22:00 WITA) to save Supabase egress
+    const nowWitaDay = getWitaDayName();
+    if (nowWitaDay === 'Minggu') return;
+    const nowWitaMins = parseTimeToMinutes(getWitaTimeStr());
+    if (nowWitaMins < 6 * 60 || nowWitaMins > 22 * 60) return;
     
     // Check if user disabled auto reminders entirely
     const currentConfig = getReminderConfig(user?.id);

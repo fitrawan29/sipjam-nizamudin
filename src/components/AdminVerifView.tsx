@@ -156,17 +156,17 @@ export default function AdminVerifView({
   // Load Auxiliary Master Data
   const loadAuxData = useCallback(async () => {
     try {
-      let kalenderQ = supabase.from('kalender_pendidikan').select('*');
+      let kalenderQ = supabase.from('kalender_pendidikan').select('id, tanggal, tanggal_mulai, tanggal_selesai, tipe, keterangan, sekolah_id');
       if (user?.sekolah_id) {
         kalenderQ = kalenderQ.or(`sekolah_id.eq.${user.sekolah_id},sekolah_id.is.null,sekolah_id.eq.00000000-0000-0000-0000-000000000000`);
       }
 
       let usersQ = supabase.from('users').select('id, nama, username, role');
-      let teachersQ = supabase.from('data_guru').select('*').order('nama_guru', { ascending: true });
-      let piketQ = supabase.from('jadwal_piket').select('*');
-      let jadwalQ = supabase.from('jadwal_pelajaran').select('*');
-      let penugasanQ = supabase.from('penugasan_piket').select('*');
-      let pengaturanQ = supabase.from('pengaturan').select('*');
+      let teachersQ = supabase.from('data_guru').select('id, nip, nama_guru, mata_pelajaran, status, user_id, sekolah_id, wajib_hadir_hanya_mengajar').order('nama_guru', { ascending: true });
+      let piketQ = supabase.from('jadwal_piket').select('id, hari, daftar_guru, sekolah_id');
+      let jadwalQ = supabase.from('jadwal_pelajaran').select('id, hari, jam_mulai, jam_selesai, kelas, mata_pelajaran, mapel, nama_guru, user_id, sekolah_id');
+      let penugasanQ = supabase.from('penugasan_piket').select('id, hari, guru_nama, guru_nip, guru_id, tipe_petugas, sekolah_id');
+      let pengaturanQ = supabase.from('pengaturan').select('id, key, value, aturan_kehadiran_guru, guru_hanya_mengajar, sekolah_id');
 
       if (user?.sekolah_id) {
         usersQ = usersQ.eq('sekolah_id', user.sekolah_id);
@@ -228,7 +228,7 @@ export default function AdminVerifView({
       if (pengaturanRes.data) {
         setAturanGlobal(resolveSchoolAturanKehadiran(pengaturanRes.data));
 
-        const hsRow = pengaturanRes.data.find((p: any) => p.key === 'hari_sekolah' || p.hari_sekolah);
+        const hsRow: any = pengaturanRes.data.find((p: any) => p.key === 'hari_sekolah' || p.hari_sekolah);
         if (hsRow) {
           const hsVal = parseInt(hsRow.value || hsRow.hari_sekolah, 10);
           if (!isNaN(hsVal)) setHariSekolah(hsVal);
@@ -293,15 +293,12 @@ export default function AdminVerifView({
     };
 
     const rtFilter = user?.sekolah_id ? { filter: `sekolah_id=eq.${user.sekolah_id}` } : {};
-    const channelPresensi = supabase
-      .channel(`verif-presensi-${user?.sekolah_id || 'global'}`)
+    const channelUnified = supabase
+      .channel(`verif-unified-${user?.sekolah_id || 'global'}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'presensi_guru', ...rtFilter }, () => scheduleVerifRefresh('Presensi'))
-      .subscribe();
-
-    const channelJurnal = supabase
-      .channel(`verif-jurnal-${user?.sekolah_id || 'global'}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'jurnal_pembelajaran', ...rtFilter }, () => scheduleVerifRefresh('Jurnal'))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'jurnal_bk', ...rtFilter }, () => scheduleVerifRefresh('Jurnal'))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'laporan_piket', ...rtFilter }, () => scheduleVerifRefresh('Piket'))
       .subscribe();
 
     const handleBkUpdated = () => {
@@ -311,27 +308,25 @@ export default function AdminVerifView({
       window.addEventListener('sipjam:jurnal_bk_updated', handleBkUpdated);
     }
 
-    const channelPiket = supabase
-      .channel(`verif-piket-${user?.sekolah_id || 'global'}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'laporan_piket', ...rtFilter }, () => scheduleVerifRefresh('Piket'))
-      .subscribe();
-
     return () => {
       if (verifDebounceTimer) clearTimeout(verifDebounceTimer);
       if (typeof window !== 'undefined') {
         window.removeEventListener('sipjam:jurnal_bk_updated', handleBkUpdated);
       }
-      supabase.removeChannel(channelPresensi);
-      supabase.removeChannel(channelJurnal);
-      supabase.removeChannel(channelPiket);
+      supabase.removeChannel(channelUnified);
     };
   }, [user?.sekolah_id]);
+
+  const VERIF_PRESENSI_COLS = 'id, timestamp, nama_guru, user_id, tipe_absen, jenis_presensi, detail_izin, status_verifikasi, catatan_admin, keterlambatan_detik, durasi_hari, memerlukan_persetujuan_admin, tanggal_mulai, tanggal_selesai, is_auto_checkout, link_bukti, sekolah_id';
+  const VERIF_JURNAL_COLS = 'id, tanggal, timestamp, nama_guru, user_id, mapel, kelas, jam_ke, materi, materi_pembelajaran, kegiatan, kegiatan_pembelajaran, konten, keterangan, status_verifikasi, catatan_admin, link_bukti_foto, foto_kegiatan, lokasi, latitude, longitude, sekolah_id';
+  const VERIF_BK_COLS = 'id, tanggal, waktu, nama_guru, guru_id, user_id, nama_siswa, kelas, bidang_bimbingan, jenis_layanan, tempat_layanan, catatan, tindak_lanjut, status, status_verifikasi, catatan_admin, link_dokumen, created_at, updated_at, sekolah_id';
+  const VERIF_PIKET_COLS = 'id, tanggal, timestamp, guru_pelapor, kehadiran_guru_piket, user_id, status_verifikasi, catatan_admin, catatan_apel, link_foto, sekolah_id';
 
   const loadData = async () => {
     setLoading(true);
     try {
       if (activeTab === 'Presensi') {
-        let query = supabase.from('presensi_guru').select('*');
+        let query = supabase.from('presensi_guru').select(VERIF_PRESENSI_COLS);
         if (user?.sekolah_id) {
           query = query.eq('sekolah_id', user.sekolah_id);
         }
@@ -352,7 +347,7 @@ export default function AdminVerifView({
           try {
             let multiQ = supabase
               .from('presensi_guru')
-              .select('*')
+              .select(VERIF_PRESENSI_COLS)
               .lte('tanggal_mulai', targetD)
               .not('tanggal_mulai', 'is', null)
               .neq('status_verifikasi', 'Ditolak');
@@ -384,7 +379,7 @@ export default function AdminVerifView({
         }
         setPresensiList(combinedData);
       } else if (activeTab === 'Jurnal') {
-        let query = supabase.from('jurnal_pembelajaran').select('*');
+        let query = supabase.from('jurnal_pembelajaran').select(VERIF_JURNAL_COLS);
         if (user?.sekolah_id) {
           query = query.eq('sekolah_id', user.sekolah_id);
         }
@@ -393,7 +388,7 @@ export default function AdminVerifView({
         }
         query = query.order('timestamp', { ascending: false }).limit(200);
 
-        let bkQuery = supabase.from('jurnal_bk').select('*');
+        let bkQuery = supabase.from('jurnal_bk').select(VERIF_BK_COLS);
         if (date) {
           bkQuery = bkQuery.eq('tanggal', date);
         }
@@ -452,8 +447,8 @@ export default function AdminVerifView({
           try {
             const startOfDay = getWitaStartOfDay(targetD);
             const endOfDay = getWitaEndOfDay(targetD);
-            let pSingleQ = supabase.from('presensi_guru').select('*').gte('timestamp', startOfDay).lte('timestamp', endOfDay);
-            let pMultiQ = supabase.from('presensi_guru').select('*').lte('tanggal_mulai', targetD).not('tanggal_mulai', 'is', null).neq('status_verifikasi', 'Ditolak');
+            let pSingleQ = supabase.from('presensi_guru').select(VERIF_PRESENSI_COLS).gte('timestamp', startOfDay).lte('timestamp', endOfDay);
+            let pMultiQ = supabase.from('presensi_guru').select(VERIF_PRESENSI_COLS).lte('tanggal_mulai', targetD).not('tanggal_mulai', 'is', null).neq('status_verifikasi', 'Ditolak');
             if (user?.sekolah_id) {
               pSingleQ = pSingleQ.eq('sekolah_id', user.sekolah_id);
               pMultiQ = pMultiQ.eq('sekolah_id', user.sekolah_id);
@@ -478,7 +473,7 @@ export default function AdminVerifView({
           }
         }
       } else if (activeTab === 'Piket') {
-        let query = supabase.from('laporan_piket').select('*');
+        let query = supabase.from('laporan_piket').select(VERIF_PIKET_COLS);
         if (user?.sekolah_id) {
           query = query.eq('sekolah_id', user.sekolah_id);
         }

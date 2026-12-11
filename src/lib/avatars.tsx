@@ -1,4 +1,5 @@
 import React from 'react';
+import { getGoogleDriveThumbnailUrl } from './imageUrl';
 
 export interface AvatarItem {
   id: string;
@@ -306,7 +307,8 @@ export function renderUserAvatar(avatarId?: string | null, className: string = '
       avatarId.startsWith('https://') ||
       avatarId.startsWith('/'))
   ) {
-    return <img src={avatarId} alt="Avatar" className={`${className} rounded-full object-cover`} />;
+    const resolvedSrc = getGoogleDriveThumbnailUrl(avatarId, 320) || avatarId;
+    return <img src={resolvedSrc} alt="Avatar" className={`${className} rounded-full object-cover`} />;
   }
   const match = AVATAR_LIST.find((a) => a.id === avatarId) || AVATAR_LIST[0];
   return match.svg(className);

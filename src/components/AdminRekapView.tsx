@@ -207,7 +207,7 @@ export default function AdminRekapView({
         fetchAllRows(() => {
           let guruQuery = supabase
             .from('data_guru')
-            .select('*')
+            .select('id, nip, nama_guru, mata_pelajaran, status, user_id, sekolah_id, wajib_hadir_hanya_mengajar')
             .not('nama_guru', 'ilike', '%test guru%')
             .not('nama_guru', 'ilike', '%guru test%')
             .order('nama_guru', { ascending: true });
@@ -236,7 +236,7 @@ export default function AdminRekapView({
         fetchAllRows(() => {
           let presensiQuery = supabase
             .from('presensi_guru')
-            .select('*')
+            .select('id, nama_guru, user_id, timestamp, tipe_absen, jenis_presensi, detail_izin, status_verifikasi, keterlambatan_detik, durasi_hari, tanggal_mulai, tanggal_selesai, is_auto_checkout, sekolah_id')
             .gte('timestamp', start)
             .lte('timestamp', end)
             .neq('status_verifikasi', 'Ditolak')
@@ -249,7 +249,7 @@ export default function AdminRekapView({
         fetchAllRows(() => {
           let multiDayQuery = supabase
             .from('presensi_guru')
-            .select('*')
+            .select('id, nama_guru, user_id, timestamp, tipe_absen, jenis_presensi, detail_izin, status_verifikasi, keterlambatan_detik, durasi_hari, tanggal_mulai, tanggal_selesai, is_auto_checkout, sekolah_id')
             .lte('tanggal_mulai', endDateStr)
             .gte('tanggal_selesai', startDateStr)
             .neq('status_verifikasi', 'Ditolak')
@@ -300,7 +300,7 @@ export default function AdminRekapView({
       const { data: jurnal } = await fetchAllRows(() => {
         let jurnalQuery = supabase
           .from('jurnal_pembelajaran')
-          .select('*')
+          .select('id, nama_guru, user_id, tanggal, jam_ke, kelas, mapel, materi, kegiatan, keterangan, status_verifikasi, sekolah_id')
           .not('nama_guru', 'ilike', '%test guru%')
           .not('nama_guru', 'ilike', '%guru test%')
           .gte('tanggal', startDateStr)
@@ -360,10 +360,10 @@ export default function AdminRekapView({
         calLiburQ = calLiburQ.or(`sekolah_id.eq.${user.sekolah_id},sekolah_id.is.null,sekolah_id.eq.00000000-0000-0000-0000-000000000000`);
       }
 
-      let cfgQ = supabase.from('pengaturan').select('*');
-      let jdwlQ = supabase.from('jadwal_pelajaran').select('*');
-      let penugasanPiketQ = supabase.from('penugasan_piket').select('*').eq('tipe_petugas', 'Guru');
-      let jadwalPiketQ = supabase.from('jadwal_piket').select('*');
+      let cfgQ = supabase.from('pengaturan').select('id, key, value, aturan_kehadiran_guru, guru_hanya_mengajar, sekolah_id');
+      let jdwlQ = supabase.from('jadwal_pelajaran').select('id, hari, kelas, mapel, mata_pelajaran, nama_guru, user_id, sekolah_id');
+      let penugasanPiketQ = supabase.from('penugasan_piket').select('id, hari, guru_nama, guru_nip, guru_id, tipe_petugas, sekolah_id').eq('tipe_petugas', 'Guru');
+      let jadwalPiketQ = supabase.from('jadwal_piket').select('id, hari, daftar_guru, sekolah_id');
       if (user?.sekolah_id) {
         cfgQ = cfgQ.eq('sekolah_id', user.sekolah_id);
         jdwlQ = jdwlQ.eq('sekolah_id', user.sekolah_id);

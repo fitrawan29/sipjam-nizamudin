@@ -5,6 +5,8 @@ import { supabase, masterSupabase } from '@/lib/supabaseClient';
 import { showToast } from '@/lib/toast';
 import { AVATAR_LIST, renderUserAvatar } from '@/lib/avatars';
 import { compressImageToDataUrl } from '@/lib/imageCompress';
+import { uploadToDrive, dataUrlToFile } from '@/lib/driveUpload';
+import { getGoogleDriveThumbnailUrl } from '@/lib/imageUrl';
 import {
   isPushNotificationSupported,
   getPushSubscription,
@@ -246,15 +248,37 @@ export default function AccountSettingsModal({
     }
 
     const compressedUrl = await compressImageToDataUrl(file, {
-      maxDim: 160,
-      quality: 0.72,
-      maxChars: 30_000,
+      maxDim: 240,
+      quality: 0.78,
+      maxChars: 80_000,
     });
     if (!compressedUrl) {
       showToast('Gagal Memproses Foto', 'Ukuran gambar hasil kompresi masih terlalu besar. Pilih gambar lain atau gunakan avatar bawaan.', 'warning');
       return;
     }
-    setSelectedAvatar(compressedUrl);
+
+    try {
+      showToast('Mengunggah Foto', 'Mengunggah foto profil ke Google Drive...', 'info');
+      const avatarFile = dataUrlToFile(compressedUrl, `avatar_${user?.id || 'user'}.jpg`);
+      const driveUrl = await uploadToDrive(
+        avatarFile,
+        nama || user?.nama || 'Pengguna',
+        'Avatar_Profil',
+        'Avatar',
+        undefined,
+        undefined,
+        user?.sekolah_id
+      );
+      if (driveUrl && !driveUrl.startsWith('gagal')) {
+        setSelectedAvatar(driveUrl);
+        showToast('Foto Siap Disimpan', 'Foto profil berhasil diunggah ke Google Drive. Klik Simpan Perubahan.', 'success');
+      } else {
+        showToast('Upload Gagal', 'Gagal mengunggah foto ke Google Drive. Silakan coba lagi atau gunakan avatar bawaan.', 'warning');
+      }
+    } catch (uploadErr: any) {
+      console.warn('[AccountSettingsModal] Avatar Drive upload failed:', uploadErr);
+      showToast('Upload Gagal', 'Gagal mengunggah foto ke Google Drive. Database tidak menyimpan foto lokal agar tetap hemat kuota.', 'warning');
+    }
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -500,7 +524,7 @@ export default function AccountSettingsModal({
               <div className="mb-2.5 p-2.5 neu-inset rounded-xl flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
                   <div className="w-9 h-9 rounded-full overflow-hidden ring-2 ring-[#0F766E] shrink-0">
-                    <img src={selectedAvatar} alt="Avatar Kustom" className="w-full h-full object-cover" />
+                    <img src={getGoogleDriveThumbnailUrl(selectedAvatar, 320) || selectedAvatar} alt="Avatar Kustom" className="w-full h-full object-cover" />
                   </div>
                   <div>
                     <span className="text-xs font-bold text-[#0F766E] dark:text-teal-300 flex items-center gap-1">

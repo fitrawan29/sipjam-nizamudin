@@ -307,12 +307,12 @@ export default function PiketView({ user, statusKepalaSekolah }: { user: any; st
           isRealtimeConnected = status === 'SUBSCRIBED';
         });
 
-      // Fallback polling (60s) ONLY when Realtime is disconnected and tab is visible
+      // Fallback polling (180s) ONLY when Realtime is disconnected and tab is visible
       const pollTimer = setInterval(() => {
         if (isRealtimeConnected) return;
         if (typeof document !== 'undefined' && document.hidden) return;
         fetchTodayScanData();
-      }, 60000);
+      }, 180000);
 
       let lastVisibleScanFetch = Date.now();
       const handleVisibilityChange = () => {
@@ -1265,8 +1265,9 @@ export default function PiketView({ user, statusKepalaSekolah }: { user: any; st
         setPiketLockInfo(res.lockInfo);
         if (res.success && res.lockInfo.lockId) {
           activeLockIdRef.current = res.lockInfo.lockId;
-          // Start 60-second heartbeat
+          // Start 60-second heartbeat (skip when tab is hidden)
           heartbeatTimer = setInterval(async () => {
+            if (typeof document !== 'undefined' && document.hidden) return;
             if (activeLockIdRef.current) {
               const refreshRes = await refreshPiketLock(supabase, activeLockIdRef.current, userId);
               if (refreshRes.success) {

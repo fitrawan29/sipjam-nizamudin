@@ -367,10 +367,10 @@ export default function AdminDataView({ user, initialTab }: AdminDataViewProps) 
     const schoolId = user?.sekolah_id || 'a0000000-0000-0000-0000-000000000001';
     try {
       const [guruRes, mapelRes, jadwalRes, gmRes] = await Promise.all([
-        supabase.from('data_guru').select('*').eq('sekolah_id', schoolId),
-        supabase.from('data_mapel').select('*').eq('sekolah_id', schoolId),
-        supabase.from('jadwal_pelajaran').select('*').eq('sekolah_id', schoolId),
-        supabase.from('guru_mapel').select('*').eq('sekolah_id', schoolId),
+        supabase.from('data_guru').select('id, nip, nama_guru, mata_pelajaran, user_id, sekolah_id').eq('sekolah_id', schoolId),
+        supabase.from('data_mapel').select('id, nama_mata_pelajaran, nama_mapel, kode_mapel, kategori, kelompok, sekolah_id').eq('sekolah_id', schoolId),
+        supabase.from('jadwal_pelajaran').select('id, hari, kelas, mapel, mata_pelajaran, nama_guru, user_id, sekolah_id').eq('sekolah_id', schoolId),
+        supabase.from('guru_mapel').select('id, guru_id, nip, nama_guru, mapel_id, nama_mapel, mapel_singkat, kelas, sekolah_id').eq('sekolah_id', schoolId),
       ]);
       const guruList = guruRes.data || [];
       const mapelList = mapelRes.data || [];

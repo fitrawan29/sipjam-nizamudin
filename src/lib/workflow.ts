@@ -2244,7 +2244,7 @@ interface CachedDailyState {
 }
 const dailyStateBrowserCache = new Map<string, CachedDailyState>();
 const inFlightDailyState = new Map<string, Promise<GuruDailyState>>();
-const DAILY_STATE_CACHE_TTL_MS = 60 * 1000; // 60-second in-memory session cache to eliminate egress bursts
+const DAILY_STATE_CACHE_TTL_MS = 5 * 60 * 1000; // 5-minute in-memory session cache synced with polling/realtime
 
 export function invalidateGuruDailyStateCache(teacherKey?: string): void {
   if (teacherKey) {
@@ -2399,7 +2399,7 @@ async function computeGuruDailyState(namaGuru: string, username?: string, userId
     if (isBrowserRuntime) {
       cal = await getCachedKalenderToday(todayStr, sekolahId);
     } else {
-      let calQuery = supabase.from('kalender_pendidikan').select('*').eq('tanggal', todayStr);
+      let calQuery = supabase.from('kalender_pendidikan').select('id, tanggal, tipe, keterangan, sekolah_id').eq('tanggal', todayStr);
       if (sekolahId) {
         calQuery = calQuery.or(`sekolah_id.eq.${sekolahId},sekolah_id.is.null,sekolah_id.eq.00000000-0000-0000-0000-000000000000`);
       }
@@ -2508,7 +2508,7 @@ async function computeGuruDailyState(namaGuru: string, username?: string, userId
           return false;
         });
       } else {
-        let tQ = supabase.from('data_guru').select('*');
+        let tQ = supabase.from('data_guru').select('id, nip, nama_guru, mata_pelajaran, status, user_id, sekolah_id, wajib_hadir_hanya_mengajar');
         if (sekolahId) {
           tQ = tQ.eq('sekolah_id', sekolahId);
         }
@@ -2522,7 +2522,7 @@ async function computeGuruDailyState(namaGuru: string, username?: string, userId
         const { data: tDataRaw, error: tErrQuery } = await tQ;
         tData = tDataRaw || [];
         if (tErrQuery || !tData || tData.length === 0) {
-          let fbTQ = supabase.from('data_guru').select('*');
+          let fbTQ = supabase.from('data_guru').select('id, nip, nama_guru, mata_pelajaran, status, sekolah_id, wajib_hadir_hanya_mengajar');
           if (sekolahId) fbTQ = fbTQ.eq('sekolah_id', sekolahId);
           const fbRes = await fbTQ;
           const allSchoolTeachers = Array.isArray(fbRes.data) ? fbRes.data : [];
@@ -2605,12 +2605,12 @@ async function computeGuruDailyState(namaGuru: string, username?: string, userId
           schedules = await getCachedJadwalPelajaran(sekolahId);
           cachedWeeklySchedules = schedules;
         } else {
-          let allJadwalQ = supabase.from('jadwal_pelajaran').select('*');
+          let allJadwalQ = supabase.from('jadwal_pelajaran').select('id, hari, jam_mulai, jam_selesai, kelas, mata_pelajaran, mapel, nama_guru, user_id, sekolah_id');
           if (sekolahId) allJadwalQ = allJadwalQ.eq('sekolah_id', sekolahId);
           const { data: allJadwalData, error: jErr } = await allJadwalQ;
           schedules = (allJadwalData && !jErr) ? allJadwalData : [];
           if (schedules.length === 0 && sekolahId) {
-            const fbRes = await supabase.from('jadwal_pelajaran').select('*');
+            const fbRes = await supabase.from('jadwal_pelajaran').select('id, hari, jam_mulai, jam_selesai, kelas, mata_pelajaran, mapel, nama_guru, user_id, sekolah_id');
             if (Array.isArray(fbRes.data)) schedules = fbRes.data;
           }
           cachedWeeklySchedules = schedules;
@@ -2807,7 +2807,7 @@ async function computeGuruDailyState(namaGuru: string, username?: string, userId
       } else {
         let penugasanQuery = supabase
           .from('penugasan_piket')
-          .select('*')
+          .select('id, hari, guru_nama, guru_nip, guru_id, tipe_petugas, sekolah_id')
           .eq('hari', selectedHari)
           .eq('tipe_petugas', 'Guru');
         if (sekolahId) penugasanQuery = penugasanQuery.eq('sekolah_id', sekolahId);
@@ -2852,7 +2852,7 @@ async function computeGuruDailyState(namaGuru: string, username?: string, userId
         if (isBrowserRuntime) {
           jpiket = await getCachedJadwalPiket(selectedHari, sekolahId);
         } else {
-          let jpQuery = supabase.from('jadwal_piket').select('*').eq('hari', selectedHari);
+          let jpQuery = supabase.from('jadwal_piket').select('id, hari, daftar_guru, sekolah_id').eq('hari', selectedHari);
           if (sekolahId) jpQuery = jpQuery.eq('sekolah_id', sekolahId);
           const { data } = await jpQuery;
           jpiket = data;
@@ -2893,9 +2893,10 @@ async function computeGuruDailyState(namaGuru: string, username?: string, userId
     // 4. Cek Presensi Hari Ini
     // Ambil SEMUA presensi guru ini (tanpa filter timestamp range yang bisa gagal karena format campuran)
     // Lalu filter manual berdasarkan tanggal
+    const presensiStateCols = 'id, timestamp, nama_guru, user_id, tipe_absen, jenis_presensi, detail_izin, status_verifikasi, tanggal_mulai, tanggal_selesai, durasi_hari, is_auto_checkout, catatan_admin, link_bukti, sekolah_id';
     let presensiQuery = supabase
       .from('presensi_guru')
-      .select('*')
+      .select(presensiStateCols)
       .order('timestamp', { ascending: false })
       .limit(30);
     
@@ -2910,14 +2911,15 @@ async function computeGuruDailyState(namaGuru: string, username?: string, userId
     }
 
     const { data: allPresensiRaw, error: presensiErr } = await presensiQuery;
-    let allPresensi = allPresensiRaw;
+    let allPresensi: any[] | null = allPresensiRaw;
     const hasNameAliasDiff = Boolean(
       teacherCanonicalNama &&
       normalizeTeacherIdentityName(teacherCanonicalNama) !== normalizeTeacherIdentityName(cleanTeacherName)
     );
     if ((presensiErr || !allPresensi || allPresensi.length === 0 || hasNameAliasDiff) && (cleanTeacherName || teacherFirstToken)) {
       const needle = teacherFirstToken.length >= 2 ? teacherFirstToken : cleanTeacherName;
-      let fbPresensiQuery = supabase.from('presensi_guru').select('*').order('timestamp', { ascending: false }).limit(50);
+      const presensiFallbackCols = 'id, timestamp, nama_guru, tipe_absen, jenis_presensi, detail_izin, status_verifikasi, tanggal_mulai, tanggal_selesai, durasi_hari, is_auto_checkout, catatan_admin, link_bukti, sekolah_id';
+      let fbPresensiQuery = supabase.from('presensi_guru').select(presensiFallbackCols).order('timestamp', { ascending: false }).limit(50);
       if (sekolahId) fbPresensiQuery = fbPresensiQuery.eq('sekolah_id', sekolahId);
       fbPresensiQuery = fbPresensiQuery.ilike('nama_guru', `%${needle}%`);
       const fbRes = await fbPresensiQuery;
@@ -3064,9 +3066,10 @@ async function computeGuruDailyState(namaGuru: string, username?: string, userId
 
     if (state.isPiket) {
       // Cek Laporan Piket - juga handle format timestamp campuran
+      const piketStateCols = 'id, tanggal, timestamp, guru_pelapor, kehadiran_guru_piket, user_id, status_verifikasi, catatan_admin, kondisi_umum, sekolah_id';
       let piketQuery = supabase
         .from('laporan_piket')
-        .select('*')
+        .select(piketStateCols)
         .eq('tanggal', todayStr);
       
       if (sekolahId) {
@@ -3083,7 +3086,7 @@ async function computeGuruDailyState(namaGuru: string, username?: string, userId
       let lp = lpRaw;
       if ((lpErr || !lp || lp.length === 0 || hasNameAliasDiff) && (teacherFirstToken || cleanTeacherName)) {
         const needle = teacherFirstToken.length >= 2 ? teacherFirstToken : cleanTeacherName;
-        let fbPiketQuery = supabase.from('laporan_piket').select('*').eq('tanggal', todayStr);
+        let fbPiketQuery = supabase.from('laporan_piket').select(piketStateCols).eq('tanggal', todayStr);
         if (sekolahId) fbPiketQuery = fbPiketQuery.eq('sekolah_id', sekolahId);
         fbPiketQuery = fbPiketQuery.ilike('guru_pelapor', `%${needle}%`);
         const fbRes = await fbPiketQuery;
@@ -3107,9 +3110,10 @@ async function computeGuruDailyState(namaGuru: string, username?: string, userId
     // 4. Jadwal KBM sudah dipopulasikan di awal untuk hari berjalan, tidak di-clear ketika isDinasLuar
 
     // 5. Cek Jurnal
+    const jurnalStateCols = 'id, tanggal, timestamp, nama_guru, user_id, mapel, kelas, jam_ke, materi, kegiatan, konten, keterangan, status_verifikasi, catatan_admin, foto_kegiatan, link_bukti_foto, lokasi, lokasi_kbm, sekolah_id';
     let jurnalQuery = supabase
       .from('jurnal_pembelajaran')
-      .select('*')
+      .select(jurnalStateCols)
       .eq('tanggal', todayStr);
     
     if (sekolahId) {
@@ -3130,7 +3134,7 @@ async function computeGuruDailyState(namaGuru: string, username?: string, userId
     let jurnal = jurnalRaw;
     if ((jurnalErr || !jurnal || jurnal.length === 0 || hasNameAliasDiff) && (teacherFirstToken || cleanTeacherName)) {
       const needle = teacherFirstToken.length >= 2 ? teacherFirstToken : cleanTeacherName;
-      let fbJurnalQuery = supabase.from('jurnal_pembelajaran').select('*').eq('tanggal', todayStr);
+      let fbJurnalQuery = supabase.from('jurnal_pembelajaran').select(jurnalStateCols).eq('tanggal', todayStr);
       if (sekolahId) fbJurnalQuery = fbJurnalQuery.eq('sekolah_id', sekolahId);
       fbJurnalQuery = fbJurnalQuery.or(`nama_guru.ilike."%${needle}%",keterangan.ilike."%Menggantikan:%${needle}%"`);
       const fbRes = await fbJurnalQuery;
@@ -3170,9 +3174,10 @@ async function computeGuruDailyState(namaGuru: string, username?: string, userId
     // 5b. Cek Jurnal BK untuk Guru BK (atau pemilik layanan Bimbingan & Konseling)
     if (isTeacherBk && !isOptionalEntityUnavailable(`jurnal_bk:${sekolahId || 'global'}`)) {
       try {
+        const bkStateCols = 'id, tanggal, waktu, nama_guru, guru_id, user_id, bidang_bimbingan, jenis_layanan, kelas, catatan, tindak_lanjut, status_verifikasi, catatan_admin, link_dokumen, created_at, updated_at, sekolah_id';
         let bkQuery = supabase
           .from('jurnal_bk')
-          .select('*')
+          .select(bkStateCols)
           .eq('tanggal', todayStr);
 
         if (sekolahId) {
@@ -3197,7 +3202,7 @@ async function computeGuruDailyState(namaGuru: string, username?: string, userId
         if ((bkErr && !isSchemaCacheOrMissingTableError(bkErr)) || (!bkErr && bkEntries.length === 0 && (hasNameAliasDiff || teacherFirstToken.length >= 2))) {
           const bkNeedle = teacherFirstToken.length >= 2 ? teacherFirstToken : cleanTeacherName;
           if (bkNeedle) {
-            let fbBkQuery = supabase.from('jurnal_bk').select('*').eq('tanggal', todayStr);
+            let fbBkQuery = supabase.from('jurnal_bk').select(bkStateCols).eq('tanggal', todayStr);
             if (sekolahId) fbBkQuery = fbBkQuery.eq('sekolah_id', sekolahId);
             fbBkQuery = fbBkQuery.ilike('nama_guru', `%${bkNeedle}%`);
             const fbRes = await fbBkQuery;

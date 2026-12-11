@@ -84,6 +84,11 @@ function getDayNameFromDate(dateStr: string): string {
   return days[new Date(cleanDate + 'T12:00:00+08:00').getDay()];
 }
 
+const PRESENSI_EVAL_COLS = 'id, nama_guru, user_id, timestamp, tipe_absen, jenis_presensi, detail_izin, status_verifikasi, tanggal_mulai, tanggal_selesai, durasi_hari, link_bukti, is_auto_checkout, sekolah_id';
+const JURNAL_EVAL_COLS = 'id, nama_guru, user_id, sekolah_id, tanggal, kelas, mapel, keterangan, status_verifikasi, materi, kegiatan, jam_ke';
+const JADWAL_EVAL_COLS = 'id, hari, nama_guru, user_id, sekolah_id, kelas, mapel, mata_pelajaran, jam_mulai, jam_selesai';
+const evaluatedPastDatesCache = new Set<string>();
+
 /**
  * Evaluates attendance submissions for a given date after midnight rollover (00:00 WITA).
  * - Converts rejected-but-unresubmitted records to 'Alpa'.
@@ -117,7 +122,7 @@ export async function evaluateAndApplyAutoAlpa(
 
   let query = supabase
     .from('presensi_guru')
-    .select('*')
+    .select(PRESENSI_EVAL_COLS)
     .gte('timestamp', startOfDay)
     .lte('timestamp', endOfDay);
 
@@ -140,7 +145,7 @@ export async function evaluateAndApplyAutoAlpa(
   // Multi-day leave spans [tanggal_mulai, tanggal_selesai] where status_verifikasi !== 'Ditolak'
   let multiDayQuery = supabase
     .from('presensi_guru')
-    .select('*')
+    .select(PRESENSI_EVAL_COLS)
     .lte('tanggal_mulai', evaluatedDate)
     .gte('tanggal_selesai', evaluatedDate)
     .neq('status_verifikasi', 'Ditolak');
@@ -279,7 +284,7 @@ export async function evaluateAndApplyAutoAlpa(
   // Guard: skip Sabtu jika sekolah 5 hari kerja, dan load daftar kebijakan perorangan guru
   let pengaturanQuery = supabase
     .from('pengaturan')
-    .select('*');
+    .select('id, key, value, aturan_kehadiran_guru, guru_hanya_mengajar, jam_pulang_jumat, sekolah_id');
   if (sekolahId) {
     pengaturanQuery = pengaturanQuery.eq('sekolah_id', sekolahId);
   }
@@ -339,7 +344,7 @@ export async function evaluateAndApplyAutoAlpa(
   // Fetch semua guru aktif & gabungkan akun BK / Tata Usaha / Wali Kelas di users yang belum tertaut di data_guru
   let guruQuery = supabase
     .from('data_guru')
-    .select('*')
+    .select('id, nip, nama_guru, mata_pelajaran, status, user_id, sekolah_id, wajib_hadir_hanya_mengajar')
     .eq('status', 'Aktif');
   let usersQuery = supabase
     .from('users')
@@ -596,11 +601,19 @@ export async function evaluateAndApplyAutoAlpaThroughYesterday(
   while (cur <= end) {
     const dStr = getWitaDateStr(cur);
     const dayName = getDayNameFromDate(dStr);
+    const cacheKey = `${sekolahId || 'all'}_${dStr}`;
     if (dayName !== 'Minggu') {
-      const res = await evaluateAndApplyAutoAlpa(dStr, sekolahId);
-      evaluatedDates.push(dStr);
-      if (res.details.length > 0) {
-        allDetails.push(...res.details);
+      if (dStr < yesterdayWita && evaluatedPastDatesCache.has(cacheKey)) {
+        evaluatedDates.push(dStr);
+      } else {
+        const res = await evaluateAndApplyAutoAlpa(dStr, sekolahId);
+        evaluatedDates.push(dStr);
+        if (dStr < yesterdayWita) {
+          evaluatedPastDatesCache.add(cacheKey);
+        }
+        if (res.details.length > 0) {
+          allDetails.push(...res.details);
+        }
       }
     }
     cur.setDate(cur.getDate() + 1);
@@ -877,7 +890,7 @@ export async function evaluateAndApplyAutoCheckout(
   const currentTimeWita = getWitaTimeStr();
 
   // 1. Fetch jam_pulang_akhir from pengaturan
-  let configQuery = client.from('pengaturan').select('*').eq('key', 'jam_pulang_akhir');
+  let configQuery = client.from('pengaturan').select('key, value, sekolah_id').eq('key', 'jam_pulang_akhir');
   if (sekolahId) {
     configQuery = configQuery.eq('sekolah_id', sekolahId);
   }
@@ -888,7 +901,7 @@ export async function evaluateAndApplyAutoCheckout(
   try {
     let blokCutoffQ = client
       .from('sistem_blok')
-      .select('*')
+      .select('id, mode_blok, tipe_target, override_jam_pulang_akhir, sekolah_id')
       .lte('tanggal_mulai', evaluatedDate)
       .gte('tanggal_selesai', evaluatedDate);
     if (sekolahId) {
@@ -929,7 +942,7 @@ export async function evaluateAndApplyAutoCheckout(
 
   let query = client
     .from('presensi_guru')
-    .select('*')
+    .select(PRESENSI_EVAL_COLS)
     .gte('timestamp', startOfDay)
     .lte('timestamp', endOfDay);
 
@@ -983,7 +996,7 @@ export async function evaluateAndApplyAutoCheckout(
   let userRows: any[] = [];
   let cfgRows: any[] = [];
   try {
-    let dgQ: any = client.from('data_guru').select('*');
+    let dgQ: any = client.from('data_guru').select('id, nip, nama_guru, mata_pelajaran, user_id, sekolah_id, wajib_hadir_hanya_mengajar');
     if (sekolahId && typeof dgQ?.eq === 'function') dgQ = dgQ.eq('sekolah_id', sekolahId);
     const dgRes = await dgQ;
     dataGuruRows = dgRes?.data || [];
@@ -1233,7 +1246,7 @@ export async function recordUnfilledJournalsAndPiket(
     let jadwalKBM = state.jadwalKBM;
     if (jadwalKBM === undefined) {
       const dayName = getWitaDayName(new Date(`${evaluatedDate}T00:00:00+08:00`));
-      let jQ = client.from('jadwal_pelajaran').select('*').eq('hari', dayName);
+      let jQ = client.from('jadwal_pelajaran').select(JADWAL_EVAL_COLS).eq('hari', dayName);
       if (teacher.sekolah_id) jQ = jQ.eq('sekolah_id', teacher.sekolah_id);
       const { data: jData } = await jQ;
       jadwalKBM = (jData || []).filter((s: any) => !isInvalidMapel(s.mata_pelajaran || s.mapel) && isTeacherScheduleMatch(teacher, s));
@@ -1242,7 +1255,7 @@ export async function recordUnfilledJournalsAndPiket(
     let jurnalKBM = state.jurnalKBM;
     let jurnalKegiatan = state.jurnalKegiatan;
     if (jurnalKBM === undefined || jurnalKegiatan === undefined) {
-      let jbQ = client.from('jurnal_pembelajaran').select('*').eq('tanggal', evaluatedDate);
+      let jbQ = client.from('jurnal_pembelajaran').select(JURNAL_EVAL_COLS).eq('tanggal', evaluatedDate);
       if (teacher.sekolah_id) jbQ = jbQ.eq('sekolah_id', teacher.sekolah_id);
       const { data: jbData } = await jbQ;
       const tJournals = (jbData || []).filter((j: any) => isTeacherJournalMatch(teacher, j));
@@ -1277,7 +1290,7 @@ export async function recordUnfilledJournalsAndPiket(
 
     if (!hasTeacherKegiatan) {
       try {
-        let jkQ = client.from('jurnal_pembelajaran').select('*').eq('tanggal', evaluatedDate);
+        let jkQ = client.from('jurnal_pembelajaran').select(JURNAL_EVAL_COLS).eq('tanggal', evaluatedDate);
         if (teacher.sekolah_id) jkQ = jkQ.eq('sekolah_id', teacher.sekolah_id);
         const { data: jkRows } = await jkQ;
         const foundJk = (jkRows || []).find((j: any) =>
@@ -1302,12 +1315,12 @@ export async function recordUnfilledJournalsAndPiket(
     let laporanPiket = state.laporanPiket;
     if (isPiket === undefined) {
       const dayName = getWitaDayName(new Date(`${evaluatedDate}T00:00:00+08:00`));
-      let pQ = client.from('penugasan_piket').select('*').eq('hari', dayName).eq('tipe_petugas', 'Guru');
+      let pQ = client.from('penugasan_piket').select('id, guru_nama, guru_nip, guru_id, hari, tipe_petugas, sekolah_id').eq('hari', dayName).eq('tipe_petugas', 'Guru');
       if (teacher.sekolah_id) pQ = pQ.eq('sekolah_id', teacher.sekolah_id);
       const { data: pData } = await pQ;
       isPiket = (pData || []).some((p: any) => matchTeacherTokens(teacher.nama_guru, p.guru_nama));
       if (!isPiket) {
-        let jpQ = client.from('jadwal_piket').select('*').eq('hari', dayName);
+        let jpQ = client.from('jadwal_piket').select('id, hari, daftar_guru, sekolah_id').eq('hari', dayName);
         if (teacher.sekolah_id) jpQ = jpQ.eq('sekolah_id', teacher.sekolah_id);
         const { data: jpData } = await jpQ;
         isPiket = (jpData || []).some((jp: any) => jp.daftar_guru && matchTeacherTokens(teacher.nama_guru, jp.daftar_guru));
@@ -1315,7 +1328,7 @@ export async function recordUnfilledJournalsAndPiket(
     }
 
     if (isPiket && laporanPiket === undefined) {
-      let lpQ = client.from('laporan_piket').select('*').eq('tanggal', evaluatedDate);
+      let lpQ = client.from('laporan_piket').select('id, tanggal, guru_pelapor, status_verifikasi, sekolah_id').eq('tanggal', evaluatedDate);
       if (teacher.sekolah_id) lpQ = lpQ.eq('sekolah_id', teacher.sekolah_id);
       const { data: lpData } = await lpQ;
       laporanPiket = (lpData || []).find((lp: any) => matchTeacherTokens(teacher.nama_guru, lp.guru_pelapor)) || null;
@@ -1325,7 +1338,7 @@ export async function recordUnfilledJournalsAndPiket(
     let presensiDatang = state.presensiDatang;
     if (presensiDatang === undefined) {
       // 1. Check single-day presence record for evaluatedDate
-      let pQ = client.from('presensi_guru').select('*').eq('tipe_absen', 'Datang');
+      let pQ = client.from('presensi_guru').select(PRESENSI_EVAL_COLS).eq('tipe_absen', 'Datang');
       if (teacher.sekolah_id) pQ = pQ.eq('sekolah_id', teacher.sekolah_id);
       const startOfDay = getWitaStartOfDay(evaluatedDate);
       const endOfDay = getWitaEndOfDay(evaluatedDate);
@@ -1345,7 +1358,7 @@ export async function recordUnfilledJournalsAndPiket(
         // 2. Check active multi-day leaves spanning evaluatedDate (Support for Day 2+ of leave)
         let multiQ = client
           .from('presensi_guru')
-          .select('*');
+          .select(PRESENSI_EVAL_COLS);
         if (typeof (multiQ as any)?.lte === 'function') multiQ = (multiQ as any).lte('tanggal_mulai', evaluatedDate);
         if (typeof (multiQ as any)?.not === 'function') multiQ = (multiQ as any).not('tanggal_mulai', 'is', null);
         if (typeof (multiQ as any)?.neq === 'function') multiQ = (multiQ as any).neq('status_verifikasi', 'Ditolak');
@@ -1386,7 +1399,7 @@ export async function recordUnfilledJournalsAndPiket(
           // Check if already recorded in DB using normalized token and fuzzy matching
           let q = client
             .from('jurnal_pembelajaran')
-            .select('*')
+            .select(JURNAL_EVAL_COLS)
             .eq('tanggal', evaluatedDate);
           if (teacher.sekolah_id) q = q.eq('sekolah_id', teacher.sekolah_id);
           const { data: existing } = await q;
@@ -1456,7 +1469,7 @@ export async function recordUnfilledJournalsAndPiket(
     if (needsKegiatan && !jurnalKegiatan && !hasTeacherKegiatan) {
       let q = client
         .from('jurnal_pembelajaran')
-        .select('*')
+        .select(JURNAL_EVAL_COLS)
         .eq('tanggal', evaluatedDate);
       if (teacher.sekolah_id) q = q.eq('sekolah_id', teacher.sekolah_id);
       const { data: existingKegiatan } = await q;
@@ -1502,7 +1515,7 @@ export async function recordUnfilledJournalsAndPiket(
     if (isPiket && !laporanPiket && !isExcusedFromActivity) {
       let q = client
         .from('laporan_piket')
-        .select('*')
+        .select('id, tanggal, guru_pelapor, status_verifikasi, sekolah_id')
         .eq('tanggal', evaluatedDate);
       if (teacher.sekolah_id) q = q.eq('sekolah_id', teacher.sekolah_id);
       const { data: existingPiket } = await q;
@@ -1557,7 +1570,7 @@ export async function autoFillKbmJournalsForLeave(
     if (dayName === 'Minggu') return 0;
 
     // 1. Ambil jadwal KBM guru pada hari tersebut
-    let jQ = client.from('jadwal_pelajaran').select('*').eq('hari', dayName);
+    let jQ = client.from('jadwal_pelajaran').select(JADWAL_EVAL_COLS).eq('hari', dayName);
     if (teacher.sekolah_id) jQ = jQ.eq('sekolah_id', teacher.sekolah_id);
     const { data: jadwalData } = await jQ;
 
@@ -1568,7 +1581,7 @@ export async function autoFillKbmJournalsForLeave(
     if (teacherSchedules.length === 0) return 0;
 
     // 2. Ambil jurnal yang sudah ada pada tanggal tersebut
-    let jbQ = client.from('jurnal_pembelajaran').select('*').eq('tanggal', evaluatedDate);
+    let jbQ = client.from('jurnal_pembelajaran').select(JURNAL_EVAL_COLS).eq('tanggal', evaluatedDate);
     if (teacher.sekolah_id) jbQ = jbQ.eq('sekolah_id', teacher.sekolah_id);
     const { data: existingJournals } = await jbQ;
 

@@ -18,10 +18,12 @@ export async function GET(req: NextRequest) {
     const monthParam = searchParams.get('month') || undefined;
     const sekolahParam = searchParams.get('sekolah_id') || undefined;
     const forceParam = searchParams.get('force') === 'true';
+    const backfillParam = searchParams.get('backfill') === 'true';
 
-    const result = dateParam
-      ? await evaluateAndApplyAutoAlpa(dateParam, sekolahParam, { force: forceParam })
-      : await evaluateAndApplyAutoAlpaThroughYesterday(sekolahParam, monthParam);
+    // Default daily cron evaluates only yesterday (1 day) instead of re-scanning the entire month
+    const result = (monthParam || backfillParam)
+      ? await evaluateAndApplyAutoAlpaThroughYesterday(sekolahParam, monthParam)
+      : await evaluateAndApplyAutoAlpa(dateParam || getWitaYesterdayStr(), sekolahParam, { force: forceParam });
 
     const checkoutTargetDate = dateParam || getWitaYesterdayStr();
     let checkoutResult = null;
@@ -53,11 +55,11 @@ export async function POST(req: NextRequest) {
   }
 
     const body = await req.json().catch(() => ({}));
-    const { date, month, sekolah_id, force } = body;
+    const { date, month, sekolah_id, force, backfill } = body;
 
-    const result = date
-      ? await evaluateAndApplyAutoAlpa(date, sekolah_id, { force: Boolean(force) })
-      : await evaluateAndApplyAutoAlpaThroughYesterday(sekolah_id, month);
+    const result = (month || backfill)
+      ? await evaluateAndApplyAutoAlpaThroughYesterday(sekolah_id, month)
+      : await evaluateAndApplyAutoAlpa(date || getWitaYesterdayStr(), sekolah_id, { force: Boolean(force) });
 
     const checkoutTargetDate = date || getWitaYesterdayStr();
     let checkoutResult = null;

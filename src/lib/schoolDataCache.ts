@@ -10,7 +10,7 @@ const inFlightRequests = new Map<string, Promise<any>>();
 const unavailableEntities = new Map<string, number>();
 
 const STORAGE_PREFIX = 'sipjam_sdc_v1_';
-const UNAVAILABLE_TTL_MS = 30 * 60 * 1000;
+const UNAVAILABLE_TTL_MS = 24 * 60 * 60 * 1000;
 
 function isRealBrowserStorageAvailable(): boolean {
   return (
@@ -20,22 +20,31 @@ function isRealBrowserStorageAvailable(): boolean {
   );
 }
 
+function getPersistentStorage(): Storage | null {
+  if (!isRealBrowserStorageAvailable()) return null;
+  try {
+    if (typeof window.localStorage !== 'undefined') return window.localStorage;
+  } catch (_) {}
+  return window.sessionStorage;
+}
+
 export function isOptionalEntityUnavailable(entityKey: string): boolean {
   const now = Date.now();
   const memExp = unavailableEntities.get(entityKey);
   if (memExp && memExp > now) return true;
   if (memExp) unavailableEntities.delete(entityKey);
 
-  if (isRealBrowserStorageAvailable()) {
+  const storage = getPersistentStorage();
+  if (storage) {
     try {
-      const raw = window.sessionStorage.getItem(`${STORAGE_PREFIX}unavail_${entityKey}`);
+      const raw = storage.getItem(`${STORAGE_PREFIX}unavail_${entityKey}`);
       if (raw) {
         const exp = Number(raw);
         if (Number.isFinite(exp) && exp > now) {
           unavailableEntities.set(entityKey, exp);
           return true;
         }
-        window.sessionStorage.removeItem(`${STORAGE_PREFIX}unavail_${entityKey}`);
+        storage.removeItem(`${STORAGE_PREFIX}unavail_${entityKey}`);
       }
     } catch (_) {}
   }
@@ -45,9 +54,10 @@ export function isOptionalEntityUnavailable(entityKey: string): boolean {
 export function markOptionalEntityUnavailable(entityKey: string): void {
   const exp = Date.now() + UNAVAILABLE_TTL_MS;
   unavailableEntities.set(entityKey, exp);
-  if (isRealBrowserStorageAvailable()) {
+  const storage = getPersistentStorage();
+  if (storage) {
     try {
-      window.sessionStorage.setItem(`${STORAGE_PREFIX}unavail_${entityKey}`, String(exp));
+      storage.setItem(`${STORAGE_PREFIX}unavail_${entityKey}`, String(exp));
     } catch (_) {}
   }
 }
@@ -145,9 +155,9 @@ if (typeof window !== 'undefined') {
   });
 }
 
-const TTL_5M = 5 * 60 * 1000;
-const TTL_10M = 10 * 60 * 1000;
-const TTL_3M = 3 * 60 * 1000;
+const TTL_5M = 15 * 60 * 1000;
+const TTL_10M = 30 * 60 * 1000;
+const TTL_3M = 10 * 60 * 1000;
 
 export async function getCachedPengaturan(
   sekolahId?: string | null,

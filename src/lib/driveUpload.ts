@@ -4,18 +4,49 @@ const DRIVE_WEBHOOK_URL =
   process.env.NEXT_PUBLIC_DRIVE_UPLOAD_WEBHOOK_URL ||
   'https://script.google.com/macros/s/AKfycbxYQXyTxV2DPiOQ5WDYSs_vgYuxHobCSTTrxIuE7WxUqfi6IgWGEsWYgZq6T6hxRNc/exec';
 
-let cachedTargetEmail: string | null = null;
-let lastEmailFetch = 0;
+const TARGET_EMAIL_CACHE_TTL_MS = 10 * 60 * 1000;
+const cachedTargetEmailBySchool = new Map<string, { email: string; ts: number }>();
 
 /**
- * Retrieves the configured target email from settings with in-memory TTL caching
+ * Retrieves the configured target email from settings with per-school in-memory TTL caching
  */
-async function getTargetEmail(): Promise<string | undefined> {
+async function getTargetEmail(sekolahId?: string): Promise<string | undefined> {
+  let effectiveSekolahId = sekolahId;
+  if (!effectiveSekolahId && typeof window !== 'undefined') {
+    try {
+      const rawUser = window.localStorage?.getItem('sipjam_user');
+      if (rawUser) {
+        const parsed = JSON.parse(rawUser);
+        if (parsed?.sekolah_id) effectiveSekolahId = String(parsed.sekolah_id);
+      }
+    } catch {}
+  }
+  const cacheKey = effectiveSekolahId || 'global';
   const now = Date.now();
-  if (cachedTargetEmail && (now - lastEmailFetch < 60000)) {
-    return cachedTargetEmail;
+  const cached = cachedTargetEmailBySchool.get(cacheKey);
+  if (cached && now - cached.ts < TARGET_EMAIL_CACHE_TTL_MS) {
+    return cached.email;
   }
   try {
+    if (effectiveSekolahId) {
+      const { data: scoped } = await supabase
+        .from('pengaturan')
+        .select('key, value, email_tujuan_upload')
+        .eq('sekolah_id', effectiveSekolahId)
+        .or('key.eq.email_tujuan_upload,email_tujuan_upload.not.is.null')
+        .limit(1);
+
+      if (scoped && scoped.length > 0) {
+        const email =
+          scoped[0].email_tujuan_upload ||
+          (scoped[0].key === 'email_tujuan_upload' ? scoped[0].value : null);
+        if (email) {
+          cachedTargetEmailBySchool.set(cacheKey, { email, ts: now });
+          return email;
+        }
+      }
+    }
+
     const { data } = await supabase
       .from('pengaturan')
       .select('key, value, email_tujuan_upload')
@@ -27,8 +58,7 @@ async function getTargetEmail(): Promise<string | undefined> {
         data[0].email_tujuan_upload ||
         (data[0].key === 'email_tujuan_upload' ? data[0].value : null);
       if (email) {
-        cachedTargetEmail = email;
-        lastEmailFetch = now;
+        cachedTargetEmailBySchool.set(cacheKey, { email, ts: now });
         return email;
       }
     }
@@ -36,6 +66,21 @@ async function getTargetEmail(): Promise<string | undefined> {
     // Non-blocking fallback if offline or during local testing
   }
   return undefined;
+}
+
+/**
+ * Converts a compressed base64 data URL into a File instance for Google Drive upload.
+ */
+export function dataUrlToFile(dataUrl: string, filename: string): File {
+  const [header, b64] = dataUrl.split(',');
+  const mimeMatch = header?.match(/data:([^;]+);base64/i);
+  const mime = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+  const binary = atob(b64 || '');
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new File([bytes], filename, { type: mime, lastModified: Date.now() });
 }
 
 
@@ -257,14 +302,15 @@ export async function uploadToDrive(
   folderFitur: string,
   prefix: string = 'Upload',
   targetEmail?: string,
-  onProgress?: (percent: number, status: string) => void
+  onProgress?: (percent: number, status: string) => void,
+  sekolahId?: string
 ): Promise<string> {
   onProgress?.(10, 'Menyiapkan berkas untuk diunggah...');
   let resolvedEmail = targetEmail;
   onProgress?.(25, isImageFile(originalFile) ? 'Mengoptimalkan ukuran gambar...' : 'Menyiapkan berkas dokumen...');
   const file = typeof window !== 'undefined' ? await compressImage(originalFile) : originalFile;
   if (!resolvedEmail) {
-    resolvedEmail = await getTargetEmail();
+    resolvedEmail = await getTargetEmail(sekolahId);
   }
 
   const { rootFolder, folderFitur: normalizedFitur, guruFolder, folderPath } = buildDriveFolderPath(folderFitur, namaGuru);

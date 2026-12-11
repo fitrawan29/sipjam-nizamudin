@@ -4,7 +4,6 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import Swal from 'sweetalert2';
 import { supabase, isSchemaCacheOrMissingTableError } from '@/lib/supabaseClient';
 import { isOptionalEntityUnavailable, markOptionalEntityUnavailable } from '@/lib/schoolDataCache';
-import { compressImageToDataUrl } from '@/lib/imageCompress';
 import { PrintHeader, PrintSignature } from './PrintHeader';
 import { triggerPrintWithGps } from '@/utils/printWithGps';
 import CameraSelfieCapture from './CameraSelfieCapture';
@@ -831,16 +830,13 @@ export default function BkJurnalView({
           finalDocUrl = driveUrl;
         }
       } catch (uploadErr) {
-        console.warn('[BkJurnalView] uploadToDrive error, using local fallback:', uploadErr);
-        if (docFile.type.startsWith('image/')) {
-          finalDocUrl = await compressImageToDataUrl(docFile, {
-            maxDim: 720,
-            quality: 0.55,
-            maxChars: 75_000,
-          });
-        } else {
-          finalDocUrl = `file:${docFile.name}`;
-        }
+        console.warn('[BkJurnalView] uploadToDrive error:', uploadErr);
+        finalDocUrl = docFile.type.startsWith('image/') ? 'gagal_upload' : `file:${docFile.name}`;
+        Swal.fire({
+          icon: 'warning',
+          title: 'Upload Dokumen Tertunda',
+          text: 'Jurnal BK tersimpan, namun foto gagal diunggah ke Google Drive. Anda dapat mengunggah ulang lewat Edit.',
+        });
       } finally {
         setIsUploadingDoc(false);
       }

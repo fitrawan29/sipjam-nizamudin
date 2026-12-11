@@ -26,7 +26,6 @@ import { PrintHeader, PrintSignature, formatPeriodHeader } from './PrintHeader';
 import { showToast } from '@/lib/toast';
 import SwalModal from 'sweetalert2';
 import { uploadToDrive } from '@/lib/driveUpload';
-import { compressImageToDataUrl } from '@/lib/imageCompress';
 import { triggerPrintWithGps } from '@/utils/printWithGps';
 
 const Swal = SwalModal;
@@ -1357,23 +1356,15 @@ export default function RekapJurnalView({
         : ((editingJurnal.link_bukti_foto && editingJurnal.link_bukti_foto !== '-') ? editingJurnal.link_bukti_foto : '-');
       if (editFile) {
         try {
-          const driveUrl = await uploadToDrive(editFile, user?.nama || 'Guru', 'Jurnal KBM', 'Jurnal');
+          const driveUrl = await uploadToDrive(editFile, user?.nama || 'Guru', 'Jurnal KBM', 'Jurnal', undefined, undefined, user?.sekolah_id);
           if (driveUrl && !driveUrl.startsWith('gagal')) {
             finalPhotoUrl = driveUrl;
           } else {
-            finalPhotoUrl = await compressImageToDataUrl(editFile, {
-              maxDim: 720,
-              quality: 0.55,
-              maxChars: 75_000,
-            });
+            showToast('Upload Foto Gagal', 'Foto baru gagal diunggah ke Google Drive. Tautan foto sebelumnya dipertahankan.', 'warning');
           }
         } catch (photoErr) {
-          console.warn('[RekapJurnalView] Photo upload error, using compressed local fallback:', photoErr);
-          finalPhotoUrl = await compressImageToDataUrl(editFile, {
-            maxDim: 720,
-            quality: 0.55,
-            maxChars: 75_000,
-          });
+          console.warn('[RekapJurnalView] Photo upload error:', photoErr);
+          showToast('Upload Foto Gagal', 'Koneksi ke Google Drive terganggu. Tautan foto sebelumnya dipertahankan.', 'warning');
         }
       }
 
