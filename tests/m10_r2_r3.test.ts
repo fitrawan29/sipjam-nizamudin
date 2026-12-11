@@ -96,7 +96,8 @@ assert(
 // 2. Multi-tenant sekolah_id filtering
 assert(
   homeContent.includes('sekolah_id') &&
-  homeContent.includes("teachersQ = teachersQ.eq('sekolah_id', user.sekolah_id)"),
+  (homeContent.includes("teachersQ = teachersQ.eq('sekolah_id', user.sekolah_id)") ||
+   homeContent.includes("getCachedDataGuru(sekolahId)")),
   'HomeView applies multi-tenant sekolah_id filtering in loadAdminMatrix'
 );
 

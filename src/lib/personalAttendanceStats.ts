@@ -1,5 +1,10 @@
 import { supabase } from '@/lib/supabaseClient';
 import {
+  getCachedDataGuru,
+  getCachedJadwalPelajaran,
+  getCachedPengaturan,
+} from '@/lib/schoolDataCache';
+import {
   extractWitaDateStr,
   getWitaDateStr,
   getWitaDayName,
@@ -352,22 +357,26 @@ export function computePersonalAttendanceStatsSync(
 }
 
 /**
- * Triggers idempotent midnight auto-alpa backfill once per day/month/school per browser session
- * so yesterday and prior elapsed workdays are persisted in DB even if external cron has not run.
+ * Triggers idempotent midnight auto-alpa backfill once per day/school (admin/TU fallback only;
+ * regular cron runs at 16:00 UTC via vercel.json) so regular teacher browsers do not trigger full-month backfills.
  */
-async function triggerMidnightAutoAlpaSyncOnce(sekolahId?: string, selectedMonth?: string): Promise<void> {
+async function triggerMidnightAutoAlpaSyncOnce(sekolahId?: string, selectedMonth?: string, userRole?: string): Promise<void> {
   if (typeof window === 'undefined') return;
+  const normRole = String(userRole || '').toLowerCase().replace(/[\s_-]+/g, '');
+  if (normRole !== 'admin' && normRole !== 'superadmin' && normRole !== 'tatausaha') return;
+
   const todayWita = getWitaDateStr();
   const currentMonth = todayWita.substring(0, 7);
   if (selectedMonth && selectedMonth > currentMonth) return;
 
-  const key = `sipjam_auto_alpa_sync_${sekolahId || 'all'}_${todayWita}_${selectedMonth || currentMonth}`;
+  const key = `sipjam_auto_alpa_sync_${sekolahId || 'all'}_${todayWita}`;
   try {
-    if (sessionStorage.getItem(key) === '1') return;
-    sessionStorage.setItem(key, '1');
+    if (window.localStorage?.getItem(key) === '1' || window.sessionStorage?.getItem(key) === '1') return;
+    window.localStorage?.setItem(key, '1');
+    window.sessionStorage?.setItem(key, '1');
     const params = new URLSearchParams();
     if (sekolahId) params.set('sekolah_id', sekolahId);
-    if (selectedMonth) params.set('month', selectedMonth);
+    params.set('date', getWitaYesterdayStr());
     await fetch(`/api/attendance/auto-alpa?${params.toString()}`, { method: 'GET' }).catch(() => {});
   } catch {
     // Non-blocking fallback
@@ -394,42 +403,77 @@ export async function fetchPersonalAttendanceStats(
   const endTs = getWitaEndOfDay(monthEnd);
   const sekolahId = user?.sekolah_id;
 
-  // Idempotent background sync of auto-alpa for yesterday & prior elapsed workdays
-  await triggerMidnightAutoAlpaSyncOnce(sekolahId, selectedMonth);
+  // Idempotent background sync of auto-alpa for yesterday (admin/TU fallback only)
+  await triggerMidnightAutoAlpaSyncOnce(sekolahId, selectedMonth, user?.role);
 
   const cleanName = (user?.nama || '').split(',')[0].trim();
+  const isBrowserRuntime =
+    typeof window !== 'undefined' &&
+    !(typeof process !== 'undefined' && Boolean((process as any).versions?.node));
 
-  let guruQuery = supabase.from('data_guru').select('*');
-  let cfgQuery = supabase.from('pengaturan').select('key, value, sekolah_id');
   let calQuery = supabase.from('kalender_pendidikan').select('tanggal, tanggal_mulai, tanggal_selesai, tipe, sekolah_id');
-  let jadwalQuery = supabase.from('jadwal_pelajaran').select('id, hari, mata_pelajaran, mapel, nama_guru, user_id, sekolah_id');
-  let penugasanQuery = supabase.from('penugasan_piket').select('id, hari, guru_nama, guru_nip, guru_id, nama_guru, user_id, tipe_petugas, sekolah_id');
-  let jadwalPiketQuery = supabase.from('jadwal_piket').select('id, hari, daftar_guru, nama_guru, sekolah_id');
+  let jadwalPiketQuery = supabase.from('jadwal_piket').select('id, hari, daftar_guru, sekolah_id');
 
   if (sekolahId) {
-    guruQuery = guruQuery.eq('sekolah_id', sekolahId);
-    cfgQuery = cfgQuery.eq('sekolah_id', sekolahId);
     calQuery = calQuery.or(`sekolah_id.eq.${sekolahId},sekolah_id.is.null,sekolah_id.eq.00000000-0000-0000-0000-000000000000`);
-    jadwalQuery = jadwalQuery.eq('sekolah_id', sekolahId);
-    penugasanQuery = penugasanQuery.eq('sekolah_id', sekolahId);
     jadwalPiketQuery = jadwalPiketQuery.eq('sekolah_id', sekolahId);
   }
 
-  const [
-    { data: guruRows },
-    { data: cfgRows },
-    { data: calRows },
-    { data: jadwalRows },
-    { data: penugasanRows },
-    { data: jadwalPiketRows },
-  ] = await Promise.all([
-    guruQuery,
-    cfgQuery,
-    calQuery,
-    jadwalQuery,
-    penugasanQuery,
-    jadwalPiketQuery,
-  ]);
+  let guruRows: any[] | null = null;
+  let cfgRows: any[] | null = null;
+  let calRows: any[] | null = null;
+  let jadwalRows: any[] | null = null;
+  let penugasanRows: any[] | null = null;
+  let jadwalPiketRows: any[] | null = null;
+
+  if (isBrowserRuntime) {
+    const [gRes, cRes, calRes, jRes, pRes, jpRes] = await Promise.all([
+      getCachedDataGuru(sekolahId),
+      getCachedPengaturan(sekolahId),
+      calQuery,
+      getCachedJadwalPelajaran(sekolahId),
+      (async () => {
+        let q = supabase.from('penugasan_piket').select('id, hari, guru_nama, guru_nip, guru_id, tipe_petugas, sekolah_id');
+        if (sekolahId) q = q.eq('sekolah_id', sekolahId);
+        const { data } = await q;
+        return data || [];
+      })(),
+      jadwalPiketQuery,
+    ]);
+    guruRows = gRes;
+    cfgRows = cRes;
+    calRows = calRes.data;
+    jadwalRows = jRes;
+    penugasanRows = pRes;
+    jadwalPiketRows = jpRes.data;
+  } else {
+    let guruQuery = supabase.from('data_guru').select('*');
+    let cfgQuery = supabase.from('pengaturan').select('key, value, sekolah_id');
+    let jadwalQuery = supabase.from('jadwal_pelajaran').select('id, hari, mata_pelajaran, mapel, nama_guru, user_id, sekolah_id');
+    let penugasanQuery = supabase.from('penugasan_piket').select('id, hari, guru_nama, guru_nip, guru_id, tipe_petugas, sekolah_id');
+
+    if (sekolahId) {
+      guruQuery = guruQuery.eq('sekolah_id', sekolahId);
+      cfgQuery = cfgQuery.eq('sekolah_id', sekolahId);
+      jadwalQuery = jadwalQuery.eq('sekolah_id', sekolahId);
+      penugasanQuery = penugasanQuery.eq('sekolah_id', sekolahId);
+    }
+
+    const [gRes, cRes, calRes, jRes, pRes, jpRes] = await Promise.all([
+      guruQuery,
+      cfgQuery,
+      calQuery,
+      jadwalQuery,
+      penugasanQuery,
+      jadwalPiketQuery,
+    ]);
+    guruRows = gRes.data;
+    cfgRows = cRes.data;
+    calRows = calRes.data;
+    jadwalRows = jRes.data;
+    penugasanRows = pRes.data;
+    jadwalPiketRows = jpRes.data;
+  }
 
   const matchedGuru = (guruRows || []).find((g: any) =>
     isTeacherRecordMatch({ nama_guru: user.nama, user_id: user.id, username: user.username }, g, user)

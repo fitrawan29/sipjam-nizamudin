@@ -1,5 +1,11 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '@/lib/supabaseClient';
+import { supabase, isSchemaCacheOrMissingTableError } from '@/lib/supabaseClient';
+import {
+  getCachedDataGuru,
+  getCachedPengaturan,
+  isOptionalEntityUnavailable,
+  markOptionalEntityUnavailable,
+} from '@/lib/schoolDataCache';
 import { AppUser } from '@/types/user';
 
 /**
@@ -108,34 +114,33 @@ export function useKepalaSekolah(
       setIsKepalaSekolah(true);
     }
 
-    const verifyFromDatabase = async () => {
+    const verifyFromDatabase = async (forceFresh = false) => {
       try {
         const sekolahId = user?.sekolah_id || schoolData?.id;
         if (!sekolahId) return;
 
-        // Fetch settings from pengaturan
-        const { data: configItems } = await supabase
-          .from('pengaturan')
-          .select('*')
-          .eq('sekolah_id', sekolahId);
+        // Fetch settings from pengaturan (via shared cache)
+        const configItems = await getCachedPengaturan(sekolahId, { forceFresh });
 
         const configMap: Record<string, any> = {};
         if (configItems && configItems.length > 0) {
-          configItems.forEach(item => {
+          configItems.forEach((item: any) => {
             configMap[item.key] = item.value;
           });
         }
 
         let resolvedStatus = configMap.status_kepala_sekolah || configMap.STATUS_KEPALA_SEKOLAH || schoolData?.status_kepala_sekolah;
 
-        if (!resolvedStatus) {
+        if (!resolvedStatus && !isOptionalEntityUnavailable(`col:sekolah.status_kepala_sekolah:${sekolahId}`)) {
           try {
-            const { data: sData } = await supabase
+            const { data: sData, error: sErr } = await supabase
               .from('sekolah')
               .select('status_kepala_sekolah')
               .eq('id', sekolahId)
               .maybeSingle();
-            if (sData?.status_kepala_sekolah) {
+            if (sErr && isSchemaCacheOrMissingTableError(sErr)) {
+              markOptionalEntityUnavailable(`col:sekolah.status_kepala_sekolah:${sekolahId}`);
+            } else if (sData?.status_kepala_sekolah) {
               resolvedStatus = sData.status_kepala_sekolah;
             }
           } catch (_) {}
@@ -152,18 +157,18 @@ export function useKepalaSekolah(
 
         // Also check if the teacher record in data_guru has is_kepala_sekolah or jabatan 'Kepala Sekolah'
         if (user?.id || user?.nama || user?.username) {
-          const cleanNama = (user?.nama || '').split(',')[0].trim();
-          const { data: gData } = await supabase
-            .from('data_guru')
-            .select('*')
-            .or(`user_id.eq.${user?.id || '00000000-0000-0000-0000-000000000000'},id.eq.${user?.id || '00000000-0000-0000-0000-000000000000'},nama_guru.eq."${cleanNama}"`);
+          const cleanNama = (user?.nama || '').split(',')[0].trim().toLowerCase();
+          const guruRows = await getCachedDataGuru(sekolahId, { forceFresh });
+          const g = (guruRows || []).find((item: any) =>
+            (user?.id && (String(item.user_id) === String(user.id) || String(item.id) === String(user.id))) ||
+            (cleanNama && (item.nama_guru || '').split(',')[0].trim().toLowerCase() === cleanNama)
+          ) as any;
 
-          if (gData && gData.length > 0) {
-            const g = gData[0] as any;
+          if (g) {
             const designatedId = configMap?.kepala_sekolah_id || configMap?.KEPALA_SEKOLAH_ID || schoolData?.kepala_sekolah_id;
             if (
               (designatedId && (g.id === designatedId || g.user_id === designatedId)) ||
-              g.is_kepala_sekolah === true || 
+              g.is_kepala_sekolah === true ||
               g.is_kepala_sekolah === 'true' ||
               (g.jabatan && g.jabatan.toLowerCase().includes('kepala sekolah'))
             ) {
@@ -179,13 +184,13 @@ export function useKepalaSekolah(
       }
     };
 
-    verifyFromDatabase();
+    verifyFromDatabase(false);
 
     const handleConfigUpdate = (e?: any) => {
       if (e?.detail?.config?.status_kepala_sekolah) {
         setStatusKepalaSekolah(e.detail.config.status_kepala_sekolah);
       }
-      verifyFromDatabase();
+      verifyFromDatabase(Boolean(e?.detail?.config || e?.detail?.fromRealtime));
     };
 
     const handleStorage = (e: StorageEvent) => {
@@ -196,7 +201,7 @@ export function useKepalaSekolah(
             setStatusKepalaSekolah(parsed.config.status_kepala_sekolah);
           }
         } catch (_) {}
-        verifyFromDatabase();
+        verifyFromDatabase(true);
       }
     };
 

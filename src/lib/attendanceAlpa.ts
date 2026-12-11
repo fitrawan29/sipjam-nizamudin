@@ -993,7 +993,7 @@ export async function evaluateAndApplyAutoCheckout(
         if (r?.nama) bkNames.push(r.nama);
       }
     }
-    let usrQ: any = client.from('users').select('id, nama, role, mata_pelajaran, wajib_hadir_hanya_mengajar');
+    let usrQ: any = client.from('users').select('id, nama, role');
     if (sekolahId && typeof usrQ?.eq === 'function') usrQ = usrQ.eq('sekolah_id', sekolahId);
     const usrRes = await usrQ;
     userRows = usrRes?.data || [];

@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { masterSupabase, clearAllClientSessionState } from '@/lib/supabaseClient';
+import { masterSupabase, clearAllClientSessionState, isSchemaCacheOrMissingTableError } from '@/lib/supabaseClient';
+import { isOptionalEntityUnavailable, markOptionalEntityUnavailable } from '@/lib/schoolDataCache';
 import LoginScreen from '@/components/LoginScreen';
 import AppScreen from '@/components/AppScreen';
 import PreLoginSplash from '@/components/PreLoginSplash';
@@ -22,11 +23,29 @@ function MainApp() {
   // ponytail: minimal session validator against live database to prevent stale state
   const validateSessionWithDb = async (storedUserObj: any) => {
     try {
-      const { data: dbUser, error } = await masterSupabase
+      const roleNorm = String(storedUserObj?.role || '').toLowerCase().replace(/[\s_-]+/g, '');
+      const needsRegionCol = (roleNorm === 'dinaspendidikan' || roleNorm === 'superadmin') &&
+        !isOptionalEntityUnavailable('col:users.kota_kabupaten');
+      const selectCols = needsRegionCol
+        ? 'id, username, nama, role, sekolah_id, session_token, kota_kabupaten'
+        : 'id, username, nama, role, sekolah_id, session_token';
+
+      let { data: dbUser, error }: any = await masterSupabase
         .from('users')
-        .select('id, username, nama, role, sekolah_id, session_token, avatar, kota_kabupaten')
+        .select(selectCols)
         .eq('id', storedUserObj.id)
-        .single();
+        .maybeSingle();
+
+      if (error && needsRegionCol && isSchemaCacheOrMissingTableError(error)) {
+        markOptionalEntityUnavailable('col:users.kota_kabupaten');
+        const retry = await masterSupabase
+          .from('users')
+          .select('id, username, nama, role, sekolah_id, session_token')
+          .eq('id', storedUserObj.id)
+          .maybeSingle();
+        dbUser = retry.data;
+        error = retry.error;
+      }
 
       const isNetworkError =
         (typeof navigator !== 'undefined' && !navigator.onLine) ||
@@ -95,7 +114,6 @@ function MainApp() {
           prevUser.role !== dbUser.role ||
           prevUser.sekolah_id !== dbUser.sekolah_id ||
           prevUser.username !== dbUser.username ||
-          prevUser.avatar !== dbUser.avatar ||
           prevUser.session_token !== dbUser.session_token;
 
         if (isChanged) {
@@ -141,13 +159,13 @@ function MainApp() {
     }
   }, []);
 
-  // Native window focus & visibilitychange listener to auto-refresh session after idle (>15s debounce)
+  // Native window focus & visibilitychange listener to auto-refresh session after idle (5m throttle)
   useEffect(() => {
     let lastValidated = Date.now();
 
     const handleRevalidateOnFocus = () => {
       const now = Date.now();
-      if (document.visibilityState === 'visible' && (now - lastValidated >= 15000)) {
+      if (document.visibilityState === 'visible' && (now - lastValidated >= 300000)) {
         lastValidated = now;
         const stored = localStorage.getItem('sipjam_user');
         if (stored) {

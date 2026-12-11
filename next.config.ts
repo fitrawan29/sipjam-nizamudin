@@ -18,6 +18,18 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  async rewrites() {
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/+$/, '');
+    if (!supabaseUrl || !supabaseUrl.startsWith('http')) {
+      return [];
+    }
+    return [
+      {
+        source: '/sb/:path*',
+        destination: `${supabaseUrl}/:path*`,
+      },
+    ];
+  },
   async headers() {
     return [
       {

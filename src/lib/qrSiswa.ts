@@ -551,7 +551,7 @@ export async function ensureStudentQrCode(
       .from('data_siswa')
       .select('id, nisn, qr_code')
       .eq('id', siswaId)
-      .single();
+      .maybeSingle();
 
     if (current?.qr_code) {
       return { qr_code: current.qr_code };

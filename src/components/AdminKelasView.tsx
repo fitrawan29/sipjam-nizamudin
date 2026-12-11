@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { supabase, isSchemaCacheOrMissingTableError } from '@/lib/supabaseClient';
+import { isOptionalEntityUnavailable, markOptionalEntityUnavailable } from '@/lib/schoolDataCache';
 import Swal from 'sweetalert2';
 import { showToast } from '@/lib/toast';
 import { isMasterDataModificationAllowed, importMasterDataFromCsv, getStorageCache, setStorageCache } from '@/lib/dataIntegrityGuard';
@@ -283,26 +284,36 @@ export default function AdminKelasView({ user }: AdminKelasViewProps) {
       if (!isMountedRef.current) return;
       setWaliKelasList((wData as WaliKelasItem[]) || []);
 
-      // 3. Fetch data_kelas with defensive schema cache fallback
+      // 3. Fetch data_kelas with defensive schema cache fallback + sticky session skip on 404
       let fetchedDbClasses: any[] = [];
-      try {
-        const { data: kData, error: kErr } = await supabase
-          .from('data_kelas')
-          .select('id, nama_kelas, tingkat, jurusan, sekolah_id')
-          .eq('sekolah_id', sekolahId)
-          .order('nama_kelas', { ascending: true });
+      const dataKelasKey = `data_kelas:${sekolahId}`;
+      if (!isOptionalEntityUnavailable(dataKelasKey)) {
+        try {
+          const { data: kData, error: kErr } = await supabase
+            .from('data_kelas')
+            .select('id, nama_kelas, tingkat, jurusan, sekolah_id')
+            .eq('sekolah_id', sekolahId)
+            .order('nama_kelas', { ascending: true });
 
-        if (!kErr && kData) {
-          fetchedDbClasses = kData;
-          if (isMountedRef.current) setDbClasses(kData);
-        } else {
+          if (!kErr && kData) {
+            fetchedDbClasses = kData;
+            if (isMountedRef.current) setDbClasses(kData);
+          } else {
+            if (kErr && isSchemaCacheOrMissingTableError(kErr)) {
+              markOptionalEntityUnavailable(dataKelasKey);
+            }
+            if (isMountedRef.current) setDbClasses([]);
+          }
+        } catch (err) {
+          if (isSchemaCacheOrMissingTableError(err)) {
+            markOptionalEntityUnavailable(dataKelasKey);
+          } else {
+            console.warn('[AdminKelasView] Optional data_kelas table unavailable:', err);
+          }
           if (isMountedRef.current) setDbClasses([]);
         }
-      } catch (err) {
-        if (!isSchemaCacheOrMissingTableError(err)) {
-          console.warn('[AdminKelasView] Optional data_kelas table unavailable:', err);
-        }
-        if (isMountedRef.current) setDbClasses([]);
+      } else if (isMountedRef.current) {
+        setDbClasses([]);
       }
 
       // 4. Self-healing: Prune foreign/stale customClasses that have no students, no DB record, and no wali kelas

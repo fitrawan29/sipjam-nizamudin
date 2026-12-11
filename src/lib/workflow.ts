@@ -1,4 +1,16 @@
 import { supabase, isSchemaCacheOrMissingTableError } from './supabaseClient';
+import {
+  getCachedDataGuru,
+  getCachedJadwalPelajaran,
+  getCachedJadwalPiket,
+  getCachedKalenderToday,
+  getCachedPengaturan,
+  getCachedPenugasanPiket,
+  getCachedSistemBlokToday,
+  invalidateSchoolDataCache,
+  isOptionalEntityUnavailable,
+  markOptionalEntityUnavailable,
+} from './schoolDataCache';
 import { getWitaDateStr, getWitaDayName, extractWitaDateStr, getWitaTimeStr } from './wita';
 import { isInvalidMapel } from './dataIntegrityGuard';
 import type { SistemBlok } from '@/types/database';
@@ -1131,6 +1143,15 @@ export async function getActiveSistemBloks(dateStr?: string, sekolahId?: string,
   try {
     const rawDate = dateStr || getWitaDateStr();
     const targetDate = rawDate.includes('T') ? rawDate.split('T')[0] : rawDate.trim();
+    const isBrowserRuntime =
+      typeof window !== 'undefined' &&
+      !(typeof process !== 'undefined' && Boolean((process as any).versions?.node));
+
+    if (isBrowserRuntime) {
+      const cached = await getCachedSistemBlokToday(targetDate, sekolahId);
+      return (cached as any[]).map(parseBlokItem);
+    }
+
     let query = supabase
       .from('sistem_blok')
       .select('*')
@@ -1594,29 +1615,40 @@ export function resolveEffectiveJamPresensi(
  * Contoh: jadwal_pelajaran punya "Ade", tapi user login punya "Ade Fitrawan Ibrahim"
  * Kita cari semua jadwal hari ini, lalu filter yang nama guru-nya COCOK (partial match).
  */
-export async function findJadwalForGuru(hari: string, namaGuru: string, username?: string, userId?: string, sekolahId?: string): Promise<any[]> {
+export async function findJadwalForGuru(hari: string, namaGuru: string, username?: string, userId?: string, sekolahId?: string, preloadedSchedules?: any[]): Promise<any[]> {
   const targetHari = (hari || '').trim();
-  // Filter hari directly at database level to reduce egress (1 day instead of 6 days)
-  let query = supabase
-    .from('jadwal_pelajaran')
-    .select('*')
-    .order('kelas', { ascending: true });
-  if (sekolahId) query = query.eq('sekolah_id', sekolahId);
-  if (targetHari) query = query.ilike('hari', targetHari);
-  const { data: allJadwalRaw, error: qErr } = await query;
-  let rawList = (allJadwalRaw && !qErr) ? allJadwalRaw : [];
-  if (rawList.length === 0 && sekolahId) {
-    let fbQ = supabase.from('jadwal_pelajaran').select('*').order('kelas', { ascending: true });
-    if (targetHari) fbQ = fbQ.ilike('hari', targetHari);
-    const fbRes = await fbQ;
-    if (Array.isArray(fbRes.data)) rawList = fbRes.data;
-  }
-  // Resilience fallback: if case/naming didn't match directly, retry without hari filter
-  if (rawList.length === 0 && targetHari) {
-    let retryQ = supabase.from('jadwal_pelajaran').select('*').order('kelas', { ascending: true });
-    if (sekolahId) retryQ = retryQ.eq('sekolah_id', sekolahId);
-    const { data: retryData } = await retryQ;
-    if (retryData && retryData.length > 0) rawList = retryData;
+  const isBrowserRuntime =
+    typeof window !== 'undefined' &&
+    !(typeof process !== 'undefined' && Boolean((process as any).versions?.node));
+
+  let rawList: any[] = [];
+  if (Array.isArray(preloadedSchedules)) {
+    rawList = preloadedSchedules;
+  } else if (isBrowserRuntime) {
+    rawList = await getCachedJadwalPelajaran(sekolahId);
+  } else {
+    // Filter hari directly at database level to reduce egress (1 day instead of 6 days)
+    let query = supabase
+      .from('jadwal_pelajaran')
+      .select('*')
+      .order('kelas', { ascending: true });
+    if (sekolahId) query = query.eq('sekolah_id', sekolahId);
+    if (targetHari) query = query.ilike('hari', targetHari);
+    const { data: allJadwalRaw, error: qErr } = await query;
+    rawList = (allJadwalRaw && !qErr) ? allJadwalRaw : [];
+    if (rawList.length === 0 && sekolahId) {
+      let fbQ = supabase.from('jadwal_pelajaran').select('*').order('kelas', { ascending: true });
+      if (targetHari) fbQ = fbQ.ilike('hari', targetHari);
+      const fbRes = await fbQ;
+      if (Array.isArray(fbRes.data)) rawList = fbRes.data;
+    }
+    // Resilience fallback: if case/naming didn't match directly, retry without hari filter
+    if (rawList.length === 0 && targetHari) {
+      let retryQ = supabase.from('jadwal_pelajaran').select('*').order('kelas', { ascending: true });
+      if (sekolahId) retryQ = retryQ.eq('sekolah_id', sekolahId);
+      const { data: retryData } = await retryQ;
+      if (retryData && retryData.length > 0) rawList = retryData;
+    }
   }
   
   if (rawList.length === 0) return [];
@@ -2211,6 +2243,7 @@ interface CachedDailyState {
   timestamp: number;
 }
 const dailyStateBrowserCache = new Map<string, CachedDailyState>();
+const inFlightDailyState = new Map<string, Promise<GuruDailyState>>();
 const DAILY_STATE_CACHE_TTL_MS = 60 * 1000; // 60-second in-memory session cache to eliminate egress bursts
 
 export function invalidateGuruDailyStateCache(teacherKey?: string): void {
@@ -2222,9 +2255,19 @@ export function invalidateGuruDailyStateCache(teacherKey?: string): void {
 }
 
 if (typeof window !== 'undefined') {
-  window.addEventListener('sipjam:guru_updated', () => invalidateGuruDailyStateCache());
+  window.addEventListener('sipjam:guru_updated', () => {
+    invalidateGuruDailyStateCache();
+    invalidateSchoolDataCache('data_guru');
+  });
   window.addEventListener('sipjam:state_mutated', () => invalidateGuruDailyStateCache());
-  window.addEventListener('sipjam:config_updated', () => invalidateGuruDailyStateCache());
+  window.addEventListener('sipjam:config_updated', (e: any) => {
+    invalidateGuruDailyStateCache();
+    if (e?.detail?.config || e?.detail?.fromRealtime) {
+      invalidateSchoolDataCache('pengaturan');
+      invalidateSchoolDataCache('sekolah');
+      invalidateSchoolDataCache('sistem_blok');
+    }
+  });
 }
 
 export async function getGuruDailyState(
@@ -2242,18 +2285,32 @@ export async function getGuruDailyState(
     if (cached && Date.now() - cached.timestamp < DAILY_STATE_CACHE_TTL_MS) {
       return JSON.parse(JSON.stringify(cached.state));
     }
+    const existing = inFlightDailyState.get(cacheKey);
+    if (existing) {
+      const resolved = await existing;
+      return JSON.parse(JSON.stringify(resolved));
+    }
   }
 
-  const state = await computeGuruDailyState(namaGuru, username, userId, sekolahId);
-
+  const runPromise = computeGuruDailyState(namaGuru, username, userId, sekolahId);
   if (isBrowser) {
-    dailyStateBrowserCache.set(cacheKey, {
-      state: JSON.parse(JSON.stringify(state)),
-      timestamp: Date.now(),
-    });
+    inFlightDailyState.set(cacheKey, runPromise);
   }
 
-  return state;
+  try {
+    const state = await runPromise;
+    if (isBrowser) {
+      dailyStateBrowserCache.set(cacheKey, {
+        state: JSON.parse(JSON.stringify(state)),
+        timestamp: Date.now(),
+      });
+    }
+    return state;
+  } finally {
+    if (isBrowser) {
+      inFlightDailyState.delete(cacheKey);
+    }
+  }
 }
 
 async function computeGuruDailyState(namaGuru: string, username?: string, userId?: string, sekolahId?: string): Promise<GuruDailyState> {
@@ -2333,12 +2390,22 @@ async function computeGuruDailyState(namaGuru: string, username?: string, userId
       console.warn('Error checking sistem_blok in workflow:', bErr);
     }
 
+    const isBrowserRuntime =
+      typeof window !== 'undefined' &&
+      !(typeof process !== 'undefined' && Boolean((process as any).versions?.node));
+
     // 1. Cek Hari Libur dari kalender_pendidikan
-    let calQuery = supabase.from('kalender_pendidikan').select('*').eq('tanggal', todayStr);
-    if (sekolahId) {
-      calQuery = calQuery.or(`sekolah_id.eq.${sekolahId},sekolah_id.is.null,sekolah_id.eq.00000000-0000-0000-0000-000000000000`);
+    let cal: any[] | null = null;
+    if (isBrowserRuntime) {
+      cal = await getCachedKalenderToday(todayStr, sekolahId);
+    } else {
+      let calQuery = supabase.from('kalender_pendidikan').select('*').eq('tanggal', todayStr);
+      if (sekolahId) {
+        calQuery = calQuery.or(`sekolah_id.eq.${sekolahId},sekolah_id.is.null,sekolah_id.eq.00000000-0000-0000-0000-000000000000`);
+      }
+      const { data } = await calQuery;
+      cal = data;
     }
-    const { data: cal } = await calQuery;
     if (cal && cal.length > 0) {
       const relevantCal = cal.filter((c: any) =>
         !c.sekolah_id || !sekolahId || c.sekolah_id === sekolahId || c.sekolah_id === '00000000-0000-0000-0000-000000000000'
@@ -2358,13 +2425,19 @@ async function computeGuruDailyState(namaGuru: string, username?: string, userId
     }
 
     // 2. Cek Libur Akhir Pekan & Aturan Kehadiran dari tabel pengaturan
-    let pengaturanQuery = supabase
-      .from('pengaturan')
-      .select('key, value, aturan_kehadiran_guru, sekolah_id');
-    if (sekolahId) {
-      pengaturanQuery = pengaturanQuery.eq('sekolah_id', sekolahId);
+    let pengaturanRows: any[] | null = null;
+    if (isBrowserRuntime) {
+      pengaturanRows = await getCachedPengaturan(sekolahId);
+    } else {
+      let pengaturanQuery = supabase
+        .from('pengaturan')
+        .select('key, value, aturan_kehadiran_guru, sekolah_id');
+      if (sekolahId) {
+        pengaturanQuery = pengaturanQuery.eq('sekolah_id', sekolahId);
+      }
+      const { data } = await pengaturanQuery;
+      pengaturanRows = data;
     }
-    const { data: pengaturanRows } = await pengaturanQuery;
 
     let hariSekolah = 6;
     let aturanKehadiran = 'Semua_Hari';
@@ -2424,31 +2497,43 @@ async function computeGuruDailyState(namaGuru: string, username?: string, userId
     let teacherCanonicalNama: string | null = null;
     let explicitTeacherSetting: boolean | null = null;
     try {
-      let tQ = supabase.from('data_guru').select('*');
-      if (sekolahId) {
-        tQ = tQ.eq('sekolah_id', sekolahId);
-      }
-      if (cleanTeacherName && username) {
-        tQ = tQ.or(`nama_guru.eq."${cleanTeacherName}",nip.eq."${username}"`);
-      } else if (cleanTeacherName) {
-        tQ = tQ.eq('nama_guru', cleanTeacherName);
-      } else if (username) {
-        tQ = tQ.eq('nip', username);
-      }
-      const { data: tDataRaw, error: tErrQuery } = await tQ;
-      let tData = tDataRaw;
-      if (tErrQuery || !tData || tData.length === 0) {
-        let fbTQ = supabase.from('data_guru').select('*');
-        if (sekolahId) fbTQ = fbTQ.eq('sekolah_id', sekolahId);
-        const fbRes = await fbTQ;
-        const allSchoolTeachers = Array.isArray(fbRes.data) ? fbRes.data : [];
+      let tData: any[] = [];
+      if (isBrowserRuntime) {
+        const allSchoolTeachers = await getCachedDataGuru(sekolahId);
         tData = allSchoolTeachers.filter((teacher: any) => {
           if (username && teacher.nip && String(teacher.nip).trim().toLowerCase() === String(username).trim().toLowerCase()) return true;
-          if (teacher.nama_guru && isTeacherNameEquivalent(teacher.nama_guru, cleanTeacherName || namaGuru, false)) return true;
           if (userId && teacher.user_id && String(teacher.user_id) === String(userId)) return true;
+          if (teacher.nama_guru && isTeacherNameEquivalent(teacher.nama_guru, cleanTeacherName || namaGuru, false)) return true;
           if (teacher.nama_guru && isTeacherNameEquivalent(teacher.nama_guru, cleanTeacherName || namaGuru, true)) return true;
           return false;
         });
+      } else {
+        let tQ = supabase.from('data_guru').select('*');
+        if (sekolahId) {
+          tQ = tQ.eq('sekolah_id', sekolahId);
+        }
+        if (cleanTeacherName && username) {
+          tQ = tQ.or(`nama_guru.eq."${cleanTeacherName}",nip.eq."${username}"`);
+        } else if (cleanTeacherName) {
+          tQ = tQ.eq('nama_guru', cleanTeacherName);
+        } else if (username) {
+          tQ = tQ.eq('nip', username);
+        }
+        const { data: tDataRaw, error: tErrQuery } = await tQ;
+        tData = tDataRaw || [];
+        if (tErrQuery || !tData || tData.length === 0) {
+          let fbTQ = supabase.from('data_guru').select('*');
+          if (sekolahId) fbTQ = fbTQ.eq('sekolah_id', sekolahId);
+          const fbRes = await fbTQ;
+          const allSchoolTeachers = Array.isArray(fbRes.data) ? fbRes.data : [];
+          tData = allSchoolTeachers.filter((teacher: any) => {
+            if (username && teacher.nip && String(teacher.nip).trim().toLowerCase() === String(username).trim().toLowerCase()) return true;
+            if (teacher.nama_guru && isTeacherNameEquivalent(teacher.nama_guru, cleanTeacherName || namaGuru, false)) return true;
+            if (userId && teacher.user_id && String(teacher.user_id) === String(userId)) return true;
+            if (teacher.nama_guru && isTeacherNameEquivalent(teacher.nama_guru, cleanTeacherName || namaGuru, true)) return true;
+            return false;
+          });
+        }
       }
       if (tData && tData.length > 0) {
         for (const teacher of tData) {
@@ -2510,17 +2595,25 @@ async function computeGuruDailyState(namaGuru: string, username?: string, userId
       isTeacherExempt = true;
     }
 
-    // Determine total teaching assignments across the school timetable
+    // Determine total teaching assignments across the school timetable (reuse cached timetable)
     let totalTeacherKbmCount = 0;
+    let cachedWeeklySchedules: any[] | undefined = undefined;
     if (!isTeacherTu) {
       try {
-        let allJadwalQ = supabase.from('jadwal_pelajaran').select('*');
-        if (sekolahId) allJadwalQ = allJadwalQ.eq('sekolah_id', sekolahId);
-        const { data: allJadwalData, error: jErr } = await allJadwalQ;
-        let schedules = (allJadwalData && !jErr) ? allJadwalData : [];
-        if (schedules.length === 0 && sekolahId) {
-          const fbRes = await supabase.from('jadwal_pelajaran').select('*');
-          if (Array.isArray(fbRes.data)) schedules = fbRes.data;
+        let schedules: any[] = [];
+        if (isBrowserRuntime) {
+          schedules = await getCachedJadwalPelajaran(sekolahId);
+          cachedWeeklySchedules = schedules;
+        } else {
+          let allJadwalQ = supabase.from('jadwal_pelajaran').select('*');
+          if (sekolahId) allJadwalQ = allJadwalQ.eq('sekolah_id', sekolahId);
+          const { data: allJadwalData, error: jErr } = await allJadwalQ;
+          schedules = (allJadwalData && !jErr) ? allJadwalData : [];
+          if (schedules.length === 0 && sekolahId) {
+            const fbRes = await supabase.from('jadwal_pelajaran').select('*');
+            if (Array.isArray(fbRes.data)) schedules = fbRes.data;
+          }
+          cachedWeeklySchedules = schedules;
         }
         if (schedules && schedules.length > 0) {
           totalTeacherKbmCount = schedules.filter((j: any) =>
@@ -2589,8 +2682,8 @@ async function computeGuruDailyState(namaGuru: string, username?: string, userId
 
     const selectedHari = hariIni; // Reuse hariIni already computed above
 
-    // Selalu muat jadwal KBM hari ini untuk guru (tidak ditekan oleh isDinasLuar ataupun presensi datang)
-    state.jadwalKBM = await findJadwalForGuru(selectedHari, namaGuru, username, userId, sekolahId);
+    // Selalu muat jadwal KBM hari ini untuk guru (reuse preloaded schedules to avoid duplicate query)
+    state.jadwalKBM = await findJadwalForGuru(selectedHari, namaGuru, username, userId, sekolahId, cachedWeeklySchedules);
 
     // Evaluasi setiap item jadwal pelajaran terhadap sistem blok aktif
     const teacherRef = {
@@ -2708,13 +2801,19 @@ async function computeGuruDailyState(namaGuru: string, username?: string, userId
     if (!(state.isBlok && isExemptAndNoSchedule)) {
       if (!isExemptAndNoSchedule) {
       // Check penugasan_piket directly
-      let penugasanQuery = supabase
-        .from('penugasan_piket')
-        .select('*')
-        .eq('hari', selectedHari)
-        .eq('tipe_petugas', 'Guru');
-      if (sekolahId) penugasanQuery = penugasanQuery.eq('sekolah_id', sekolahId);
-      const { data: penugasanList } = await penugasanQuery;
+      let penugasanList: any[] | null = null;
+      if (isBrowserRuntime) {
+        penugasanList = await getCachedPenugasanPiket(selectedHari, sekolahId);
+      } else {
+        let penugasanQuery = supabase
+          .from('penugasan_piket')
+          .select('*')
+          .eq('hari', selectedHari)
+          .eq('tipe_petugas', 'Guru');
+        if (sekolahId) penugasanQuery = penugasanQuery.eq('sekolah_id', sekolahId);
+        const { data } = await penugasanQuery;
+        penugasanList = data;
+      }
 
       const cleanStr = (s: string) => (s || '').toLowerCase().replace(/[^a-z0-9]/g, ' ').trim();
       const isTeacherPiketMatch = (recordName?: string | null, recordNip?: string | null, recordGuruId?: string | null): boolean => {
@@ -2749,9 +2848,15 @@ async function computeGuruDailyState(namaGuru: string, username?: string, userId
 
       // Fallback: jadwal_piket
       if (!state.isPiket) {
-        let jpQuery = supabase.from('jadwal_piket').select('*').eq('hari', selectedHari);
-        if (sekolahId) jpQuery = jpQuery.eq('sekolah_id', sekolahId);
-        const { data: jpiket } = await jpQuery;
+        let jpiket: any[] | null = null;
+        if (isBrowserRuntime) {
+          jpiket = await getCachedJadwalPiket(selectedHari, sekolahId);
+        } else {
+          let jpQuery = supabase.from('jadwal_piket').select('*').eq('hari', selectedHari);
+          if (sekolahId) jpQuery = jpQuery.eq('sekolah_id', sekolahId);
+          const { data } = await jpQuery;
+          jpiket = data;
+        }
         if (jpiket && jpiket.length > 0) {
           const piketHariIni = jpiket[0];
           if (
@@ -2792,7 +2897,7 @@ async function computeGuruDailyState(namaGuru: string, username?: string, userId
       .from('presensi_guru')
       .select('*')
       .order('timestamp', { ascending: false })
-      .limit(50);
+      .limit(30);
     
     if (sekolahId) {
       presensiQuery = presensiQuery.eq('sekolah_id', sekolahId);
@@ -3063,7 +3168,7 @@ async function computeGuruDailyState(namaGuru: string, username?: string, userId
     }
 
     // 5b. Cek Jurnal BK untuk Guru BK (atau pemilik layanan Bimbingan & Konseling)
-    if (isTeacherBk) {
+    if (isTeacherBk && !isOptionalEntityUnavailable(`jurnal_bk:${sekolahId || 'global'}`)) {
       try {
         let bkQuery = supabase
           .from('jurnal_bk')
@@ -3084,6 +3189,9 @@ async function computeGuruDailyState(namaGuru: string, username?: string, userId
         }
 
         const { data: bkRaw, error: bkErr } = await bkQuery;
+        if (bkErr && isSchemaCacheOrMissingTableError(bkErr)) {
+          markOptionalEntityUnavailable(`jurnal_bk:${sekolahId || 'global'}`);
+        }
         let bkEntries: any[] = Array.isArray(bkRaw) ? bkRaw : [];
 
         if ((bkErr && !isSchemaCacheOrMissingTableError(bkErr)) || (!bkErr && bkEntries.length === 0 && (hasNameAliasDiff || teacherFirstToken.length >= 2))) {

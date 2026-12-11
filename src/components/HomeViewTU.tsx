@@ -11,6 +11,13 @@ import {
   getWitaGreeting
 } from '@/lib/wita';
 import { supabase } from '@/lib/supabaseClient';
+import {
+  getCachedDataGuru,
+  getCachedJadwalPiket,
+  getCachedKalenderToday,
+  getCachedPengaturan,
+  getCachedPenugasanPiket,
+} from '@/lib/schoolDataCache';
 import { renderUserAvatar } from '@/lib/avatars';
 import { AppUser } from '@/types/user';
 import { fetchUserRejectedItemsWithin7Days, RejectedRepairItem, getVerifStatusBadgeMeta, isTeacherRecordMatch, getActiveSistemBloks, resolveEffectiveJamPresensi } from '@/lib/workflow';
@@ -190,14 +197,8 @@ export default function HomeViewTU({
         keteranganLibur = 'Hari Minggu (Libur Akhir Pekan)';
       }
 
-      // Check school 5-day setting & holiday calendar
-      let pengaturanQuery = supabase
-        .from('pengaturan')
-        .select('key, value, sekolah_id');
-      if (user?.sekolah_id) {
-        pengaturanQuery = pengaturanQuery.eq('sekolah_id', user.sekolah_id);
-      }
-      const { data: cfgRows } = await pengaturanQuery;
+      // Check school 5-day setting & holiday calendar (shared cache)
+      const cfgRows = await getCachedPengaturan(user?.sekolah_id);
 
       let hariSekolah = 6;
       let aktifTelat = true;
@@ -271,11 +272,7 @@ export default function HomeViewTU({
       }
 
       if (!isLibur) {
-        let calQuery = supabase.from('kalender_pendidikan').select('*').eq('tanggal', todayStr);
-        if (user?.sekolah_id) {
-          calQuery = calQuery.or(`sekolah_id.eq.${user.sekolah_id},sekolah_id.is.null,sekolah_id.eq.00000000-0000-0000-0000-000000000000`);
-        }
-        const { data: cal } = await calQuery;
+        const cal = await getCachedKalenderToday(todayStr, user?.sekolah_id);
         if (cal && cal.length > 0) {
           const relevant = cal.filter((c: any) =>
             !c.sekolah_id || !user?.sekolah_id || c.sekolah_id === user.sekolah_id || c.sekolah_id === '00000000-0000-0000-0000-000000000000'
@@ -288,12 +285,8 @@ export default function HomeViewTU({
         }
       }
 
-      // 1.5 Resolve data_guru profile & identity filters for TU (matches personalAttendanceStats & workflow)
-      let guruQuery = supabase.from('data_guru').select('id, user_id, nama_guru, nip, mata_pelajaran, sekolah_id');
-      if (user?.sekolah_id) {
-        guruQuery = guruQuery.eq('sekolah_id', user.sekolah_id);
-      }
-      const { data: guruRows } = await guruQuery;
+      // 1.5 Resolve data_guru profile & identity filters for TU (shared cache)
+      const guruRows = await getCachedDataGuru(user?.sekolah_id);
       const matchedGuru = (guruRows || []).find((g: any) =>
         isTeacherRecordMatch({ nama_guru: user.nama, user_id: user.id, username: user.username }, g, user)
       ) || null;
@@ -317,12 +310,13 @@ export default function HomeViewTU({
         identFilters.push(`nama_guru.ilike."%${guruCleanName}%"`);
       }
 
-      // 2. Fetch Presensi TU from presensi_guru
+      // 2. Fetch Presensi TU from presensi_guru (recent 30 days / limit 40 + narrow columns)
+      const presensiCols = 'id, timestamp, nama_guru, user_id, tipe_absen, jenis_presensi, detail_izin, status_verifikasi, tanggal_mulai, tanggal_selesai, is_auto_checkout, sekolah_id';
       let presensiQuery = supabase
         .from('presensi_guru')
-        .select('*')
+        .select(presensiCols)
         .order('timestamp', { ascending: false })
-        .limit(100);
+        .limit(40);
 
       if (user?.sekolah_id) {
         presensiQuery = presensiQuery.eq('sekolah_id', user.sekolah_id);
@@ -442,14 +436,7 @@ export default function HomeViewTU({
       let laporanPiketDitolak: any = null;
 
       try {
-        let penugasanQuery = supabase
-          .from('penugasan_piket')
-          .select('*')
-          .eq('hari', hariIni);
-        if (user?.sekolah_id) {
-          penugasanQuery = penugasanQuery.eq('sekolah_id', user.sekolah_id);
-        }
-        const { data: penugasanList } = await penugasanQuery;
+        const penugasanList = await getCachedPenugasanPiket(hariIni, user?.sekolah_id);
 
         const cleanStr = (s: string) => (s || '').toLowerCase().replace(/[^a-z0-9]/g, ' ').trim();
         const uClean = cleanStr(cleanName);
@@ -471,11 +458,9 @@ export default function HomeViewTU({
           isPiket = penugasanList.some(isTuPiketMatch);
         }
 
-        // Fallback: jadwal_piket
+        // Fallback: jadwal_piket (shared cache)
         if (!isPiket) {
-          let jpQuery = supabase.from('jadwal_piket').select('*').eq('hari', hariIni);
-          if (user?.sekolah_id) jpQuery = jpQuery.eq('sekolah_id', user.sekolah_id);
-          const { data: jpiket } = await jpQuery;
+          const jpiket = await getCachedJadwalPiket(hariIni, user?.sekolah_id);
           if (jpiket && jpiket.length > 0) {
             const piketHariIni = jpiket[0];
             if (piketHariIni.daftar_guru) {
@@ -545,7 +530,7 @@ export default function HomeViewTU({
       const { monthStart, monthEnd } = getValidMonthBounds(selectedMonth);
       let monthlyJurnalQ = supabase
         .from('jurnal_pembelajaran')
-        .select('*')
+        .select('id, nama_guru, user_id, tanggal, status_verifikasi, sekolah_id')
         .gte('tanggal', monthStart)
         .lte('tanggal', monthEnd);
 
@@ -607,13 +592,29 @@ export default function HomeViewTU({
       }, 600);
     };
 
+    const tuMyName = (user?.nama || '').split(',')[0].trim().toLowerCase();
+    const isTuPayloadMatch = (payload: any): boolean => {
+      const rec = payload?.new || payload?.old;
+      if (!rec) return true;
+      if (user?.id && (rec.user_id === user.id || rec.guru_id === user.id)) return true;
+      const recName = String(rec.nama_guru || rec.guru_pelapor || '').split(',')[0].trim().toLowerCase();
+      if (!recName) return true;
+      return Boolean(tuMyName && (recName === tuMyName || recName.includes(tuMyName) || tuMyName.includes(recName)));
+    };
+
     const rtFilter = user?.sekolah_id ? { filter: `sekolah_id=eq.${user.sekolah_id}` } : {};
     const channelName = `realtime-tu-state-${user?.id || user?.nama || 'anon'}`;
     const channel = supabase
       .channel(channelName)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'presensi_guru', ...rtFilter }, scheduleTuRefresh)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'jurnal_pembelajaran', ...rtFilter }, scheduleTuRefresh)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'laporan_piket', ...rtFilter }, scheduleTuRefresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'presensi_guru', ...rtFilter }, (p: any) => {
+        if (isTuPayloadMatch(p)) scheduleTuRefresh();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'jurnal_pembelajaran', ...rtFilter }, (p: any) => {
+        if (isTuPayloadMatch(p)) scheduleTuRefresh();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'laporan_piket', ...rtFilter }, (p: any) => {
+        if (isTuPayloadMatch(p)) scheduleTuRefresh();
+      })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'pengaturan', ...rtFilter }, scheduleTuRefresh)
       .subscribe();
 
@@ -621,7 +622,9 @@ export default function HomeViewTU({
       if (e?.detail?.config?.kop_sekolah) {
         setSchoolName(e.detail.config.kop_sekolah);
       }
-      loadTuData();
+      if (e?.detail?.config || e?.detail?.fromRealtime) {
+        loadTuData();
+      }
     };
 
     const handleStorageSync = (e: StorageEvent) => {
@@ -630,10 +633,11 @@ export default function HomeViewTU({
       }
     };
 
-    let lastResumeSync = 0;
-    const handleResumeOrOnline = () => {
+    let lastResumeSync = Date.now();
+    const handleResumeOrOnline = (e?: Event) => {
       const now = Date.now();
-      if (now - lastResumeSync > 1500) {
+      const isOnline = e?.type === 'online';
+      if (isOnline || (now - lastResumeSync > 120000)) {
         lastResumeSync = now;
         loadTuData();
       }

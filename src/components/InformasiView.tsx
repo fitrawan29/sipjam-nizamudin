@@ -48,12 +48,17 @@ export default function InformasiView({ user, setView: _setView }: { user: any; 
   const loadData = async () => {
     try {
       setLoading(true);
-      // 1. Fetch announcements: pinned first, then newest
-      const { data: announcements, error: annError } = await supabase
+      // 1. Fetch announcements scoped to tenant: pinned first, then newest
+      let annQuery = supabase
         .from('pengumuman')
         .select('*')
         .order('is_pinned', { ascending: false })
-        .order('created_at', { ascending: false });
+        .order('created_at', { ascending: false })
+        .limit(50);
+      if (user?.sekolah_id) {
+        annQuery = annQuery.eq('sekolah_id', user.sekolah_id);
+      }
+      const { data: announcements, error: annError } = await annQuery;
 
       if (annError) {
         console.error('Error fetching pengumuman:', annError);
@@ -61,11 +66,16 @@ export default function InformasiView({ user, setView: _setView }: { user: any; 
         setPengumumanList(announcements as Pengumuman[]);
       }
 
-      // 2. Fetch responses
-      const { data: responses, error: respError } = await supabase
+      // 2. Fetch responses scoped to tenant
+      let respQuery = supabase
         .from('pengumuman_tanggapan')
         .select('*')
-        .order('created_at', { ascending: true });
+        .order('created_at', { ascending: true })
+        .limit(200);
+      if (user?.sekolah_id) {
+        respQuery = respQuery.eq('sekolah_id', user.sekolah_id);
+      }
+      const { data: responses, error: respError } = await respQuery;
 
       if (respError) {
         console.error('Error fetching tanggapan:', respError);

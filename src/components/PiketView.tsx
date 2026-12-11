@@ -279,9 +279,11 @@ export default function PiketView({ user, statusKepalaSekolah }: { user: any; st
     if (activeTab === 'scan') {
       fetchTodayScanData();
 
-      // Realtime subscription to presensi_siswa table with burst debouncing
+      // Realtime subscription to presensi_siswa table with server-side sekolah_id filter & burst debouncing
       let realtimeDebounceTimer: NodeJS.Timeout | null = null;
-      const channelName = `presensi_kiosk_${user?.sekolah_id || 'all'}_${Date.now()}`;
+      let isRealtimeConnected = false;
+      const rtFilter = user?.sekolah_id ? { filter: `sekolah_id=eq.${user.sekolah_id}` } : {};
+      const channelName = `presensi_kiosk_${user?.sekolah_id || 'all'}`;
       const channel = supabase
         .channel(channelName)
         .on(
@@ -289,29 +291,37 @@ export default function PiketView({ user, statusKepalaSekolah }: { user: any; st
           {
             event: '*',
             schema: 'public',
-            table: 'presensi_siswa'
+            table: 'presensi_siswa',
+            ...rtFilter,
           },
           (payload: any) => {
             if (!user?.sekolah_id || payload.new?.sekolah_id === user.sekolah_id || payload.old?.sekolah_id === user.sekolah_id) {
               if (realtimeDebounceTimer) clearTimeout(realtimeDebounceTimer);
               realtimeDebounceTimer = setTimeout(() => {
                 fetchTodayScanData();
-              }, 800);
+              }, 1000);
             }
           }
         )
-        .subscribe();
+        .subscribe((status) => {
+          isRealtimeConnected = status === 'SUBSCRIBED';
+        });
 
-      // Optimized fallback polling (60s instead of 8s to prevent egress blowup),
-      // paused while document/tab is hidden in background
+      // Fallback polling (60s) ONLY when Realtime is disconnected and tab is visible
       const pollTimer = setInterval(() => {
+        if (isRealtimeConnected) return;
         if (typeof document !== 'undefined' && document.hidden) return;
         fetchTodayScanData();
       }, 60000);
 
+      let lastVisibleScanFetch = Date.now();
       const handleVisibilityChange = () => {
         if (typeof document !== 'undefined' && !document.hidden) {
-          fetchTodayScanData();
+          const now = Date.now();
+          if (now - lastVisibleScanFetch >= 30000) {
+            lastVisibleScanFetch = now;
+            fetchTodayScanData();
+          }
         }
       };
       if (typeof document !== 'undefined') {
@@ -1176,7 +1186,11 @@ export default function PiketView({ user, statusKepalaSekolah }: { user: any; st
     }).catch(() => {});
 
     const fetchStudents = async () => {
-      let query = supabase.from('data_siswa').select('*').order('kelas', { ascending: true }).order('nama_siswa', { ascending: true });
+      let query = supabase
+        .from('data_siswa')
+        .select('id, nisn, nis, nama_siswa, kelas, gender, status, no_hp_ortu, qr_code, agama, sekolah_id')
+        .order('kelas', { ascending: true })
+        .order('nama_siswa', { ascending: true });
       if (user?.sekolah_id) query = query.eq('sekolah_id', user.sekolah_id);
       const { data } = await query;
       if (data) {
@@ -1281,13 +1295,13 @@ export default function PiketView({ user, statusKepalaSekolah }: { user: any; st
 
   const fetchDataPiket = async () => {
     // Fetch Jadwal
-    let jQ = supabase.from('jadwal_piket').select('*');
+    let jQ = supabase.from('jadwal_piket').select('id, hari, daftar_guru, sekolah_id');
     if (user?.sekolah_id) jQ = jQ.eq('sekolah_id', user.sekolah_id);
     const { data: jadwal } = await jQ;
     if (jadwal) setJadwalPiket(jadwal);
 
     // Fetch Penugasan Piket
-    let pQ = supabase.from('penugasan_piket').select('*').order('created_at', { ascending: true });
+    let pQ = supabase.from('penugasan_piket').select('id, hari, guru_nama, guru_nip, guru_id, tipe_petugas, sekolah_id, created_at').order('created_at', { ascending: true });
     if (user?.sekolah_id) pQ = pQ.eq('sekolah_id', user.sekolah_id);
     const { data: penugasan } = await pQ;
     if (penugasan) setPenugasanList((penugasan as PenugasanPiket[]) || []);

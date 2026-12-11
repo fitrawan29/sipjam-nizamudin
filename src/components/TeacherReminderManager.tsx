@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useCallback, useRef } from 'react';
-import { supabase } from '../lib/supabaseClient';
+import { getCachedPengaturan, invalidateSchoolDataCache } from '../lib/schoolDataCache';
 import { getGuruDailyState, isJurnalMatchJadwal, GuruDailyState, hasJournalContent } from '../lib/workflow';
 import { getWitaTimeStr, getWitaDayName } from '../lib/wita';
 
@@ -424,21 +424,7 @@ export function TeacherReminderManager({ user, onNavigate }: TeacherReminderMana
       ) {
         config = { ...cachedReminderSchoolConfig.config };
       } else {
-        let configQuery = supabase
-          .from('pengaturan')
-          .select('key, value, jam_pulang_jumat')
-          .in('key', [
-            'jam_datang_mulai',
-            'jam_datang_batas',
-            'jam_datang_akhir',
-            'jam_pulang_mulai',
-            'jam_pulang_jumat',
-            'jam_pulang_akhir',
-          ]);
-        if (user?.sekolah_id) {
-          configQuery = configQuery.eq('sekolah_id', user.sekolah_id);
-        }
-        const { data: configData } = await configQuery;
+        const configData = await getCachedPengaturan(user?.sekolah_id);
 
         config = {
           jam_datang_mulai: '06:45',
@@ -534,8 +520,27 @@ export function TeacherReminderManager({ user, onNavigate }: TeacherReminderMana
     if (!isGuru) return;
 
     let configTimer: NodeJS.Timeout | null = null;
-    const handleConfigChange = () => {
-      invalidateReminderSchoolConfigCache();
+    const handleConfigChange = (e?: any) => {
+      const evType = e?.type || '';
+      const isExplicitMutation =
+        evType === 'sipjam_reminder_config_changed' ||
+        (evType === 'sipjam:config_updated' && Boolean(e?.detail?.config || e?.detail?.fromRealtime)) ||
+        evType === 'sipjam:guru_updated';
+
+      if (isExplicitMutation) {
+        invalidateReminderSchoolConfigCache();
+        invalidateSchoolDataCache('pengaturan');
+      } else {
+        // On focus/online/storage bursts, enforce a 2-minute cooldown and preserve school config cache
+        const elapsed = Date.now() - lastCheckTimestampRef.current;
+        if (evType === 'focus' && elapsed < 120_000) {
+          return;
+        }
+        if (evType === 'sipjam:config_updated' && elapsed < 120_000) {
+          return;
+        }
+      }
+
       if (configTimer) clearTimeout(configTimer);
       configTimer = setTimeout(() => {
         const cfg = getReminderConfig(user?.id);
@@ -551,7 +556,7 @@ export function TeacherReminderManager({ user, onNavigate }: TeacherReminderMana
           setIsSnoozed(false);
           checkReminders();
         }
-      }, 200);
+      }, 400);
     };
 
     const handleVisibilityChange = () => {
@@ -568,7 +573,7 @@ export function TeacherReminderManager({ user, onNavigate }: TeacherReminderMana
         } else {
           setIsSnoozed(false);
           const elapsed = Date.now() - lastCheckTimestampRef.current;
-          if (elapsed > 60_000) {
+          if (elapsed > 120_000) {
             checkReminders();
           }
         }
@@ -627,12 +632,10 @@ export function TeacherReminderManager({ user, onNavigate }: TeacherReminderMana
         checkReminders();
       }, 2500);
 
-      // Setup dynamic recurring evaluation interval
+      // Setup dynamic recurring evaluation interval (skip background polling when tab is hidden)
       intervalId = setInterval(() => {
-        // Skip background checks if document is hidden and browser notifications are not permitted
         if (typeof document !== 'undefined' && document.hidden) {
-          const hasNotification = typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted';
-          if (!hasNotification) return;
+          return;
         }
         checkReminders();
       }, reminderConfig.intervalMs);

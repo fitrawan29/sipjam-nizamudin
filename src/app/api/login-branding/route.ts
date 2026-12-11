@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 300;
 
 function isSafeImageUrl(url: string | null | undefined): url is string {
   if (!url || typeof url !== 'string') return false;
@@ -50,7 +50,7 @@ export async function GET(req: NextRequest) {
       if (scoped && scoped[0]?.value && isSafeImageUrl(scoped[0].value)) {
         return NextResponse.json(
           { bgUrl: scoped[0].value.trim() },
-          { headers: { 'Cache-Control': 'no-store' } }
+          { headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600' } }
         );
       }
     }
@@ -67,7 +67,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json(
       { bgUrl },
-      { headers: { 'Cache-Control': 'no-store' } }
+      { headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600' } }
     );
   } catch (err) {
     console.warn('[API /api/login-branding] Fallback to default background:', err);

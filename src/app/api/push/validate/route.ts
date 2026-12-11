@@ -19,9 +19,9 @@ export async function POST(req: NextRequest) {
     if (!subscription && endpoint) {
       const { data: subData, error: subError } = await supabase
         .from('push_subscriptions')
-        .select('*')
+        .select('endpoint, p256dh, auth')
         .eq('endpoint', endpoint)
-        .single();
+        .maybeSingle();
 
       if (subError || !subData) {
         return NextResponse.json(

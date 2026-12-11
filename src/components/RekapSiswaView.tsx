@@ -377,18 +377,24 @@ export default function RekapSiswaView({
 
     fetchGerbangAttendance();
 
+    let gerbangDebounce: NodeJS.Timeout | null = null;
+    const rtFilter = user?.sekolah_id ? { filter: `sekolah_id=eq.${user.sekolah_id}` } : {};
     const channelGerbang = supabase
       .channel(`realtime-presensi-siswa-${user?.sekolah_id || 'global'}-${gerbangKelas}`)
       .on(
         'postgres_changes',
-        { event: '*', schema: 'public', table: 'presensi_siswa' },
+        { event: '*', schema: 'public', table: 'presensi_siswa', ...rtFilter },
         () => {
-          fetchGerbangAttendance();
+          if (gerbangDebounce) clearTimeout(gerbangDebounce);
+          gerbangDebounce = setTimeout(() => {
+            fetchGerbangAttendance();
+          }, 1200);
         }
       )
       .subscribe();
 
     return () => {
+      if (gerbangDebounce) clearTimeout(gerbangDebounce);
       supabase.removeChannel(channelGerbang);
     };
   }, [gerbangKelas, gerbangTanggal, user?.sekolah_id]);

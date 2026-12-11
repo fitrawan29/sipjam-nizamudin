@@ -30,7 +30,11 @@ console.log('\n--- 2. AppScreen.tsx Static Verification ---');
 const appScreenCode = fs.readFileSync(path.join(projectRoot, 'src/components/AppScreen.tsx'), 'utf8');
 
 assert(appScreenCode.includes('formatSchoolDisplayName'), 'AppScreen.tsx must declare formatSchoolDisplayName');
-assert(appScreenCode.includes("in('key', ['kop_sekolah', 'NAMA_SEKOLAH'])"), 'AppScreen.tsx must query pengaturan for kop_sekolah and NAMA_SEKOLAH');
+assert(
+  appScreenCode.includes("in('key', ['kop_sekolah', 'NAMA_SEKOLAH'])") ||
+  (appScreenCode.includes('getCachedPengaturan(schoolId)') && appScreenCode.includes("'kop_sekolah'") && appScreenCode.includes("'NAMA_SEKOLAH'")),
+  'AppScreen.tsx must query pengaturan for kop_sekolah and NAMA_SEKOLAH'
+);
 assert(appScreenCode.includes('sipjam_config_sync'), 'AppScreen.tsx must support sipjam_config_sync cache');
 assert(appScreenCode.includes("window.addEventListener('sipjam:config_updated', handleConfigSync)"), 'AppScreen.tsx must listen to sipjam:config_updated');
 assert(appScreenCode.includes("window.addEventListener('storage', handleStorageUpdate)"), 'AppScreen.tsx must listen to storage events for multi-tab sync');
@@ -54,7 +58,11 @@ const homeGuruCode = fs.readFileSync(path.join(projectRoot, 'src/components/Home
 
 assert(!homeGuruCode.includes('<span className="truncate font-sans font-medium">SMA NIZAMUDIN</span>'), 'HomeViewGuru.tsx must not hardcode SMA NIZAMUDIN in profile banner');
 assert(homeGuruCode.includes('<span className="truncate font-sans font-medium">{schoolName}</span>'), 'HomeViewGuru.tsx must use dynamic schoolName in profile banner');
-assert(homeGuruCode.includes("in('key', ['kop_sekolah', 'NAMA_SEKOLAH'])"), 'HomeViewGuru.tsx must query pengaturan for school name');
+assert(
+  homeGuruCode.includes("in('key', ['kop_sekolah', 'NAMA_SEKOLAH'])") ||
+  (homeGuruCode.includes('getCachedPengaturan(sId)') && homeGuruCode.includes("'kop_sekolah'") && homeGuruCode.includes("'NAMA_SEKOLAH'")),
+  'HomeViewGuru.tsx must query pengaturan for school name'
+);
 assert(homeGuruCode.includes("e?.detail?.config?.kop_sekolah"), 'HomeViewGuru.tsx must reactively update schoolName on config sync');
 console.log('  ✔ [PASS] HomeViewGuru.tsx dynamically resolves and displays school name from kop_sekolah');
 

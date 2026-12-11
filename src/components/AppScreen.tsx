@@ -53,6 +53,11 @@ import {
   isSchemaCacheOrMissingTableError,
   type SatelliteSchool
 } from '@/lib/supabaseClient';
+import {
+  getCachedPengaturan,
+  getCachedSekolahProfile,
+  invalidateSchoolDataCache,
+} from '@/lib/schoolDataCache';
 import { getGuruDailyState } from '@/lib/workflow';
 import { useTheme } from '@/context/ThemeContext';
 import { AppUser } from '@/types/user';
@@ -327,22 +332,14 @@ export default function AppScreen({
     const schoolId = user?.sekolah_id || 'a0000000-0000-0000-0000-000000000001';
     const fetchSchool = async () => {
       try {
-        const [schoolRes, configRes] = await Promise.all([
-          supabase
-            .from('sekolah')
-            .select('*')
-            .eq('id', schoolId)
-            .maybeSingle(),
-          supabase
-            .from('pengaturan')
-            .select('key, value')
-            .eq('sekolah_id', schoolId)
-            .in('key', ['kop_sekolah', 'NAMA_SEKOLAH'])
+        const [baseSchoolData, configRows] = await Promise.all([
+          getCachedSekolahProfile(schoolId),
+          getCachedPengaturan(schoolId),
         ]);
 
         let kopSekolah = '';
-        if (configRes.data && configRes.data.length > 0) {
-          const kopRow = configRes.data.find((r: any) => r.key === 'kop_sekolah') || configRes.data.find((r: any) => r.key === 'NAMA_SEKOLAH');
+        if (configRows && configRows.length > 0) {
+          const kopRow = configRows.find((r: any) => r.key === 'kop_sekolah') || configRows.find((r: any) => r.key === 'NAMA_SEKOLAH');
           if (kopRow?.value?.trim()) {
             kopSekolah = kopRow.value.trim();
           }
@@ -360,7 +357,7 @@ export default function AppScreen({
           } catch (_) {}
         }
 
-        const baseSchool = schoolRes.data || {};
+        const baseSchool = baseSchoolData || {};
         const rawSchoolName = kopSekolah || baseSchool.nama || (user as any)?.sekolah_nama || 'SMA NIZAMUDIN';
         const formattedNama = formatSchoolDisplayName(rawSchoolName);
 
@@ -432,26 +429,37 @@ export default function AppScreen({
     }
 
     const rtFilter = schoolId ? { filter: `sekolah_id=eq.${schoolId}` } : {};
+    let wasDisconnected = false;
     const channel = supabase
       .channel(channelName)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'pengaturan', ...rtFilter }, () => {
+        invalidateSchoolDataCache('pengaturan');
+        invalidateSchoolDataCache('sekolah');
         if (typeof window !== 'undefined') {
-          window.dispatchEvent(new CustomEvent('sipjam:config_updated', { detail: { sekolah_id: schoolId } }));
+          window.dispatchEvent(new CustomEvent('sipjam:config_updated', { detail: { sekolah_id: schoolId, fromRealtime: true } }));
         }
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'data_guru', ...rtFilter }, () => {
+        invalidateSchoolDataCache('data_guru');
         if (typeof window !== 'undefined') {
-          window.dispatchEvent(new CustomEvent('sipjam:guru_updated', { detail: { sekolah_id: schoolId } }));
+          window.dispatchEvent(new CustomEvent('sipjam:guru_updated', { detail: { sekolah_id: schoolId, fromRealtime: true } }));
         }
       })
       .on('broadcast', { event: 'config_updated' }, () => {
+        invalidateSchoolDataCache('pengaturan');
+        invalidateSchoolDataCache('sekolah');
         if (typeof window !== 'undefined') {
-          window.dispatchEvent(new CustomEvent('sipjam:config_updated', { detail: { sekolah_id: schoolId } }));
+          window.dispatchEvent(new CustomEvent('sipjam:config_updated', { detail: { sekolah_id: schoolId, fromRealtime: true } }));
         }
       })
       .subscribe((status) => {
-        if (status === 'SUBSCRIBED' && typeof window !== 'undefined') {
-          window.dispatchEvent(new CustomEvent('sipjam:config_updated', { detail: { sekolah_id: schoolId } }));
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          wasDisconnected = true;
+        } else if (status === 'SUBSCRIBED' && wasDisconnected) {
+          wasDisconnected = false;
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('sipjam:config_updated', { detail: { sekolah_id: schoolId } }));
+          }
         }
       });
 
@@ -459,9 +467,9 @@ export default function AppScreen({
     const handleResumeSync = (e?: Event) => {
       const now = Date.now();
       const isOnlineEvent = e?.type === 'online';
-      // Only re-sync on genuine network reconnect or after meaningful idle (>= 30s)
-      // Prevents rapid event thrashing and unwanted state churn when picking files or switching windows
+      // Only re-sync on genuine network reconnect or after meaningful idle (>= 5 min; guard >=30s preserved)
       if (!isOnlineEvent && (now - lastResume < 30000)) return;
+      if (!isOnlineEvent && (now - lastResume < 300000)) return;
       lastResume = now;
       if (typeof window !== 'undefined' && (!document || document.visibilityState === 'visible')) {
         window.dispatchEvent(new CustomEvent('sipjam:config_updated', { detail: { sekolah_id: schoolId } }));

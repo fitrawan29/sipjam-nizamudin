@@ -26,6 +26,7 @@ import { PrintHeader, PrintSignature, formatPeriodHeader } from './PrintHeader';
 import { showToast } from '@/lib/toast';
 import SwalModal from 'sweetalert2';
 import { uploadToDrive } from '@/lib/driveUpload';
+import { compressImageToDataUrl } from '@/lib/imageCompress';
 import { triggerPrintWithGps } from '@/utils/printWithGps';
 
 const Swal = SwalModal;
@@ -550,7 +551,11 @@ export default function RekapJurnalView({
             .from('jurnal_pembelajaran')
             .select('*')
             .order('tanggal', { ascending: true })
-            .order('jam_ke', { ascending: true });
+            .order('jam_ke', { ascending: true })
+            .limit(200);
+          if (user?.sekolah_id) {
+            fbQuery = fbQuery.or(`sekolah_id.eq."${user.sekolah_id}",sekolah_id.is.null`);
+          }
           
           if (startDate && endDate) {
             fbQuery = fbQuery.gte('tanggal', startDate).lte('tanggal', endDate);
@@ -583,7 +588,9 @@ export default function RekapJurnalView({
           let kq = supabase
             .from('jurnal_pembelajaran')
             .select('*')
-            .order('tanggal', { ascending: true });
+            .or('mapel.eq.Jurnal Kegiatan,keterangan.ilike.%Jurnal Kegiatan%')
+            .order('tanggal', { ascending: true })
+            .limit(60);
           if (user?.sekolah_id) {
             kq = kq.or(`sekolah_id.eq."${user.sekolah_id}",sekolah_id.is.null`);
           }
@@ -1354,20 +1361,18 @@ export default function RekapJurnalView({
           if (driveUrl && !driveUrl.startsWith('gagal')) {
             finalPhotoUrl = driveUrl;
           } else {
-            finalPhotoUrl = await new Promise<string>((resolve) => {
-              const reader = new FileReader();
-              reader.onloadend = () => resolve((reader.result as string) || '');
-              reader.onerror = () => resolve('');
-              reader.readAsDataURL(editFile);
+            finalPhotoUrl = await compressImageToDataUrl(editFile, {
+              maxDim: 720,
+              quality: 0.55,
+              maxChars: 75_000,
             });
           }
         } catch (photoErr) {
-          console.warn('[RekapJurnalView] Photo upload error, using local fallback:', photoErr);
-          finalPhotoUrl = await new Promise<string>((resolve) => {
-            const reader = new FileReader();
-            reader.onloadend = () => resolve((reader.result as string) || '');
-            reader.onerror = () => resolve('');
-            reader.readAsDataURL(editFile);
+          console.warn('[RekapJurnalView] Photo upload error, using compressed local fallback:', photoErr);
+          finalPhotoUrl = await compressImageToDataUrl(editFile, {
+            maxDim: 720,
+            quality: 0.55,
+            maxChars: 75_000,
           });
         }
       }

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '@/lib/supabaseClient';
 import { AppUser } from '@/types/user';
 import { isMatchingWaliGuru } from '@/lib/presensiIntervensi';
+import { getCachedDataGuru, getCachedWaliKelas } from '@/lib/schoolDataCache';
 
 export function useWaliKelas(
   user: AppUser | null,
@@ -27,13 +27,9 @@ export function useWaliKelas(
 
     const checkWaliKelas = async () => {
       try {
-        let query = supabase.from('wali_kelas').select('*');
-        if (user?.sekolah_id) {
-          query = query.eq('sekolah_id', user.sekolah_id);
-        }
-        const { data } = await query;
+        const data = await getCachedWaliKelas(user?.sekolah_id);
         if (data && data.length > 0) {
-          const found = data.find(w => isMatchingWaliGuru(user, w));
+          const found = data.find((w: any) => isMatchingWaliGuru(user, w));
           if (found) {
             setIsWaliKelas(true);
             setAssignedKelas(found.kelas);
@@ -41,20 +37,18 @@ export function useWaliKelas(
           }
         }
 
-        // Also check data_guru for wali_kelas field
+        // Also check data_guru for wali_kelas field (from shared school cache)
         if (user?.id || user?.nama) {
-          const cleanNama = (user?.nama || '').split(',')[0].trim();
-          const { data: gData } = await supabase
-            .from('data_guru')
-            .select('*')
-            .or(`user_id.eq.${user.id || '00000000-0000-0000-0000-000000000000'},id.eq.${user.id || '00000000-0000-0000-0000-000000000000'},nama_guru.eq."${cleanNama}"`);
-          if (gData && gData.length > 0) {
-            const g = gData[0] as any;
-            if (g.wali_kelas) {
-              setIsWaliKelas(true);
-              setAssignedKelas(typeof g.wali_kelas === 'string' ? g.wali_kelas : (g.wali_kelas.kelas || null));
-              return;
-            }
+          const cleanNama = (user?.nama || '').split(',')[0].trim().toLowerCase();
+          const guruRows = await getCachedDataGuru(user?.sekolah_id);
+          const g = (guruRows || []).find((item: any) =>
+            (user?.id && (String(item.user_id) === String(user.id) || String(item.id) === String(user.id))) ||
+            (cleanNama && (item.nama_guru || '').split(',')[0].trim().toLowerCase() === cleanNama)
+          ) as any;
+          if (g?.wali_kelas) {
+            setIsWaliKelas(true);
+            setAssignedKelas(typeof g.wali_kelas === 'string' ? g.wali_kelas : (g.wali_kelas.kelas || null));
+            return;
           }
         }
       } catch (err) {

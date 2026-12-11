@@ -219,25 +219,13 @@ export default function AdminRekapView({
         fetchAllRows(() => {
           let userQuery = supabase
             .from('users')
-            .select('id, nama, username, role, wajib_hadir_hanya_mengajar');
+            .select('id, nama, username, role');
           if (user?.sekolah_id) {
             userQuery = userQuery.eq('sekolah_id', user.sekolah_id);
           }
           return userQuery;
         }).then(
-          async (res: any) => {
-            if (!res?.error) return res;
-            const fb = await fetchAllRows(() => {
-              let fbQuery = supabase
-                .from('users')
-                .select('id, nama, username, role');
-              if (user?.sekolah_id) {
-                fbQuery = fbQuery.eq('sekolah_id', user.sekolah_id);
-              }
-              return fbQuery;
-            });
-            return fb?.error ? { data: [] } : fb;
-          },
+          (res: any) => (res?.error ? { data: [] } : res),
           () => ({ data: [] })
         )
       ]);

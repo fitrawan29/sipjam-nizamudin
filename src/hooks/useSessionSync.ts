@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { masterSupabase, clearAllClientSessionState } from '@/lib/supabaseClient';
+import { masterSupabase, clearAllClientSessionState, isSchemaCacheOrMissingTableError } from '@/lib/supabaseClient';
+import { isOptionalEntityUnavailable, markOptionalEntityUnavailable } from '@/lib/schoolDataCache';
 import { AppUser } from '@/types/user';
 
 export function useSessionSync(
@@ -16,6 +17,7 @@ export function useSessionSync(
 
   useEffect(() => {
     let lastActive = Date.now();
+    let lastDbCheck = Date.now();
     let isSyncing = false;
 
     const isSuperadmin = (currentUser?.role || user?.role || '').toLowerCase().replace(/\s+/g, '') === 'superadmin';
@@ -26,18 +28,38 @@ export function useSessionSync(
       const elapsed = now - lastActive;
       lastActive = now;
 
-      // Re-sync only when returning after actual idle (>=30s) and document is visible
+      // Re-sync only when returning after actual idle (>=30s), throttled to 5 min for DB calls
       if (elapsed >= 30000 && document.visibilityState === 'visible' && !isSyncing) {
+        if (now - lastDbCheck < 300000) return;
         isSyncing = true;
+        lastDbCheck = now;
         try {
           if (!activeUser?.id || !activeUser?.session_token) return;
 
+          const roleNorm = String(activeUser?.role || '').toLowerCase().replace(/[\s_-]+/g, '');
+          const needsRegionCol = (roleNorm === 'dinaspendidikan' || roleNorm === 'superadmin') &&
+            !isOptionalEntityUnavailable('col:users.kota_kabupaten');
+          const selectCols = needsRegionCol
+            ? 'id, username, nama, role, sekolah_id, session_token, kota_kabupaten'
+            : 'id, username, nama, role, sekolah_id, session_token';
+
           // Re-validate session token against master database (never rewritten by satellite scope)
-          const { data: dbUser, error } = await masterSupabase
+          let { data: dbUser, error }: any = await masterSupabase
             .from('users')
-            .select('id, username, nama, role, sekolah_id, session_token, avatar, kota_kabupaten')
+            .select(selectCols)
             .eq('id', activeUser.id)
-            .single();
+            .maybeSingle();
+
+          if (error && needsRegionCol && isSchemaCacheOrMissingTableError(error)) {
+            markOptionalEntityUnavailable('col:users.kota_kabupaten');
+            const retry = await masterSupabase
+              .from('users')
+              .select('id, username, nama, role, sekolah_id, session_token')
+              .eq('id', activeUser.id)
+              .maybeSingle();
+            dbUser = retry.data;
+            error = retry.error;
+          }
 
           const isNetworkError =
             (typeof navigator !== 'undefined' && !navigator.onLine) ||
@@ -109,19 +131,29 @@ export function useSessionSync(
           }
 
           // Sync fresh user data from database into localStorage & state
+          let profileChanged = false;
           try {
             const stored = localStorage.getItem('sipjam_user');
             const parsed = stored ? JSON.parse(stored) : {};
+            profileChanged =
+              parsed.nama !== dbUser.nama ||
+              parsed.role !== dbUser.role ||
+              parsed.sekolah_id !== dbUser.sekolah_id ||
+              parsed.username !== dbUser.username;
             const synced = { ...parsed, ...dbUser };
-            localStorage.setItem('sipjam_user', JSON.stringify(synced));
-            setCurrentUser(synced);
-            if (onUserUpdate) {
-              onUserUpdate(synced);
+            if (profileChanged) {
+              localStorage.setItem('sipjam_user', JSON.stringify(synced));
+              setCurrentUser(synced);
+              if (onUserUpdate) {
+                onUserUpdate(synced);
+              }
             }
           } catch (_) {}
 
-          // Invalidate view state to force fresh fetch from database
-          setSyncKey(k => k + 1);
+          // Only invalidate all view state if user identity/school actually changed
+          if (profileChanged) {
+            setSyncKey(k => k + 1);
+          }
         } catch (err) {
           console.error('[AppScreen] Re-sync error on resume:', err);
         } finally {
@@ -138,8 +170,10 @@ export function useSessionSync(
       }
     };
 
-    const handleConfigSync = () => {
-      setSyncKey(k => k + 1);
+    const handleConfigSync = (e?: any) => {
+      if (e?.detail?.config || e?.detail?.fromRealtime) {
+        setSyncKey(k => k + 1);
+      }
     };
 
     const handleStorage = (e: StorageEvent) => {

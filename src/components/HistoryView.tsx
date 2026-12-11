@@ -46,12 +46,23 @@ export default function HistoryView({
       loadData();
     };
 
+    const myCleanName = (user?.nama || '').split(',')[0].trim().toLowerCase();
+    const isMyPayload = (payload: any): boolean => {
+      const rec = payload?.new || payload?.old;
+      if (!rec) return true;
+      if (user?.id && rec.user_id === user.id) return true;
+      const recName = String(rec.nama_guru || '').split(',')[0].trim().toLowerCase();
+      if (!recName) return true;
+      return Boolean(myCleanName && (recName === myCleanName || recName.includes(myCleanName) || myCleanName.includes(recName)));
+    };
+
     let rtTimer: NodeJS.Timeout | null = null;
-    const scheduleRefresh = () => {
+    const scheduleRefresh = (payload?: any) => {
+      if (payload && !isMyPayload(payload)) return;
       if (rtTimer) clearTimeout(rtTimer);
       rtTimer = setTimeout(() => {
         loadData();
-      }, 600);
+      }, 800);
     };
 
     const rtFilter = user?.sekolah_id ? { filter: `sekolah_id=eq.${user.sekolah_id}` } : {};

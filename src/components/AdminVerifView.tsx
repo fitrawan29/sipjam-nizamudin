@@ -1,6 +1,6 @@
 ﻿'use client';
 
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { supabase, isSchemaCacheOrMissingTableError } from '@/lib/supabaseClient';
 import Swal from 'sweetalert2';
 import { showToast } from '@/lib/toast';
@@ -243,9 +243,11 @@ export default function AdminVerifView({
 
   useEffect(() => {
     loadAuxData();
-    const handleConfigSync = () => {
-      loadAuxData();
-      loadData();
+    const handleConfigSync = (e?: any) => {
+      if (e?.detail?.config || e?.detail?.fromRealtime || e?.type === 'sipjam:guru_updated' || e?.type === 'storage') {
+        loadAuxData();
+        loadData();
+      }
     };
     const handleStorageChange = (e: StorageEvent) => {
       if (e.key === 'sipjam_config_sync' && e.newValue) {
@@ -266,16 +268,27 @@ export default function AdminVerifView({
     };
   }, [loadAuxData]);
 
-  // Load Submissions Data & Subscribe to Realtime Updates
+  // Load Submissions Data when date or activeTab changes
   useEffect(() => {
     loadData();
+  }, [date, activeTab]);
 
+  // Single consolidated Realtime channel across verification tabs (avoids channel churn on tab/date switches)
+  const activeTabRef = useRef(activeTab);
+  activeTabRef.current = activeTab;
+  const loadDataRef = useRef<() => void>(() => {});
+
+  useEffect(() => {
+    loadDataRef.current = loadData;
+  });
+
+  useEffect(() => {
     let verifDebounceTimer: NodeJS.Timeout | null = null;
     const scheduleVerifRefresh = (tabTarget: 'Presensi' | 'Jurnal' | 'Piket') => {
-      if (activeTab !== tabTarget) return;
+      if (activeTabRef.current !== tabTarget) return;
       if (verifDebounceTimer) clearTimeout(verifDebounceTimer);
       verifDebounceTimer = setTimeout(() => {
-        loadData();
+        loadDataRef.current();
       }, 1500);
     };
 
@@ -292,7 +305,7 @@ export default function AdminVerifView({
       .subscribe();
 
     const handleBkUpdated = () => {
-      if (activeTab === 'Jurnal') loadData();
+      if (activeTabRef.current === 'Jurnal') loadDataRef.current();
     };
     if (typeof window !== 'undefined') {
       window.addEventListener('sipjam:jurnal_bk_updated', handleBkUpdated);
@@ -312,7 +325,7 @@ export default function AdminVerifView({
       supabase.removeChannel(channelJurnal);
       supabase.removeChannel(channelPiket);
     };
-  }, [date, activeTab]);
+  }, [user?.sekolah_id]);
 
   const loadData = async () => {
     setLoading(true);

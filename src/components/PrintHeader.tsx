@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { supabase } from '@/lib/supabaseClient';
+import { getCachedPengaturan, getCachedSekolahProfile, invalidateSchoolDataCache } from '@/lib/schoolDataCache';
 import { transformGoogleDriveUrl, getGoogleDriveThumbnailUrl } from '@/lib/imageUrl';
 import { formatKepalaSekolahTitle, formatKepalaSekolahLabel, normalizeStatusPrefix, normalizeStatusKepalaSekolah } from '@/utils/textUtils';
 
@@ -35,28 +35,20 @@ export function PrintHeader({ sekolahId, user }: PrintHeaderProps = {}) {
       return null;
     };
 
-    const fetchConfig = async () => {
+    const fetchConfig = async (forceFresh = false) => {
       try {
         const activeSekolahId = resolveSekolahId();
-        let query = supabase.from('pengaturan').select('*');
-        if (activeSekolahId) {
-          query = query.eq('sekolah_id', activeSekolahId);
-        }
-        const { data } = await query;
+        const data = await getCachedPengaturan(activeSekolahId, { forceFresh });
         if (data && data.length > 0) {
           const newConfig: any = {};
-          data.forEach(item => {
+          data.forEach((item: any) => {
             newConfig[item.key] = item.value;
           });
           setConfig(newConfig);
         }
 
         if (activeSekolahId) {
-          const { data: sData } = await supabase
-            .from('sekolah')
-            .select('*')
-            .eq('id', activeSekolahId)
-            .single();
+          const sData = await getCachedSekolahProfile(activeSekolahId, { forceFresh });
           if (sData) {
             setSchoolInfo(sData);
           }
@@ -281,28 +273,20 @@ export function PrintSignature({
       return null;
     };
 
-    const fetchConfig = async () => {
+    const fetchConfig = async (forceFresh = false) => {
       try {
         const activeSekolahId = resolveSekolahId();
-        let query = supabase.from('pengaturan').select('*');
-        if (activeSekolahId) {
-          query = query.eq('sekolah_id', activeSekolahId);
-        }
-        const { data } = await query;
+        const data = await getCachedPengaturan(activeSekolahId, { forceFresh });
         if (data && data.length > 0) {
           const newConfig: any = {};
-          data.forEach(item => {
+          data.forEach((item: any) => {
             newConfig[item.key] = item.value;
           });
           setConfig(newConfig);
         }
 
         if (activeSekolahId) {
-          const { data: sData } = await supabase
-            .from('sekolah')
-            .select('*')
-            .eq('id', activeSekolahId)
-            .single();
+          const sData = await getCachedSekolahProfile(activeSekolahId, { forceFresh });
           if (sData) {
             setSchoolInfo(sData);
           }
@@ -328,7 +312,13 @@ export function PrintSignature({
         if (e?.detail?.config) {
           setConfig((prev: any) => ({ ...prev, ...e.detail.config }));
         }
-        fetchConfig();
+        if (e?.detail?.config || e?.detail?.fromRealtime) {
+          invalidateSchoolDataCache('pengaturan');
+          invalidateSchoolDataCache('sekolah');
+          fetchConfig(true);
+        } else {
+          fetchConfig(false);
+        }
       };
       const handleStorage = (e: StorageEvent) => {
         if (e.key === 'sipjam_config_sync' && e.newValue) {
@@ -338,7 +328,9 @@ export function PrintSignature({
               setConfig((prev: any) => ({ ...prev, ...parsed.config }));
             }
           } catch (_) {}
-          fetchConfig();
+          invalidateSchoolDataCache('pengaturan');
+          invalidateSchoolDataCache('sekolah');
+          fetchConfig(true);
         }
       };
       window.addEventListener('sipjam:config_updated', handleConfigUpdate);

@@ -107,7 +107,11 @@ const homeAdminCode = fs.readFileSync(path.join(projectRoot, 'src/components/Hom
 assert(homeAdminCode.includes('formatSchoolDisplayName'), 'HomeViewAdmin.tsx declares formatSchoolDisplayName');
 assert(homeAdminCode.includes('adminDisplayName'), 'HomeViewAdmin.tsx calculates adminDisplayName');
 assert(homeAdminCode.includes('{adminDisplayName}</h2>'), 'HomeViewAdmin.tsx renders adminDisplayName in h2');
-assert(homeAdminCode.includes("in('key', ['kop_sekolah', 'NAMA_SEKOLAH'])"), 'HomeViewAdmin.tsx queries pengaturan for kop_sekolah and NAMA_SEKOLAH');
+assert(
+  homeAdminCode.includes("in('key', ['kop_sekolah', 'NAMA_SEKOLAH'])") ||
+  (homeAdminCode.includes('getCachedPengaturan(sId)') && homeAdminCode.includes("'kop_sekolah'") && homeAdminCode.includes("'NAMA_SEKOLAH'")),
+  'HomeViewAdmin.tsx queries pengaturan for kop_sekolah and NAMA_SEKOLAH'
+);
 assert(homeAdminCode.includes("window.addEventListener('sipjam:config_updated'"), 'HomeViewAdmin.tsx listens to sipjam:config_updated');
 assert(homeAdminCode.includes("window.addEventListener('storage'"), 'HomeViewAdmin.tsx listens to storage event for multi-tab sync');
 assert(homeAdminCode.includes("user?.role && user.role.toLowerCase() !== 'admin'"), 'HomeViewAdmin.tsx suppresses role badge when role is admin');

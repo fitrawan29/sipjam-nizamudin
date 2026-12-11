@@ -41,7 +41,11 @@ const workflowContent = fs.readFileSync(path.join(root, 'src', 'lib', 'workflow.
 try {
   assert(homeAdminContent.includes("window.addEventListener('sipjam:guru_updated'"), 'HomeViewAdmin must listen to sipjam:guru_updated');
   assert(homeAdminContent.includes("window.addEventListener('sipjam:config_updated'"), 'HomeViewAdmin must listen to sipjam:config_updated');
-  assert(homeAdminContent.includes("allWeeklyJadwalQ = supabase.from('jadwal_pelajaran').select('*')"), 'HomeViewAdmin allWeeklyJadwalQ must select all columns');
+  assert(
+    homeAdminContent.includes("allWeeklyJadwalQ = supabase.from('jadwal_pelajaran').select('*')") ||
+    homeAdminContent.includes('getCachedJadwalPelajaran(sekolahId)'),
+    'HomeViewAdmin must load school weekly jadwal_pelajaran'
+  );
   pass('1.1: HomeViewAdmin terpasang listener realtime sinkronisasi dan select * pada jadwal');
 } catch (e) {
   fail('1.1: HomeViewAdmin listener realtime atau select jadwal belum sinkron', e);

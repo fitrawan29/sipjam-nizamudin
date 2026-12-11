@@ -533,6 +533,47 @@ export function onActiveTargetSchoolChange(callback: (school: SatelliteSchool | 
  * Never rewrites to satellite instances, ensuring central registry & session operations work cleanly
  * with PostgreSQL RLS policies.
  */
+/**
+ * Rewrites primary Supabase REST/RPC/Storage URLs to same-origin `/sb/...` in real browser sessions
+ * to eliminate cross-origin CORS `OPTIONS` preflight requests caused by custom tenant headers.
+ */
+function rewriteToSameOriginProxy(
+  input: RequestInfo | URL,
+  requestUrlStr: string
+): RequestInfo | URL {
+  if (
+    typeof window === 'undefined' ||
+    (typeof process !== 'undefined' && Boolean((process as any).versions?.node)) ||
+    !window.location?.protocol?.startsWith('http')
+  ) {
+    return input;
+  }
+
+  const currentBase = normalizeSupabaseUrl(supabaseUrl);
+  if (!currentBase || currentBase.includes('placeholder.supabase.co')) {
+    return input;
+  }
+
+  try {
+    const parsedReq = new URL(requestUrlStr, window.location.origin);
+    const parsedBase = new URL(currentBase);
+    if (parsedReq.host !== parsedBase.host) {
+      return input;
+    }
+    const proxiedUrl = `${window.location.origin}/sb${parsedReq.pathname}${parsedReq.search}`;
+    if (typeof input === 'string') {
+      return proxiedUrl;
+    }
+    if (typeof URL !== 'undefined' && input instanceof URL) {
+      return new URL(proxiedUrl);
+    }
+    if (typeof Request !== 'undefined' && input instanceof Request) {
+      return new Request(proxiedUrl, input);
+    }
+  } catch (_) {}
+  return input;
+}
+
 export const masterFetch: typeof fetch = async (input, init) => {
   const headers = new Headers(
     typeof Request !== 'undefined' && input instanceof Request ? input.headers : undefined
@@ -604,9 +645,11 @@ export const masterFetch: typeof fetch = async (input, init) => {
   const masterDataGuard = checkMasterDataMutationGuard(requestUrlStr, method, effectiveRole);
   if (masterDataGuard) return masterDataGuard;
 
-  return fetch(input, {
+  const effectiveInput = rewriteToSameOriginProxy(input, requestUrlStr);
+
+  return fetch(effectiveInput, {
     ...init,
-    cache: 'no-store',
+    cache: init?.cache ?? 'no-store',
     headers,
   });
 };
@@ -766,12 +809,14 @@ export const dynamicTenantFetch: typeof fetch = async (input, init) => {
       headers.set('apikey', anonKey);
       headers.set('authorization', `Bearer ${anonKey}`);
     }
+  } else {
+    effectiveInput = rewriteToSameOriginProxy(effectiveInput, requestUrlStr);
   }
 
   // ponytail: native fetch cache: 'no-store' prevents stale cached responses after idle
   const res = await fetch(effectiveInput, {
     ...init,
-    cache: 'no-store',
+    cache: init?.cache ?? 'no-store',
     headers,
   });
 
@@ -966,20 +1011,29 @@ export function getTenantSupabaseClient(
   });
 }
 
-// Quick connectivity test on module load (client-side only, once per session)
+// Quick connectivity test on module load (client-side only, once per browser tab session)
 let _connectivityChecked = false;
 if (typeof window !== 'undefined' && !_connectivityChecked) {
   _connectivityChecked = true;
-  supabase
-    .from('sekolah')
-    .select('id')
-    .limit(1)
-    .then(({ error }) => {
-      if (error && error.code !== 'PGRST116') {
-        console.error('[supabaseClient] Connectivity test note:', error.message);
-      } else {
-        console.log('[supabaseClient] Supabase is reachable.');
-      }
-    });
+  let alreadyVerified = false;
+  try {
+    alreadyVerified = window.sessionStorage?.getItem('sipjam_sb_ok') === '1';
+  } catch (_) {}
+  if (!alreadyVerified) {
+    supabase
+      .from('sekolah')
+      .select('id')
+      .limit(1)
+      .then(({ error }) => {
+        if (error && error.code !== 'PGRST116') {
+          console.error('[supabaseClient] Connectivity test note:', error.message);
+        } else {
+          try {
+            window.sessionStorage?.setItem('sipjam_sb_ok', '1');
+          } catch (_) {}
+          console.log('[supabaseClient] Supabase is reachable.');
+        }
+      });
+  }
 }
 

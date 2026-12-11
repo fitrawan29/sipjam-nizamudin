@@ -3,6 +3,8 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import Swal from 'sweetalert2';
 import { supabase, isSchemaCacheOrMissingTableError } from '@/lib/supabaseClient';
+import { isOptionalEntityUnavailable, markOptionalEntityUnavailable } from '@/lib/schoolDataCache';
+import { compressImageToDataUrl } from '@/lib/imageCompress';
 import { PrintHeader, PrintSignature } from './PrintHeader';
 import { triggerPrintWithGps } from '@/utils/printWithGps';
 import CameraSelfieCapture from './CameraSelfieCapture';
@@ -355,16 +357,30 @@ export default function BkJurnalView({
   const loadEntries = useCallback(async () => {
     setLoading(true);
     let loaded: JurnalBkEntry[] = [];
+    const bkKey = `jurnal_bk:${sekolahId || 'global'}`;
+    if (isOptionalEntityUnavailable(bkKey)) {
+      if (typeof window !== 'undefined') {
+        const cached = localStorage.getItem(cacheKey);
+        if (cached) {
+          try { loaded = JSON.parse(cached); } catch (_) {}
+        }
+      }
+      setEntries(loaded);
+      setLoading(false);
+      return;
+    }
     try {
       const { data, error } = await supabase
         .from('jurnal_bk')
         .select('*')
         .eq('sekolah_id', sekolahId)
         .order('tanggal', { ascending: false })
-        .order('created_at', { ascending: false });
+        .order('created_at', { ascending: false })
+        .limit(150);
 
       if (error) {
         if (isSchemaCacheOrMissingTableError(error)) {
+          markOptionalEntityUnavailable(bkKey);
           console.warn('[BkJurnalView] Table jurnal_bk not yet migrated/cached, reading localStorage cache:', error.message);
         } else {
           console.warn('[BkJurnalView] Error loading entries:', error.message);
@@ -817,11 +833,10 @@ export default function BkJurnalView({
       } catch (uploadErr) {
         console.warn('[BkJurnalView] uploadToDrive error, using local fallback:', uploadErr);
         if (docFile.type.startsWith('image/')) {
-          finalDocUrl = await new Promise<string>((resolve) => {
-            const reader = new FileReader();
-            reader.onloadend = () => resolve((reader.result as string) || '');
-            reader.onerror = () => resolve('');
-            reader.readAsDataURL(docFile);
+          finalDocUrl = await compressImageToDataUrl(docFile, {
+            maxDim: 720,
+            quality: 0.55,
+            maxChars: 75_000,
           });
         } else {
           finalDocUrl = `file:${docFile.name}`;

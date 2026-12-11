@@ -20,6 +20,7 @@ import {
   getVerifStatusBadgeMeta
 } from '@/lib/workflow';
 import { supabase } from '@/lib/supabaseClient';
+import { getCachedPengaturan, getCachedSekolahProfile } from '@/lib/schoolDataCache';
 import { getTeacherDisciplineWarnings, TeacherWarningSummary } from '@/lib/warningSystem';
 import { renderUserAvatar } from '@/lib/avatars';
 import { AppUser } from '@/types/user';
@@ -92,11 +93,7 @@ export default function HomeViewGuru({
     const fetchSchoolName = async () => {
       const sId = user?.sekolah_id || 'a0000000-0000-0000-0000-000000000001';
       try {
-        const { data } = await supabase
-          .from('pengaturan')
-          .select('key, value')
-          .eq('sekolah_id', sId)
-          .in('key', ['kop_sekolah', 'NAMA_SEKOLAH']);
+        const data = await getCachedPengaturan(sId);
         if (data && data.length > 0) {
           const kop = data.find((r: any) => r.key === 'kop_sekolah')?.value || data.find((r: any) => r.key === 'NAMA_SEKOLAH')?.value;
           if (kop?.trim()) {
@@ -104,11 +101,7 @@ export default function HomeViewGuru({
             return;
           }
         }
-        const { data: sData } = await supabase
-          .from('sekolah')
-          .select('nama')
-          .eq('id', sId)
-          .maybeSingle();
+        const sData = await getCachedSekolahProfile(sId);
         if (sData?.nama?.trim()) {
           setSchoolName(sData.nama.trim());
         }
@@ -217,11 +210,11 @@ export default function HomeViewGuru({
     if (immediate === true) {
       run();
     } else {
-      refreshTimerRef.current = setTimeout(run, 200);
+      refreshTimerRef.current = setTimeout(run, 1000);
     }
   }, [user?.nama, user?.username, user?.id, user?.sekolah_id, selectedMonth, fetchAttendanceStats]);
 
-  // Realtime subscription: postgres_changes on 'pengaturan' & 'data_guru', Supabase broadcast channel, and window/storage events
+  // Realtime subscription: filter row changes by current teacher to avoid school-wide N^2 query storms
   useEffect(() => {
     if (!user?.nama) return;
 
@@ -238,32 +231,46 @@ export default function HomeViewGuru({
       }
     }
 
+    const myCleanName = (user?.nama || '').split(',')[0].trim().toLowerCase();
+    const isPayloadForCurrentTeacher = (payload: any): boolean => {
+      const rec = payload?.new || payload?.old;
+      if (!rec) return true;
+      if (user?.id && (rec.user_id === user.id || rec.guru_id === user.id)) return true;
+      const recName = String(rec.nama_guru || rec.guru_pelapor || '').split(',')[0].trim().toLowerCase();
+      if (!recName) return true; // DELETE payload without REPLICA IDENTITY FULL
+      return Boolean(myCleanName && (recName === myCleanName || recName.includes(myCleanName) || myCleanName.includes(recName)));
+    };
+
     const rtFilter = user?.sekolah_id ? { filter: `sekolah_id=eq.${user.sekolah_id}` } : {};
+    let wasDisconnected = false;
     const channel = supabase
       .channel(channelName)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'pengaturan', ...rtFilter }, () => {
         refreshDailyWorkflow();
       })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'data_guru', ...rtFilter }, () => {
-        refreshDailyWorkflow();
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'data_guru', ...rtFilter }, (payload: any) => {
+        if (isPayloadForCurrentTeacher(payload)) refreshDailyWorkflow();
       })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'jurnal_bk', ...rtFilter }, () => {
-        refreshDailyWorkflow();
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'jurnal_bk', ...rtFilter }, (payload: any) => {
+        if (isPayloadForCurrentTeacher(payload)) refreshDailyWorkflow();
       })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'presensi_guru', ...rtFilter }, () => {
-        refreshDailyWorkflow();
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'presensi_guru', ...rtFilter }, (payload: any) => {
+        if (isPayloadForCurrentTeacher(payload)) refreshDailyWorkflow();
       })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'jurnal_pembelajaran', ...rtFilter }, () => {
-        refreshDailyWorkflow();
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'jurnal_pembelajaran', ...rtFilter }, (payload: any) => {
+        if (isPayloadForCurrentTeacher(payload)) refreshDailyWorkflow();
       })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'laporan_piket', ...rtFilter }, () => {
-        refreshDailyWorkflow();
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'laporan_piket', ...rtFilter }, (payload: any) => {
+        if (isPayloadForCurrentTeacher(payload)) refreshDailyWorkflow();
       })
       .on('broadcast', { event: 'config_updated' }, () => {
         refreshDailyWorkflow();
       })
       .subscribe((status) => {
-        if (status === 'SUBSCRIBED') {
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          wasDisconnected = true;
+        } else if (status === 'SUBSCRIBED' && wasDisconnected) {
+          wasDisconnected = false;
           refreshDailyWorkflow();
         }
       });
@@ -272,7 +279,9 @@ export default function HomeViewGuru({
       if (e?.detail?.config?.kop_sekolah) {
         setSchoolName(e.detail.config.kop_sekolah);
       }
-      refreshDailyWorkflow();
+      if (e?.detail?.config || e?.detail?.fromRealtime) {
+        refreshDailyWorkflow();
+      }
     };
 
     const handleStorageSync = (e: StorageEvent) => {
@@ -281,10 +290,11 @@ export default function HomeViewGuru({
       }
     };
 
-    let lastResumeSync = 0;
-    const handleResumeOrOnline = () => {
+    let lastResumeSync = Date.now();
+    const handleResumeOrOnline = (e?: Event) => {
       const now = Date.now();
-      if (now - lastResumeSync > 1500) {
+      const isOnline = e?.type === 'online';
+      if (isOnline || (now - lastResumeSync > 120000)) {
         lastResumeSync = now;
         refreshDailyWorkflow();
       }

@@ -1,7 +1,8 @@
 ﻿'use client';
 
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { supabase } from '@/lib/supabaseClient';
+import { supabase, isSchemaCacheOrMissingTableError } from '@/lib/supabaseClient';
+import { isOptionalEntityUnavailable, markOptionalEntityUnavailable } from '@/lib/schoolDataCache';
 import Swal from 'sweetalert2';
 import { showToast } from '@/lib/toast';
 import { PrintHeader, PrintSignature } from './PrintHeader';
@@ -1468,14 +1469,19 @@ export default function GradebookView({
         const { data: wData } = await wQuery;
 
         let dkData: any[] = [];
-        try {
-          let dkQuery = supabase.from('data_kelas').select('nama_kelas, kelas');
-          if (sekolahId) dkQuery = dkQuery.eq('sekolah_id', sekolahId);
-          const dkRes = await dkQuery;
-          if (dkRes.data && !dkRes.error) {
-            dkData = dkRes.data;
-          }
-        } catch (_) {}
+        const dataKelasKey = `data_kelas:${sekolahId || 'global'}`;
+        if (!isOptionalEntityUnavailable(dataKelasKey)) {
+          try {
+            let dkQuery = supabase.from('data_kelas').select('nama_kelas, kelas');
+            if (sekolahId) dkQuery = dkQuery.eq('sekolah_id', sekolahId);
+            const dkRes = await dkQuery;
+            if (dkRes.data && !dkRes.error) {
+              dkData = dkRes.data;
+            } else if (dkRes.error && isSchemaCacheOrMissingTableError(dkRes.error)) {
+              markOptionalEntityUnavailable(dataKelasKey);
+            }
+          } catch (_) {}
+        }
 
         let customClasses: string[] = [];
         try {

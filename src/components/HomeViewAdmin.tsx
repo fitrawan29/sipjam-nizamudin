@@ -30,6 +30,19 @@ import {
 } from '@/lib/workflow';
 import { isInvalidMapel } from '@/lib/dataIntegrityGuard';
 import { supabase, isSchemaCacheOrMissingTableError } from '@/lib/supabaseClient';
+import {
+  getCachedDataGuru,
+  getCachedJadwalPelajaran,
+  getCachedJadwalPiket,
+  getCachedKalenderToday,
+  getCachedPengaturan,
+  getCachedPenugasanPiket,
+  getCachedSekolahProfile,
+  getCachedSistemBlokToday,
+  invalidateSchoolDataCache,
+  isOptionalEntityUnavailable,
+  markOptionalEntityUnavailable,
+} from '@/lib/schoolDataCache';
 import { renderUserAvatar } from '@/lib/avatars';
 import { AppUser } from '@/types/user';
 
@@ -117,11 +130,7 @@ export default function HomeViewAdmin({
     const fetchSchoolName = async () => {
       const sId = user?.sekolah_id || 'a0000000-0000-0000-0000-000000000001';
       try {
-        const { data } = await supabase
-          .from('pengaturan')
-          .select('key, value')
-          .eq('sekolah_id', sId)
-          .in('key', ['kop_sekolah', 'NAMA_SEKOLAH']);
+        const data = await getCachedPengaturan(sId);
         if (data && data.length > 0) {
           const kop = data.find((r: any) => r.key === 'kop_sekolah')?.value || data.find((r: any) => r.key === 'NAMA_SEKOLAH')?.value;
           if (kop?.trim()) {
@@ -129,11 +138,7 @@ export default function HomeViewAdmin({
             return;
           }
         }
-        const { data: sData } = await supabase
-          .from('sekolah')
-          .select('nama')
-          .eq('id', sId)
-          .maybeSingle();
+        const sData = await getCachedSekolahProfile(sId);
         if (sData?.nama?.trim()) {
           setInternalSchoolName(sData.nama.trim());
         }
@@ -165,46 +170,78 @@ export default function HomeViewAdmin({
     try {
       const todayStr = getWitaDateStr();
       const dayName = getWitaDayName();
+      const sekolahId = user?.sekolah_id;
 
-      // Multi-tenant scoped queries
-      let teachersQ = supabase.from('data_guru').select('*').order('nama_guru', { ascending: true });
-      let presensiQ = supabase.from('presensi_guru').select('*').order('timestamp', { ascending: false });
-      let presensiTodayQ = supabase.from('presensi_guru').select('*').gte('timestamp', getWitaStartOfDay(todayStr)).lte('timestamp', getWitaEndOfDay(todayStr)).order('timestamp', { ascending: false });
-      let jurnalQ = supabase.from('jurnal_pembelajaran').select('*').eq('tanggal', todayStr);
-      let jadwalQ = supabase.from('jadwal_pelajaran').select('*').eq('hari', dayName);
-      let allWeeklyJadwalQ = supabase.from('jadwal_pelajaran').select('*').limit(2000);
-      let piketScheduleQ = supabase.from('jadwal_piket').select('*').eq('hari', dayName);
-      let piketLaporanQ = supabase.from('laporan_piket').select('*').eq('tanggal', todayStr);
-      let penugasanPiketQ = supabase.from('penugasan_piket').select('*').eq('hari', dayName).eq('tipe_petugas', 'Guru');
-      let kalenderQ = supabase.from('kalender_pendidikan').select('*');
-      let pengaturanQ = supabase.from('pengaturan').select('*');
-      let blokQ = supabase.from('sistem_blok').select('*').lte('tanggal_mulai', todayStr).gte('tanggal_selesai', todayStr).order('created_at', { ascending: false });
-      let jurnalBkQ = supabase.from('jurnal_bk').select('*').eq('tanggal', todayStr);
+      // Narrow column projections for transactional tables & shared cache for master tables
+      const presensiCols = 'id, timestamp, nama_guru, user_id, tipe_absen, jenis_presensi, detail_izin, status_verifikasi, keterlambatan_detik, durasi_hari, tanggal_mulai, tanggal_selesai, is_auto_checkout, sekolah_id';
+      const recentStartDate = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
+      const recentStartStr = getWitaStartOfDay(getWitaDateStr(recentStartDate));
+
+      let presensiRecentQ = supabase
+        .from('presensi_guru')
+        .select(presensiCols)
+        .gte('timestamp', recentStartStr)
+        .order('timestamp', { ascending: false })
+        .limit(200);
+      let presensiMultiLeaveQ = supabase
+        .from('presensi_guru')
+        .select(presensiCols)
+        .lte('tanggal_mulai', todayStr)
+        .gte('tanggal_selesai', todayStr)
+        .neq('status_verifikasi', 'Ditolak');
+      let presensiTodayQ = supabase
+        .from('presensi_guru')
+        .select(presensiCols)
+        .gte('timestamp', getWitaStartOfDay(todayStr))
+        .lte('timestamp', getWitaEndOfDay(todayStr))
+        .order('timestamp', { ascending: false });
+      let jurnalQ = supabase
+        .from('jurnal_pembelajaran')
+        .select('id, tanggal, nama_guru, user_id, mapel, kelas, materi, materi_pembelajaran, kegiatan, kegiatan_pembelajaran, konten, keterangan, status_verifikasi, jam_ke, sekolah_id')
+        .eq('tanggal', todayStr);
+      let piketLaporanQ = supabase
+        .from('laporan_piket')
+        .select('id, tanggal, guru_pelapor, user_id, status_verifikasi, sekolah_id')
+        .eq('tanggal', todayStr);
       let usersQ = supabase.from('users').select('id, nama, username, role, sekolah_id');
 
-      if (user?.sekolah_id) {
-        teachersQ = teachersQ.eq('sekolah_id', user.sekolah_id);
-        presensiQ = presensiQ.eq('sekolah_id', user.sekolah_id);
-        presensiTodayQ = presensiTodayQ.eq('sekolah_id', user.sekolah_id);
-        jurnalQ = jurnalQ.eq('sekolah_id', user.sekolah_id);
-        jadwalQ = jadwalQ.eq('sekolah_id', user.sekolah_id);
-        allWeeklyJadwalQ = allWeeklyJadwalQ.eq('sekolah_id', user.sekolah_id);
-        piketScheduleQ = piketScheduleQ.eq('sekolah_id', user.sekolah_id);
-        piketLaporanQ = piketLaporanQ.eq('sekolah_id', user.sekolah_id);
-        penugasanPiketQ = penugasanPiketQ.eq('sekolah_id', user.sekolah_id);
-        kalenderQ = kalenderQ.or(`sekolah_id.eq.${user.sekolah_id},sekolah_id.is.null,sekolah_id.eq.00000000-0000-0000-0000-000000000000`);
-        pengaturanQ = pengaturanQ.eq('sekolah_id', user.sekolah_id);
-        blokQ = blokQ.eq('sekolah_id', user.sekolah_id);
-        jurnalBkQ = jurnalBkQ.eq('sekolah_id', user.sekolah_id);
-        usersQ = usersQ.eq('sekolah_id', user.sekolah_id);
+      if (sekolahId) {
+        presensiRecentQ = presensiRecentQ.eq('sekolah_id', sekolahId);
+        presensiMultiLeaveQ = presensiMultiLeaveQ.eq('sekolah_id', sekolahId);
+        presensiTodayQ = presensiTodayQ.eq('sekolah_id', sekolahId);
+        jurnalQ = jurnalQ.eq('sekolah_id', sekolahId);
+        piketLaporanQ = piketLaporanQ.eq('sekolah_id', sekolahId);
+        usersQ = usersQ.eq('sekolah_id', sekolahId);
+      }
+
+      const bkUnavailableKey = `jurnal_bk:${sekolahId || 'global'}`;
+      let safeJurnalBkPromise: Promise<any>;
+      if (isOptionalEntityUnavailable(bkUnavailableKey)) {
+        safeJurnalBkPromise = Promise.resolve({ data: [] });
+      } else {
+        let jurnalBkQ = supabase
+          .from('jurnal_bk')
+          .select('id, tanggal, nama_guru, guru_id, user_id, bidang_bimbingan, jenis_layanan, status_verifikasi, keterangan, sekolah_id')
+          .eq('tanggal', todayStr);
+        if (sekolahId) jurnalBkQ = jurnalBkQ.eq('sekolah_id', sekolahId);
+        safeJurnalBkPromise = Promise.resolve(jurnalBkQ).then(
+          (res: any) => {
+            if (res?.error && isSchemaCacheOrMissingTableError(res.error)) {
+              markOptionalEntityUnavailable(bkUnavailableKey);
+              return { data: [] };
+            }
+            return res;
+          },
+          () => ({ data: [] })
+        );
       }
 
       const safePresensiTodayPromise = Promise.resolve(presensiTodayQ).then(
         (res: any) => (res?.error ? { data: [] } : res),
         () => ({ data: [] })
       );
-      const safeJurnalBkPromise = Promise.resolve(jurnalBkQ).then(
-        (res: any) => (res?.error && isSchemaCacheOrMissingTableError(res.error) ? { data: [] } : res),
+      const safeMultiLeavePromise = Promise.resolve(presensiMultiLeaveQ).then(
+        (res: any) => (res?.error ? { data: [] } : res),
         () => ({ data: [] })
       );
       const safeUsersPromise = Promise.resolve(usersQ).then(
@@ -213,41 +250,50 @@ export default function HomeViewAdmin({
       );
 
       const [
-        teachersRes, 
+        teacherData,
         presensiRes,
+        presensiMultiRes,
         presensiTodayRes,
-        jurnalRes, 
-        jadwalRes, 
-        allWeeklyJadwalRes,
-        piketScheduleRes, 
+        jurnalRes,
+        allWeeklyJadwalData,
+        piketScheduleData,
         piketLaporanRes,
-        penugasanPiketRes,
-        kalenderRes,
-        pengaturanRes,
-        blokRes,
+        penugasanPiketData,
+        kalenderData,
+        pengaturanData,
+        blokData,
         jurnalBkRes,
         usersRes
       ] = await Promise.all([
-        teachersQ,
-        presensiQ.limit(500),
+        getCachedDataGuru(sekolahId),
+        presensiRecentQ,
+        safeMultiLeavePromise,
         safePresensiTodayPromise,
         jurnalQ,
-        jadwalQ,
-        allWeeklyJadwalQ,
-        piketScheduleQ,
+        getCachedJadwalPelajaran(sekolahId),
+        getCachedJadwalPiket(dayName, sekolahId),
         piketLaporanQ,
-        penugasanPiketQ,
-        kalenderQ,
-        pengaturanQ,
-        blokQ,
+        getCachedPenugasanPiket(dayName, sekolahId),
+        getCachedKalenderToday(todayStr, sekolahId),
+        getCachedPengaturan(sekolahId),
+        getCachedSistemBlokToday(todayStr, sekolahId),
         safeJurnalBkPromise,
         safeUsersPromise
       ]);
 
+      const teachersRes = { data: teacherData };
+      const allWeeklyJadwalRes = { data: allWeeklyJadwalData };
+      const jadwalRes = { data: (allWeeklyJadwalData || []).filter((j: any) => (j.hari || '').trim().toLowerCase() === dayName.trim().toLowerCase()) };
+      const piketScheduleRes = { data: piketScheduleData };
+      const penugasanPiketRes = { data: penugasanPiketData };
+      const kalenderRes = { data: kalenderData };
+      const pengaturanRes = { data: pengaturanData };
+      const blokRes = { data: blokData };
+
       const rawTeachers = (teachersRes.data || []).filter((t: any) => !t?.status || String(t.status).toLowerCase() !== 'nonaktif');
       const seenPresensiIds = new Set<string>();
       const rawPresensi: any[] = [];
-      for (const p of [...((presensiTodayRes as any)?.data || []), ...(presensiRes.data || [])]) {
+      for (const p of [...((presensiTodayRes as any)?.data || []), ...((presensiMultiRes as any)?.data || []), ...(presensiRes.data || [])]) {
         if (p && (!p.id || !seenPresensiIds.has(String(p.id)))) {
           if (p.id) seenPresensiIds.add(String(p.id));
           rawPresensi.push(p);
@@ -911,9 +957,10 @@ export default function HomeViewAdmin({
       if (realtimeTimerRef.current) clearTimeout(realtimeTimerRef.current);
       realtimeTimerRef.current = setTimeout(() => {
         loadAdminMatrix();
-      }, 3500);
+      }, 5000);
     };
     const handleGuruUpdated = () => {
+      invalidateSchoolDataCache('data_guru');
       scheduleRefresh();
     };
     const handleWindowConfigSync = (e: any) => {
@@ -921,7 +968,10 @@ export default function HomeViewAdmin({
       if (updatedKop) {
         setInternalSchoolName(updatedKop);
       }
-      scheduleRefresh();
+      if (e?.detail?.config || e?.detail?.fromRealtime) {
+        invalidateSchoolDataCache('pengaturan');
+        scheduleRefresh();
+      }
     };
     const handleStorageChange = (e: StorageEvent) => {
       if (e.key === 'sipjam_config_sync' && e.newValue) {
@@ -931,14 +981,16 @@ export default function HomeViewAdmin({
           if (updatedKop) {
             setInternalSchoolName(updatedKop);
           }
+          invalidateSchoolDataCache('pengaturan');
           scheduleRefresh();
         } catch (_) {}
       }
     };
-    let lastFocusRefresh = 0;
-    const handleResumeOrFocus = () => {
+    let lastFocusRefresh = Date.now();
+    const handleResumeOrFocus = (e?: Event) => {
       const now = Date.now();
-      if (now - lastFocusRefresh > 2000) {
+      const isOnline = e?.type === 'online';
+      if (isOnline || (now - lastFocusRefresh > 60000)) {
         lastFocusRefresh = now;
         scheduleRefresh();
       }

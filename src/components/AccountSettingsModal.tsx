@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { supabase, masterSupabase } from '@/lib/supabaseClient';
 import { showToast } from '@/lib/toast';
 import { AVATAR_LIST, renderUserAvatar } from '@/lib/avatars';
+import { compressImageToDataUrl } from '@/lib/imageCompress';
 import {
   isPushNotificationSupported,
   getPushSubscription,
@@ -230,7 +231,7 @@ export default function AccountSettingsModal({
     normalizedRole === 'admin' ||
     normalizedRole === 'superadmin';
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -239,17 +240,21 @@ export default function AccountSettingsModal({
       return;
     }
 
-    if (file.size > 1024 * 1024) {
-      showToast('File Terlalu Besar', 'Maksimal ukuran foto adalah 1MB.', 'warning');
+    if (file.size > 5 * 1024 * 1024) {
+      showToast('File Terlalu Besar', 'Maksimal ukuran foto adalah 5MB.', 'warning');
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = reader.result as string;
-      setSelectedAvatar(dataUrl);
-    };
-    reader.readAsDataURL(file);
+    const compressedUrl = await compressImageToDataUrl(file, {
+      maxDim: 160,
+      quality: 0.72,
+      maxChars: 30_000,
+    });
+    if (!compressedUrl) {
+      showToast('Gagal Memproses Foto', 'Ukuran gambar hasil kompresi masih terlalu besar. Pilih gambar lain atau gunakan avatar bawaan.', 'warning');
+      return;
+    }
+    setSelectedAvatar(compressedUrl);
   };
 
   const handleSave = async (e: React.FormEvent) => {

@@ -1,7 +1,8 @@
 ﻿'use client';
 
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { supabase } from '@/lib/supabaseClient';
+import { supabase, isSchemaCacheOrMissingTableError } from '@/lib/supabaseClient';
+import { isOptionalEntityUnavailable, markOptionalEntityUnavailable } from '@/lib/schoolDataCache';
 import Swal from 'sweetalert2';
 import { showToast } from '@/lib/toast';
 import { PrintHeader, PrintSignature } from './PrintHeader';
@@ -341,17 +342,19 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
         }
 
         let dkData: any[] = [];
-        try {
-          let dkq = supabase.from('data_kelas').select('nama_kelas, kelas');
-          if (sekolahId) dkq = dkq.eq('sekolah_id', sekolahId);
-          const { data: dkd, error: dkErr } = await dkq;
-          if (dkd && !dkErr && dkd.length > 0) {
-            dkData = dkd;
-          } else if (sekolahId) {
-            const { data: fallbackDkd } = await supabase.from('data_kelas').select('nama_kelas, kelas');
-            if (fallbackDkd && fallbackDkd.length > 0) dkData = fallbackDkd;
-          }
-        } catch (_) {}
+        const dataKelasKey = `data_kelas:${sekolahId || 'global'}`;
+        if (!isOptionalEntityUnavailable(dataKelasKey)) {
+          try {
+            let dkq = supabase.from('data_kelas').select('nama_kelas, kelas');
+            if (sekolahId) dkq = dkq.eq('sekolah_id', sekolahId);
+            const { data: dkd, error: dkErr } = await dkq;
+            if (dkd && !dkErr && dkd.length > 0) {
+              dkData = dkd;
+            } else if (dkErr && isSchemaCacheOrMissingTableError(dkErr)) {
+              markOptionalEntityUnavailable(dataKelasKey);
+            }
+          } catch (_) {}
+        }
 
         const activeAssigned = assignedKelas || resolvedAssignedKelas;
         const allClasses = [

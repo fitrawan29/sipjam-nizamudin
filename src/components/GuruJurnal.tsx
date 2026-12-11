@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { supabase } from '@/lib/supabaseClient';
+import { getCachedSekolahProfile } from '@/lib/schoolDataCache';
 import { showToast } from '@/lib/toast';
 import { getGuruDailyState, GuruDailyState, isJurnalMatchJadwal, getActiveSistemBlok, connectGuruMapelWithJadwal, filterGuruMapelByHari, resolveCanonicalClass, normalizeTeacherIdentityName, isTeacherRecordMatch, isTeacherNameEquivalent, parseLegacyOrModernAttendance, hasJournalContent, isValidLokasiKbm, resolveTeacherLokasiKbm, evaluate7DayRepairWindow } from '@/lib/workflow';
 import { uploadToDrive } from '@/lib/driveUpload';
@@ -638,11 +639,7 @@ export default function GuruJurnal({
     const fetchSchoolConfig = async () => {
       if (!user?.sekolah_id) return;
       try {
-        const { data } = await supabase
-          .from('sekolah')
-          .select('mode_jurnal')
-          .eq('id', user.sekolah_id)
-          .single();
+        const data = await getCachedSekolahProfile(user.sekolah_id);
         if (data?.mode_jurnal) {
           setSchoolModeJurnal(data.mode_jurnal);
           if (data.mode_jurnal === 'camera_only') {
