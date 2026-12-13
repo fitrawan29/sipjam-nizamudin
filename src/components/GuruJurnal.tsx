@@ -16,6 +16,7 @@ import RekapJurnalView from '@/components/RekapJurnalView';
 import { checkIsKepalaSekolah } from '@/hooks/useKepalaSekolah';
 import { isInvalidMapel } from '@/lib/dataIntegrityGuard';
 import { filterStudentsBySubject } from '@/lib/agamaFilter';
+import { resolveKodeMapel, formatMapelOperationalLabel } from '@/lib/mapelResolver';
 
 export interface GuruJurnalProps {
   user: any;
@@ -1373,8 +1374,9 @@ export default function GuruJurnal({
         sQ = sQ.ilike('nama_guru', `%${searchEffectiveName}%`);
       }
       const { data: existingSessions } = await sQ;
+      const resolvedKodeMapel = resolveKodeMapel(mapel, kelas, mapelList);
       const existing = (existingSessions || []).find((j: any) =>
-        j.mapel === mapel || isJurnalMatchJadwal(j, { kelas, mata_pelajaran: mapel })
+        j.mapel === mapel || isJurnalMatchJadwal(j, { kelas, mata_pelajaran: mapel, kode_mapel: resolvedKodeMapel })
       );
 
       if (existing) {
@@ -1382,6 +1384,7 @@ export default function GuruJurnal({
           absensi_siswa: JSON.stringify(cleanAbsensiForSave),
           kehadiran_murid: computedKehadiran,
           catatan_khusus_siswa: catatanSiswa || existing.catatan_khusus_siswa || null,
+          ...(resolvedKodeMapel ? { kode_mapel: resolvedKodeMapel } : {}),
           timestamp: getWitaTimestamp(),
           waktu_upload: getWitaTimestamp()
         };
@@ -1405,6 +1408,7 @@ export default function GuruJurnal({
           nama_guru: (user.nama || '').trim(),
           user_id: user.id,
           mapel: mapel,
+          kode_mapel: resolvedKodeMapel,
           kelas: kelas,
           tanggal: tgl,
           materi: '-',
@@ -1656,6 +1660,7 @@ export default function GuruJurnal({
       : 'Menunggu';
 
     const tgl = tanggal || getWitaDateStr();
+    const resolvedKodeMapel = tipeJurnal === 'Jurnal KBM' ? resolveKodeMapel(mapel, kelas, mapelList) : null;
 
     const newJurnal = {
       id: generateSafeId(),
@@ -1663,6 +1668,7 @@ export default function GuruJurnal({
       nama_guru: (user.nama || '').trim(),
       user_id: user.id,
       mapel: tipeJurnal === 'Jurnal KBM' ? mapel : '-',
+      kode_mapel: resolvedKodeMapel,
       kelas: tipeJurnal === 'Jurnal KBM' ? kelas : '-',
       tanggal: tgl,
       materi: finalKonten,
@@ -1762,12 +1768,12 @@ export default function GuruJurnal({
 
       const existingSessionRow = (existingSessionRows || []).find((j: any) =>
         tipeJurnal === 'Jurnal KBM'
-          ? (j.mapel === mapel || isJurnalMatchJadwal(j, { kelas, mata_pelajaran: mapel })) &&
+          ? (j.mapel === mapel || isJurnalMatchJadwal(j, { kelas, mata_pelajaran: mapel, kode_mapel: resolvedKodeMapel })) &&
             (!targetSearchName || isTeacherRecordMatch(j, user) || isTeacherNameEquivalent(j.nama_guru, targetSearchName, true))
           : (j.keterangan === 'Jurnal Kegiatan' || j.mapel === 'Jurnal Kegiatan')
       ) || (existingSessionRows || []).find((j: any) =>
         tipeJurnal === 'Jurnal KBM'
-          ? (j.mapel === mapel || isJurnalMatchJadwal(j, { kelas, mata_pelajaran: mapel }))
+          ? (j.mapel === mapel || isJurnalMatchJadwal(j, { kelas, mata_pelajaran: mapel, kode_mapel: resolvedKodeMapel }))
           : (j.keterangan === 'Jurnal Kegiatan' || j.mapel === 'Jurnal Kegiatan')
       );
 
@@ -2359,7 +2365,7 @@ export default function GuruJurnal({
                               <option value="" disabled>Pilih Mapel...</option>
                               {uniqueMapelList.map(m => (
                                 <option key={m.id || m.nama_mata_pelajaran} value={m.nama_mata_pelajaran}>
-                                  {m.nama_mata_pelajaran}
+                                  {formatMapelOperationalLabel(m.nama_mata_pelajaran, m.kode_mapel, mapelList, m.kelas)}
                                 </option>
                               ))}
                             </select>
@@ -2655,7 +2661,7 @@ export default function GuruJurnal({
                               <option value="" disabled>Pilih Mapel...</option>
                               {uniqueMapelList.map(m => (
                                 <option key={m.id || m.nama_mata_pelajaran} value={m.nama_mata_pelajaran}>
-                                  {m.nama_mata_pelajaran}
+                                  {formatMapelOperationalLabel(m.nama_mata_pelajaran, m.kode_mapel, mapelList, m.kelas)}
                                 </option>
                               ))}
                             </select>

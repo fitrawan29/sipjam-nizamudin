@@ -482,8 +482,9 @@ export function validateScheduleData(
  */
 export function validateMapelData(
   namaMapel?: string | null,
-  existingMapels?: Array<{ id?: string; nama_mata_pelajaran?: string; nama_mapel?: string }>,
-  currentId?: string
+  existingMapels?: Array<{ id?: string; kode_mapel?: string | null; tingkat?: string | null; kategori?: string | null; kelompok?: string | null; nama_mata_pelajaran?: string; nama_mapel?: string }>,
+  currentId?: string,
+  options?: { kodeMapel?: string | null; tingkat?: string | null; kategori?: string | null }
 ): ValidationResult {
   const cleanMapel = (namaMapel || '').trim();
   if (!cleanMapel) {
@@ -502,13 +503,31 @@ export function validateMapelData(
     };
   }
   if (existingMapels && existingMapels.length > 0) {
+    const normCode = (options?.kodeMapel || '').trim().toUpperCase();
+    if (normCode) {
+      const dupCode = existingMapels.find(m =>
+        m.id !== currentId &&
+        (m.kode_mapel || '').trim().toUpperCase() === normCode
+      );
+      if (dupCode) {
+        return { valid: false, message: `Kode mata pelajaran "${normCode}" sudah terdaftar!` };
+      }
+    }
+
     const norm = cleanMapel.toLowerCase();
-    const dup = existingMapels.find(m =>
-      m.id !== currentId &&
-      (m.nama_mata_pelajaran?.toLowerCase().trim() === norm || m.nama_mapel?.toLowerCase().trim() === norm)
-    );
+    const targetScope = (options?.tingkat || options?.kategori || '').trim().toLowerCase();
+    const dup = existingMapels.find(m => {
+      if (m.id === currentId) return false;
+      const sameName =
+        m.nama_mata_pelajaran?.toLowerCase().trim() === norm ||
+        m.nama_mapel?.toLowerCase().trim() === norm;
+      if (!sameName) return false;
+      if (!targetScope) return true;
+      const mScope = (m.tingkat || m.kategori || m.kelompok || '').trim().toLowerCase();
+      return !mScope || mScope === targetScope;
+    });
     if (dup) {
-      return { valid: false, message: `Mata pelajaran "${cleanMapel}" sudah terdaftar!` };
+      return { valid: false, message: `Mata pelajaran "${cleanMapel}" sudah terdaftar untuk tingkat/kategori ini!` };
     }
   }
   return { valid: true };

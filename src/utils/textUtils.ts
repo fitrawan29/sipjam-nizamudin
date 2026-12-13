@@ -157,8 +157,9 @@ export function formatKepalaSekolahTitle(schoolName?: string | null, status?: st
 }
 
 const RAPOR_SUBJECT_EXPANSIONS: Record<string, string> = {
-  mtk: 'Matematika',
-  matematika: 'Matematika',
+  mtk: 'Matematika Wajib',
+  matematika: 'Matematika Wajib',
+  'matematika wajib': 'Matematika Wajib',
   informatika: 'Informatika',
   fisika: 'Fisika',
   kimia: 'Kimia',
@@ -169,7 +170,7 @@ const RAPOR_SUBJECT_EXPANSIONS: Record<string, string> = {
   sejarah: 'Sejarah',
   pp: 'Pendidikan Pancasila',
   pkn: 'Pendidikan Pancasila',
-  pjok: 'PJOK',
+  pjok: 'Pendidikan Jasmani, Olahraga, dan Kesehatan',
   sb: 'Seni Budaya',
   'b. ing': 'Bahasa Inggris',
   'b.ing': 'Bahasa Inggris',
@@ -177,18 +178,52 @@ const RAPOR_SUBJECT_EXPANSIONS: Record<string, string> = {
   'b. indo': 'Bahasa Indonesia',
   'b.indo': 'Bahasa Indonesia',
   'b indo': 'Bahasa Indonesia',
-  'pai bp': 'PAI & BP',
-  mtl: 'Matematika Tingkat Lanjut'
+  'pai bp': 'Pendidikan Agama Islam dan Budi Pekerti',
+  'pai & bp': 'Pendidikan Agama Islam dan Budi Pekerti',
+  'pai dan bp': 'Pendidikan Agama Islam dan Budi Pekerti',
+  mtl: 'Matematika Tingkat Lanjut',
+  'matematika tingkat lanjut': 'Matematika Tingkat Lanjut'
 };
 
 /**
- * Formats a subject name for E-Rapor display by stripping any embedded class
- * prefix/suffix (e.g. "X_Merdeka_MTK", "Matematika - X A", "Matematika Kelas 10")
- * and expanding standard subject acronyms.
+ * Formats a subject name for E-Rapor display: returns ONLY the official subject name
+ * by stripping any embedded code/class prefix/suffix (e.g. "X_Merdeka_MTK", "MTK-10",
+ * "Matematika - X A") and expanding standard subject acronyms.
  */
-export function formatRaporSubjectName(rawMapel?: string | null): string {
+export function formatRaporSubjectName(
+  rawMapel?: string | null,
+  masterList?: Array<{ kode_mapel?: string | null; nama_resmi?: string | null; nama_mapel?: string | null; nama_mata_pelajaran?: string | null }>,
+  kodeMapel?: string | null
+): string {
+  const code = (kodeMapel || '').trim();
+  if (code && masterList && masterList.length > 0) {
+    const byCode = masterList.find((m) => (m.kode_mapel || '').trim().toUpperCase() === code.toUpperCase());
+    if (byCode?.nama_resmi && byCode.nama_resmi.trim()) {
+      return byCode.nama_resmi.trim();
+    }
+  }
+
   const trimmed = (rawMapel || '').trim();
   if (!trimmed) return '';
+
+  if (masterList && masterList.length > 0) {
+    const lower = trimmed.toLowerCase();
+    const byName = masterList.find((m) =>
+      [m.kode_mapel, m.nama_mata_pelajaran, m.nama_mapel, m.nama_resmi]
+        .filter(Boolean)
+        .some((s) => s!.trim().toLowerCase() === lower)
+    );
+    if (byName?.nama_resmi && byName.nama_resmi.trim()) {
+      return byName.nama_resmi.trim();
+    }
+  }
+
+  // Strip structured kode_mapel suffix if passed directly (e.g. "MTK-10" -> "MTK")
+  const codeMatch = trimmed.match(/^([A-Z]{2,10})-(10|11|12)$/i);
+  if (codeMatch) {
+    const induk = codeMatch[1].toLowerCase();
+    if (RAPOR_SUBJECT_EXPANSIONS[induk]) return RAPOR_SUBJECT_EXPANSIONS[induk];
+  }
 
   // 1. Strip class prefix separated by underscore (e.g. "X_Merdeka_MTK" -> "MTK")
   let core = trimmed.includes('_') ? (trimmed.split('_').pop() || '').trim() : trimmed;

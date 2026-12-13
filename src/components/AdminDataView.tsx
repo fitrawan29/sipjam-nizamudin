@@ -30,6 +30,7 @@ import AdminPenggunaView from './AdminPenggunaView';
 import AdminKelasView from './AdminKelasView';
 import { parseTingkat } from './AdminKelasView';
 import { connectGuruMapelWithJadwal, isJurnalMatchJadwal, resolveSchoolLegacyGhmList } from '@/lib/workflow';
+import { deriveMapelMeta, resolveKodeMapel, formatMapelOperationalLabel } from '@/lib/mapelResolver';
 import { resolveTeacherUsername, getDefaultTeacherPassword } from '@/lib/teacherUserSync';
 import { filterStudentsBySubject, isStudentEligibleForSubject } from '@/lib/agamaFilter';
 import { downloadMasterDataCsv } from '@/lib/csvExport';
@@ -368,9 +369,9 @@ export default function AdminDataView({ user, initialTab }: AdminDataViewProps) 
     try {
       const [guruRes, mapelRes, jadwalRes, gmRes] = await Promise.all([
         supabase.from('data_guru').select('id, nip, nama_guru, mata_pelajaran, user_id, sekolah_id').eq('sekolah_id', schoolId),
-        supabase.from('data_mapel').select('id, nama_mata_pelajaran, nama_mapel, kode_mapel, kategori, kelompok, sekolah_id').eq('sekolah_id', schoolId),
-        supabase.from('jadwal_pelajaran').select('id, hari, kelas, mapel, mata_pelajaran, nama_guru, user_id, sekolah_id').eq('sekolah_id', schoolId),
-        supabase.from('guru_mapel').select('id, guru_id, nip, nama_guru, mapel_id, nama_mapel, mapel_singkat, kelas, sekolah_id').eq('sekolah_id', schoolId),
+        supabase.from('data_mapel').select('id, nama_mata_pelajaran, nama_mapel, nama_resmi, kode_mapel, kode_induk, tingkat, kategori, kelompok, sekolah_id').eq('sekolah_id', schoolId),
+        supabase.from('jadwal_pelajaran').select('id, hari, kelas, mapel, mata_pelajaran, kode_mapel, nama_guru, user_id, sekolah_id').eq('sekolah_id', schoolId),
+        supabase.from('guru_mapel').select('id, guru_id, nip, nama_guru, mapel_id, kode_mapel, nama_mapel, mapel_singkat, kelas, sekolah_id').eq('sekolah_id', schoolId),
       ]);
       const guruList = guruRes.data || [];
       const mapelList = mapelRes.data || [];
@@ -408,16 +409,18 @@ export default function AdminDataView({ user, initialTab }: AdminDataViewProps) 
               (x.kelas || '').toLowerCase() === (c.kelas || '').toLowerCase()
           );
           if (!existsInGm && c.kelas) {
-            await supabase.from('guru_mapel').insert([{
+            const resolvedKode = c.kode_mapel || resolveKodeMapel(c.nama_mata_pelajaran, c.kelas, mapelList);
+            await supabase.from('guru_mapel').upsert([{
               guru_id: g.id,
               nip: g.nip || '',
               nama_guru: g.nama_guru,
               mapel_id: c.mapel_id,
+              kode_mapel: resolvedKode,
               nama_mapel: c.nama_mata_pelajaran,
               mapel_singkat: c.mapel_singkat,
               kelas: c.kelas,
               sekolah_id: schoolId,
-            }]);
+            }], { onConflict: 'sekolah_id,nip,nama_mapel,kelas' });
           }
         }
       }
@@ -1310,16 +1313,20 @@ export default function AdminDataView({ user, initialTab }: AdminDataViewProps) 
         html: `
           <div class="text-left space-y-2 text-xs">
             <div>
-              <label class="font-bold text-gray-700 block mb-1">Kode / ID Mapel (Opsional)</label>
-              <input id="swal-id" class="swal2-input !mt-0 !w-full text-xs" placeholder="Contoh: MP-01 (kosongkan untuk otomatis)">
+              <label class="font-bold text-gray-700 block mb-1">Kode Mapel (Opsional)</label>
+              <input id="swal-id" class="swal2-input !mt-0 !w-full text-xs" placeholder="Contoh: MTK-10 (kosongkan untuk otomatis)">
             </div>
             <div>
               <label class="font-bold text-gray-700 block mb-1">Nama Mata Pelajaran *</label>
               <input id="swal-nama" class="swal2-input !mt-0 !w-full text-xs" placeholder="Contoh: Matematika Wajib">
             </div>
             <div>
+              <label class="font-bold text-gray-700 block mb-1">Nama Resmi Rapor (Opsional)</label>
+              <input id="swal-resmi" class="swal2-input !mt-0 !w-full text-xs" placeholder="Contoh: Matematika Wajib">
+            </div>
+            <div>
               <label class="font-bold text-gray-700 block mb-1">Kategori / Tingkat *</label>
-              <input id="swal-kat" class="swal2-input !mt-0 !w-full text-xs" placeholder="Contoh: X Merdeka, Umum, Peminatan">
+              <input id="swal-kat" class="swal2-input !mt-0 !w-full text-xs" placeholder="Contoh: 10, 11, 12, atau X Merdeka">
             </div>
           </div>
         `,
@@ -1329,24 +1336,37 @@ export default function AdminDataView({ user, initialTab }: AdminDataViewProps) 
         confirmButtonColor: '#0F766E',
         cancelButtonText: 'Batal',
         preConfirm: () => {
-          const userGivenId = (document.getElementById('swal-id') as HTMLInputElement)?.value?.trim();
+          const userGivenKode = (document.getElementById('swal-id') as HTMLInputElement)?.value?.trim();
           const nama_mata_pelajaran = (document.getElementById('swal-nama') as HTMLInputElement)?.value?.trim();
+          const nama_resmi_input = (document.getElementById('swal-resmi') as HTMLInputElement)?.value?.trim();
           const kategori = (document.getElementById('swal-kat') as HTMLInputElement)?.value?.trim() || 'Umum';
 
           if (!nama_mata_pelajaran) {
             Swal.showValidationMessage('Nama Mata Pelajaran wajib diisi!');
             return null;
           }
-          const mapelCheck = validateMapelData(nama_mata_pelajaran, dataList);
+          const derived = deriveMapelMeta(nama_mata_pelajaran, kategori);
+          const kode_mapel = userGivenKode ? userGivenKode.toUpperCase() : (derived.kodeMapel || undefined);
+          const mapelCheck = validateMapelData(nama_mata_pelajaran, dataList, undefined, {
+            kodeMapel: kode_mapel,
+            tingkat: derived.tingkat,
+            kategori,
+          });
           if (!mapelCheck.valid) {
             Swal.showValidationMessage(mapelCheck.message || 'Mata pelajaran tidak valid!');
             return null;
           }
           return {
-            id: userGivenId || crypto.randomUUID(),
+            id: crypto.randomUUID(),
             sekolah_id: user?.sekolah_id || 'a0000000-0000-0000-0000-000000000001',
+            kode_mapel: kode_mapel || null,
+            kode_induk: derived.kodeInduk || null,
+            tingkat: derived.tingkat || null,
+            nama_resmi: nama_resmi_input || derived.namaResmi || nama_mata_pelajaran,
+            nama_mapel: nama_mata_pelajaran,
             nama_mata_pelajaran,
-            kategori
+            kategori,
+            kelompok: kategori,
           };
         }
       });
@@ -1428,7 +1448,7 @@ export default function AdminDataView({ user, initialTab }: AdminDataViewProps) 
       if (user?.sekolah_id) gq = gq.eq('sekolah_id', user.sekolah_id);
       const { data: gData } = await gq;
       if (gData) guruList = gData;
-      let mq = supabase.from('data_mapel').select('id, nama_mata_pelajaran, kategori, kelompok').order('nama_mata_pelajaran');
+      let mq = supabase.from('data_mapel').select('id, kode_mapel, nama_resmi, tingkat, nama_mata_pelajaran, kategori, kelompok').order('nama_mata_pelajaran');
       if (user?.sekolah_id) mq = mq.eq('sekolah_id', user.sekolah_id);
       const { data: mData } = await mq;
       if (mData) mapelList = mData;
@@ -1528,6 +1548,7 @@ export default function AdminDataView({ user, initialTab }: AdminDataViewProps) 
           }
 
           const matchedGuru = guruList.find(g => (g.nama_guru || '').toLowerCase() === cleanGuru.toLowerCase());
+          const resolvedKode = resolveKodeMapel(mata_pelajaran, kelas, mapelList);
 
           return {
             id: crypto.randomUUID(),
@@ -1536,6 +1557,7 @@ export default function AdminDataView({ user, initialTab }: AdminDataViewProps) 
             nama_guru: cleanGuru,
             mata_pelajaran,
             mapel: mata_pelajaran,
+            kode_mapel: resolvedKode,
             kelas,
             ...(matchedGuru?.user_id ? { user_id: matchedGuru.user_id } : {})
           };
@@ -2176,15 +2198,19 @@ export default function AdminDataView({ user, initialTab }: AdminDataViewProps) 
           <div class="text-left space-y-2 text-xs">
             <div>
               <label class="font-bold text-gray-700 block mb-1">Kode Mapel</label>
-              <input id="swal-edit-kode" class="swal2-input !mt-0 !w-full text-xs" value="${item.kode_mapel || item.id || ''}" placeholder="Contoh: MP-01">
+              <input id="swal-edit-kode" class="swal2-input !mt-0 !w-full text-xs" value="${item.kode_mapel || item.id || ''}" placeholder="Contoh: MTK-10">
             </div>
             <div>
-              <label class="font-bold text-gray-700 block mb-1">Nama Mata Pelajaran *</label>
+              <label class="font-bold text-gray-700 block mb-1">Nama Mata Pelajaran (Legacy / Data) *</label>
               <input id="swal-edit-nama" class="swal2-input !mt-0 !w-full text-xs" value="${item.nama_mapel || item.nama_mata_pelajaran || ''}" placeholder="Contoh: Matematika Wajib">
             </div>
             <div>
-              <label class="font-bold text-gray-700 block mb-1">Kelompok / Kategori *</label>
-              <input id="swal-edit-kat" class="swal2-input !mt-0 !w-full text-xs" value="${item.kelompok || item.kategori || ''}" placeholder="Contoh: Umum, Peminatan, Kejuruan">
+              <label class="font-bold text-gray-700 block mb-1">Nama Resmi (Tampil di UI & Rapor)</label>
+              <input id="swal-edit-resmi" class="swal2-input !mt-0 !w-full text-xs" value="${item.nama_resmi || ''}" placeholder="Contoh: Matematika Wajib">
+            </div>
+            <div>
+              <label class="font-bold text-gray-700 block mb-1">Kelompok / Tingkat *</label>
+              <input id="swal-edit-kat" class="swal2-input !mt-0 !w-full text-xs" value="${item.kelompok || item.kategori || ''}" placeholder="Contoh: 10, 11, 12, atau X Merdeka">
             </div>
           </div>
         `,
@@ -2194,21 +2220,30 @@ export default function AdminDataView({ user, initialTab }: AdminDataViewProps) 
         confirmButtonColor: '#0F766E',
         cancelButtonText: 'Batal',
         preConfirm: () => {
-          const kode_mapel = (document.getElementById('swal-edit-kode') as HTMLInputElement)?.value?.trim() || item.id;
+          const kode_mapel = ((document.getElementById('swal-edit-kode') as HTMLInputElement)?.value?.trim() || item.kode_mapel || item.id || '').toUpperCase();
           const nama_mapel = (document.getElementById('swal-edit-nama') as HTMLInputElement)?.value?.trim();
+          const nama_resmi_input = (document.getElementById('swal-edit-resmi') as HTMLInputElement)?.value?.trim();
           const kelompok = (document.getElementById('swal-edit-kat') as HTMLInputElement)?.value?.trim() || 'Umum';
 
           if (!nama_mapel) {
             Swal.showValidationMessage('Nama Mata Pelajaran wajib diisi!');
             return null;
           }
-          const mapelCheck = validateMapelData(nama_mapel, dataList, item.id);
+          const derived = deriveMapelMeta(nama_mapel, kelompok);
+          const mapelCheck = validateMapelData(nama_mapel, dataList, item.id, {
+            kodeMapel: kode_mapel,
+            tingkat: derived.tingkat,
+            kategori: kelompok,
+          });
           if (!mapelCheck.valid) {
             Swal.showValidationMessage(mapelCheck.message || 'Mata pelajaran tidak valid!');
             return null;
           }
           return {
-            ...('kode_mapel' in item ? { kode_mapel } : {}),
+            kode_mapel,
+            kode_induk: derived.kodeInduk || item.kode_induk || null,
+            tingkat: derived.tingkat || item.tingkat || null,
+            nama_resmi: nama_resmi_input || derived.namaResmi || nama_mapel,
             ...('nama_mapel' in item ? { nama_mapel } : {}),
             nama_mata_pelajaran: nama_mapel,
             kelompok,
@@ -2305,7 +2340,7 @@ export default function AdminDataView({ user, initialTab }: AdminDataViewProps) 
       if (user?.sekolah_id) gqe = gqe.eq('sekolah_id', user.sekolah_id);
       const { data: gDataE } = await gqe;
       if (gDataE) guruListE = gDataE;
-      let mqe = supabase.from('data_mapel').select('id, nama_mata_pelajaran, kategori, kelompok').order('nama_mata_pelajaran');
+      let mqe = supabase.from('data_mapel').select('id, kode_mapel, nama_resmi, tingkat, nama_mata_pelajaran, kategori, kelompok').order('nama_mata_pelajaran');
       if (user?.sekolah_id) mqe = mqe.eq('sekolah_id', user.sekolah_id);
       const { data: mDataE } = await mqe;
       if (mDataE) mapelListE = mDataE;
@@ -2442,12 +2477,14 @@ export default function AdminDataView({ user, initialTab }: AdminDataViewProps) 
           }
 
           const matchedGuru = guruListE.find(g => (g.nama_guru || '').toLowerCase() === cleanGuru.toLowerCase());
+          const resolvedKode = resolveKodeMapel(mapel, kelas, mapelListE);
 
           return {
             hari,
             kelas,
             mapel,
             mata_pelajaran: mapel,
+            kode_mapel: resolvedKode,
             nama_guru: cleanGuru,
             jam_mulai,
             jam_selesai,
@@ -2713,10 +2750,12 @@ export default function AdminDataView({ user, initialTab }: AdminDataViewProps) 
     } else if (activeTab === 'Data_Mapel') {
       return (
         <>
-          <h3 className="font-bold text-xs text-[#0F172A] dark:text-[#F1F5F9]">{item.nama_mapel || item.nama_mata_pelajaran || 'Tanpa Nama'}</h3>
+          <h3 className="font-bold text-xs text-[#0F172A] dark:text-[#F1F5F9]">
+            {formatMapelOperationalLabel(item.nama_mapel || item.nama_mata_pelajaran, item.kode_mapel, [item])}
+          </h3>
           <div className="text-xs text-[#334155] dark:text-[#CBD5E1] mt-1">
             <p><span className="font-semibold">Kode Mapel:</span> {item.kode_mapel || item.id || '-'}</p>
-            <p><span className="font-semibold">Kelompok:</span> {item.kelompok || item.kategori || '-'}</p>
+            <p><span className="font-semibold">Tingkat / Kelompok:</span> {item.tingkat ? `Kelas ${item.tingkat}` : (item.kelompok || item.kategori || '-')}</p>
           </div>
         </>
       );

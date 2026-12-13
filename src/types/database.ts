@@ -85,6 +85,7 @@ export type Database = {
           kategori: string
           kelas: string | null
           keterangan: string | null
+          kode_mapel?: string | null
           nama: string
           nama_mapel: string | null
           sekolah_id: string
@@ -102,6 +103,7 @@ export type Database = {
           kategori: string
           kelas?: string | null
           keterangan?: string | null
+          kode_mapel?: string | null
           nama: string
           nama_mapel?: string | null
           sekolah_id?: string
@@ -119,6 +121,7 @@ export type Database = {
           kategori?: string
           kelas?: string | null
           keterangan?: string | null
+          kode_mapel?: string | null
           nama?: string
           nama_mapel?: string | null
           sekolah_id?: string
@@ -308,28 +311,37 @@ export type Database = {
           id: string
           kategori: string | null
           kelompok: string | null
+          kode_induk?: string | null
           kode_mapel: string | null
           nama_mapel: string | null
           nama_mata_pelajaran: string | null
+          nama_resmi?: string | null
           sekolah_id: string
+          tingkat?: string | null
         }
         Insert: {
           id: string
           kategori?: string | null
           kelompok?: string | null
+          kode_induk?: string | null
           kode_mapel?: string | null
           nama_mapel?: string | null
           nama_mata_pelajaran?: string | null
+          nama_resmi?: string | null
           sekolah_id?: string
+          tingkat?: string | null
         }
         Update: {
           id?: string
           kategori?: string | null
           kelompok?: string | null
+          kode_induk?: string | null
           kode_mapel?: string | null
           nama_mapel?: string | null
           nama_mata_pelajaran?: string | null
+          nama_resmi?: string | null
           sekolah_id?: string
+          tingkat?: string | null
         }
         Relationships: [
           {
@@ -448,6 +460,7 @@ export type Database = {
           guru_id: string | null
           id: string
           kelas: string
+          kode_mapel?: string | null
           mapel_id: string | null
           mapel_singkat: string | null
           nama_guru: string
@@ -460,6 +473,7 @@ export type Database = {
           guru_id?: string | null
           id?: string
           kelas: string
+          kode_mapel?: string | null
           mapel_id?: string | null
           mapel_singkat?: string | null
           nama_guru: string
@@ -472,6 +486,7 @@ export type Database = {
           guru_id?: string | null
           id?: string
           kelas?: string
+          kode_mapel?: string | null
           mapel_id?: string | null
           mapel_singkat?: string | null
           nama_guru?: string
@@ -510,6 +525,7 @@ export type Database = {
           jam_mulai: string | null
           jam_selesai: string | null
           kelas: string | null
+          kode_mapel?: string | null
           mapel: string | null
           mata_pelajaran: string | null
           nama_guru: string | null
@@ -522,6 +538,7 @@ export type Database = {
           jam_mulai?: string | null
           jam_selesai?: string | null
           kelas?: string | null
+          kode_mapel?: string | null
           mapel?: string | null
           mata_pelajaran?: string | null
           nama_guru?: string | null
@@ -534,6 +551,7 @@ export type Database = {
           jam_mulai?: string | null
           jam_selesai?: string | null
           kelas?: string | null
+          kode_mapel?: string | null
           mapel?: string | null
           mata_pelajaran?: string | null
           nama_guru?: string | null
@@ -603,6 +621,7 @@ export type Database = {
           kelas: string | null
           keterangan: string | null
           kktp: string | null
+          kode_mapel?: string | null
           konten: string | null
           latitude: number | null
           link_bukti_foto: string | null
@@ -640,6 +659,7 @@ export type Database = {
           kelas?: string | null
           keterangan?: string | null
           kktp?: string | null
+          kode_mapel?: string | null
           konten?: string | null
           latitude?: number | null
           link_bukti_foto?: string | null
@@ -677,6 +697,7 @@ export type Database = {
           kelas?: string | null
           keterangan?: string | null
           kktp?: string | null
+          kode_mapel?: string | null
           konten?: string | null
           latitude?: number | null
           link_bukti_foto?: string | null
@@ -823,6 +844,7 @@ export type Database = {
           created_at: string | null
           id: string
           kelas: string
+          kode_mapel?: string | null
           mapel: string
           nama_guru: string
           nama_siswa: string
@@ -839,6 +861,7 @@ export type Database = {
           created_at?: string | null
           id?: string
           kelas: string
+          kode_mapel?: string | null
           mapel: string
           nama_guru: string
           nama_siswa: string
@@ -855,6 +878,7 @@ export type Database = {
           created_at?: string | null
           id?: string
           kelas?: string
+          kode_mapel?: string | null
           mapel?: string
           nama_guru?: string
           nama_siswa?: string
@@ -1640,6 +1664,7 @@ export type Database = {
           id: string
           sekolah_id: string
           guru_mapel_id: string | null
+          kode_mapel?: string | null
           nama_mapel: string
           kelas: string
           semester: string
@@ -1654,6 +1679,7 @@ export type Database = {
           id?: string
           sekolah_id?: string
           guru_mapel_id?: string | null
+          kode_mapel?: string | null
           nama_mapel: string
           kelas: string
           semester?: string
@@ -1668,6 +1694,7 @@ export type Database = {
           id?: string
           sekolah_id?: string
           guru_mapel_id?: string | null
+          kode_mapel?: string | null
           nama_mapel?: string
           kelas?: string
           semester?: string
@@ -1704,6 +1731,7 @@ export type Database = {
           guru_id: string | null
           id: string
           kelas: string
+          kode_mapel?: string | null
           kode_tp: string
           mapel_id: string | null
           nama_guru: string
@@ -1721,6 +1749,7 @@ export type Database = {
           guru_id?: string | null
           id?: string
           kelas: string
+          kode_mapel?: string | null
           kode_tp: string
           mapel_id?: string | null
           nama_guru: string
@@ -1738,6 +1767,7 @@ export type Database = {
           guru_id?: string | null
           id?: string
           kelas?: string
+          kode_mapel?: string | null
           kode_tp?: string
           mapel_id?: string | null
           nama_guru?: string

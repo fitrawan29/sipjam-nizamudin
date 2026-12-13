@@ -13,6 +13,7 @@ import { isInvalidMapel } from '@/lib/dataIntegrityGuard';
 import { checkIsKepalaSekolah } from '@/hooks/useKepalaSekolah';
 import { formatKepalaSekolahLabel } from '@/utils/textUtils';
 import { filterStudentsBySubject } from '@/lib/agamaFilter';
+import { resolveKodeMapel } from '@/lib/mapelResolver';
 
 export interface RekapSiswaViewProps {
   user: any; 
@@ -201,18 +202,24 @@ export default function RekapSiswaView({
         const [gmRes, jpRes] = await Promise.all([gmQ, jpQ]);
         if (cancelled) return;
 
-        const classMapels = new Set<string>();
+        const classMapelsByCode = new Map<string, string>();
         (gmRes.data || []).forEach((r: any) => {
           const name = String(r?.nama_mapel || '').trim();
-          if (name && !isInvalidMapel(name)) classMapels.add(name);
+          if (name && !isInvalidMapel(name)) {
+            const key = (resolveKodeMapel(name, kelas) || name).toLowerCase();
+            if (!classMapelsByCode.has(key)) classMapelsByCode.set(key, name);
+          }
         });
         (jpRes.data || []).forEach((r: any) => {
           const name = String(r?.mata_pelajaran || r?.mapel || '').trim();
-          if (name && !isInvalidMapel(name)) classMapels.add(name);
+          if (name && !isInvalidMapel(name)) {
+            const key = (resolveKodeMapel(name, kelas) || name).toLowerCase();
+            if (!classMapelsByCode.has(key)) classMapelsByCode.set(key, name);
+          }
         });
 
-        const resolvedList = classMapels.size > 0
-          ? Array.from(classMapels).sort((a, b) => a.localeCompare(b))
+        const resolvedList = classMapelsByCode.size > 0
+          ? Array.from(classMapelsByCode.values()).sort((a, b) => a.localeCompare(b))
           : allMapelList;
 
         setMapelList(resolvedList);

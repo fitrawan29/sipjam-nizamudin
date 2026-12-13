@@ -1838,6 +1838,13 @@ export function isJurnalMatchJadwal(jurnal: any, jadwal: any): boolean {
 
   if (!classMatches) return false;
 
+  // Deterministic kode_mapel check first (prevents MTK vs MTL and cross-grade collisions)
+  const jKode = (jurnal.kode_mapel || '').toString().trim().toUpperCase();
+  const jdKode = (jadwal.kode_mapel || '').toString().trim().toUpperCase();
+  if (jKode && jdKode) {
+    return jKode === jdKode;
+  }
+
   // Mapel tidak boleh kosong agar tidak terjadi false-positive match terhadap string kosong
   if (!jMapel || !jdMapel) return false;
   
@@ -1854,6 +1861,7 @@ export function isJurnalMatchJadwal(jurnal: any, jadwal: any): boolean {
     let s = m.toLowerCase().replace(/[\.\-_/]/g, ' ').replace(/\s+/g, ' ').trim();
     if (/^b(hs|hsa)?\s*ing(gris)?\b|^english\b/i.test(s)) return 'bahasa inggris';
     if (/^b(hs|hsa)?\s*ind(onesia)?\b/i.test(s)) return 'bahasa indonesia';
+    if (/^(mtl|matematika\s+(tingkat\s+)?lanjut|mtk\s+(tingkat\s+)?lanjut|mtk\s+tl)\b/i.test(s)) return 'matematika tingkat lanjut';
     if (/^(mtk|mat|matematika|math)\b/i.test(s)) return 'matematika';
     if (/^(pjok|penjas|penjasorkes|pendidikan jasmani)\b/i.test(s)) return 'pjok';
     if (/^(pai|p a i|pendidikan agama islam|agama islam)\b/i.test(s)) return 'pendidikan agama islam';
@@ -1870,6 +1878,12 @@ export function isJurnalMatchJadwal(jurnal: any, jadwal: any): boolean {
   const nsJ = normSubject(jMapelClean);
   const nsJd = normSubject(jdMapelClean);
   if (nsJ === nsJd) return true;
+  if (
+    (nsJ === 'matematika' && nsJd === 'matematika tingkat lanjut') ||
+    (nsJ === 'matematika tingkat lanjut' && nsJd === 'matematika')
+  ) {
+    return false;
+  }
 
   // Cek substring dengan panjang minimal 3 karakter agar tidak collision dengan singkatan pendek
   if (jMapelClean.length >= 3 && jdMapelClean.length >= 3) {
@@ -1885,6 +1899,8 @@ export function isJurnalMatchJadwal(jurnal: any, jadwal: any): boolean {
 export interface ConnectedGuruMapelItem {
   id: string;
   mapel_id: string;
+  kode_mapel?: string | null;
+  nama_resmi?: string | null;
   nama_mata_pelajaran: string;
   nama_mapel: string;
   mapel_singkat: string;
@@ -2090,8 +2106,10 @@ export function connectGuruMapelWithJadwal(
     const finalKelas = resolveCanonicalClass(candidateKelas, finalNama, schoolClasses);
     const finalId = String(dm?.id || gm?.mapel_id || gm?.id || finalNama);
     const finalSingkat = gm?.mapel_singkat || shortM || finalNama;
+    const finalKode = dm?.kode_mapel || gm?.kode_mapel || null;
+    const finalResmi = dm?.nama_resmi || null;
 
-    return { finalId, finalNama, finalSingkat, finalKelas };
+    return { finalId, finalNama, finalSingkat, finalKelas, finalKode, finalResmi };
   };
 
   for (const j of myJadwal) {
@@ -2099,14 +2117,16 @@ export function connectGuruMapelWithJadwal(
     const rawM = (j.mata_pelajaran || j.mapel || '').trim();
     if (!rawM || isInvalidMapel(rawM)) continue;
 
-    const { finalId, finalNama, finalSingkat, finalKelas } = resolveCanonicalMapel(kls, rawM);
-    const key = `${finalNama.toLowerCase()}__${finalKelas.toLowerCase()}`;
+    const { finalId, finalNama, finalSingkat, finalKelas, finalKode, finalResmi } = resolveCanonicalMapel(kls, rawM);
+    const key = `${(finalKode || finalNama).toLowerCase()}__${finalKelas.toLowerCase()}`;
     const hari = (j.hari || '').trim();
 
     if (!resultMap.has(key)) {
       resultMap.set(key, {
         id: finalId,
         mapel_id: finalId,
+        kode_mapel: finalKode || j.kode_mapel || null,
+        nama_resmi: finalResmi,
         nama_mata_pelajaran: finalNama,
         nama_mapel: finalNama,
         mapel_singkat: finalSingkat,
@@ -2130,14 +2150,14 @@ export function connectGuruMapelWithJadwal(
     const kls = (g.kelas || (rawM.includes('_') ? rawM.split('_')[0].trim() : '')).trim();
     if (!rawM || isInvalidMapel(rawM)) continue;
 
-    const { finalId, finalNama, finalSingkat, finalKelas } = resolveCanonicalMapel(kls, rawM);
-    const key = `${finalNama.toLowerCase()}__${finalKelas.toLowerCase()}`;
+    const { finalId, finalNama, finalSingkat, finalKelas, finalKode, finalResmi } = resolveCanonicalMapel(kls, rawM);
+    const key = `${(finalKode || g.kode_mapel || finalNama).toLowerCase()}__${finalKelas.toLowerCase()}`;
 
     if (!resultMap.has(key)) {
       const matchedHariList: string[] = [];
       const jadwalByHari: Record<string, { jam_mulai?: string | null; jam_selesai?: string | null }> = {};
       for (const j of myJadwal) {
-        if (isJurnalMatchJadwal({ kelas: finalKelas, mapel: finalNama }, j)) {
+        if (isJurnalMatchJadwal({ kelas: finalKelas, mapel: finalNama, kode_mapel: finalKode || g.kode_mapel }, j)) {
           const h = (j.hari || '').trim();
           if (h && !matchedHariList.some(x => x.toLowerCase() === h.toLowerCase())) {
             matchedHariList.push(h);
@@ -2148,6 +2168,8 @@ export function connectGuruMapelWithJadwal(
       resultMap.set(key, {
         id: String(g.mapel_id || g.id || finalId),
         mapel_id: String(g.mapel_id || g.id || finalId),
+        kode_mapel: finalKode || g.kode_mapel || null,
+        nama_resmi: finalResmi,
         nama_mata_pelajaran: finalNama,
         nama_mapel: finalNama,
         mapel_singkat: g.mapel_singkat || finalSingkat,
@@ -2165,13 +2187,13 @@ export function connectGuruMapelWithJadwal(
       .filter((s: string) => s && !isInvalidMapel(s));
     for (const token of tokens) {
       const kls = token.includes('_') ? token.split('_')[0].trim() : '';
-      const { finalId, finalNama, finalSingkat, finalKelas } = resolveCanonicalMapel(kls, token);
-      const key = `${finalNama.toLowerCase()}__${finalKelas.toLowerCase()}`;
+      const { finalId, finalNama, finalSingkat, finalKelas, finalKode, finalResmi } = resolveCanonicalMapel(kls, token);
+      const key = `${(finalKode || finalNama).toLowerCase()}__${finalKelas.toLowerCase()}`;
       if (!resultMap.has(key)) {
         const matchedHariList: string[] = [];
         const jadwalByHari: Record<string, { jam_mulai?: string | null; jam_selesai?: string | null }> = {};
         for (const j of myJadwal) {
-          if (isJurnalMatchJadwal({ kelas: finalKelas, mapel: finalNama }, j)) {
+          if (isJurnalMatchJadwal({ kelas: finalKelas, mapel: finalNama, kode_mapel: finalKode }, j)) {
             const h = (j.hari || '').trim();
             if (h && !matchedHariList.some(x => x.toLowerCase() === h.toLowerCase())) {
               matchedHariList.push(h);
@@ -2182,6 +2204,8 @@ export function connectGuruMapelWithJadwal(
         resultMap.set(key, {
           id: finalId,
           mapel_id: finalId,
+          kode_mapel: finalKode || null,
+          nama_resmi: finalResmi,
           nama_mata_pelajaran: finalNama,
           nama_mapel: finalNama,
           mapel_singkat: finalSingkat,

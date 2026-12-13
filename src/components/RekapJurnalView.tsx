@@ -20,6 +20,7 @@ import {
   isJournalEligibleForKbmTeacher
 } from '@/lib/workflow';
 import { isInvalidMapel } from '@/lib/dataIntegrityGuard';
+import { resolveKodeMapel, formatMapelOperationalLabel } from '@/lib/mapelResolver';
 import { isTeacherScheduleMatch, isTeacherJournalMatch } from '@/lib/attendanceAlpa';
 import { transformGoogleDriveUrl, getGoogleDriveThumbnailUrl } from '@/lib/imageUrl';
 import { PrintHeader, PrintSignature, formatPeriodHeader } from './PrintHeader';
@@ -534,7 +535,14 @@ export default function RekapJurnalView({
         } else if (activeKelas) {
           query = query.eq('kelas', activeKelas);
         }
-        if (mapel) query = query.eq('mapel', mapel);
+        if (mapel) {
+          const targetKode = resolveKodeMapel(mapel, activeKelas || waliClasses[0]);
+          if (targetKode) {
+            query = query.or(`kode_mapel.eq.${targetKode},mapel.eq."${mapel}"`);
+          } else {
+            query = query.eq('mapel', mapel);
+          }
+        }
       }
 
       const { data } = await query;
@@ -1816,7 +1824,7 @@ export default function RekapJurnalView({
                               : assignedMapelList
                             ).map((m, i) => (
                               <option key={i} value={m} className="text-[#0F172A] dark:text-[#F1F5F9] bg-[var(--neu-bg)]">
-                                {m}
+                                {formatMapelOperationalLabel(m, null, undefined, kelas)}
                               </option>
                             ))}
                           </>

@@ -16,6 +16,12 @@ import { isInvalidMapel } from '@/lib/dataIntegrityGuard';
 import { filterStudentsBySubject } from '@/lib/agamaFilter';
 import { parseLegacyOrModernAttendance, resolveCanonicalClass, getSemesterDateRange } from '@/lib/workflow';
 import { formatRaporSubjectName } from '@/utils/textUtils';
+import {
+  MasterMapelMeta,
+  resolveKodeMapel,
+  formatMapelOperationalLabel,
+  isSameMapelScope,
+} from '@/lib/mapelResolver';
 
 export interface CapaianDeskripsiResult {
   nilaiRapor: number | null;
@@ -274,13 +280,17 @@ export function getSubjectTingkat(
   // Check Kurikulum Merdeka Phase E (Grade 10)
   if (/\b(fase\s*e)\b/i.test(mapelName)) return '10';
 
-  // 2. Kategori lookup in master mapel list
+  // 2. Kategori lookup in master mapel list (only lock tingkat if all matching rows share 1 tingkat)
   if (mapelsList && mapelsList.length > 0) {
-    const found = mapelsList.find(m => (m.nama_mapel || '').toLowerCase() === mapelName.toLowerCase());
-    if (found?.kategori) {
-      const fromKat = parseTingkat(found.kategori);
-      if (fromKat === '10' || fromKat === '11' || fromKat === '12') {
-        return fromKat;
+    const matches = mapelsList.filter(m => (m.nama_mapel || '').toLowerCase() === mapelName.toLowerCase());
+    if (matches.length > 0) {
+      const distinctTingkats = Array.from(new Set(
+        matches
+          .map(m => parseTingkat(m.kategori))
+          .filter((t): t is '10' | '11' | '12' => t === '10' || t === '11' || t === '12')
+      ));
+      if (distinctTingkats.length === 1) {
+        return distinctTingkats[0];
       }
     }
   }
@@ -399,9 +409,9 @@ export default function GradebookView({
   // Master Data State
   const [teachersList, setTeachersList] = useState<{ id?: string; nama_guru: string; nip?: string; mata_pelajaran?: string }[]>([]);
   const [allTeacherAssignments, setAllTeacherAssignments] = useState<{ id?: string; guru_id?: string; user_id?: string; nama_guru: string; nip?: string; nama_mapel: string; kelas: string }[]>([]);
-  const [masterMapelList, setMasterMapelList] = useState<{ id?: string; nama_mapel: string; kategori?: string }[]>([]);
+  const [masterMapelList, setMasterMapelList] = useState<(MasterMapelMeta & { id?: string; nama_mapel: string; kategori?: string })[]>([]);
   const [masterClassesList, setMasterClassesList] = useState<string[]>([]);
-  const [mapelList, setMapelList] = useState<{ id?: string; nama_mapel: string; kelas?: string }[]>([]);
+  const [mapelList, setMapelList] = useState<{ id?: string; kode_mapel?: string | null; nama_mapel: string; kelas?: string }[]>([]);
   const [kelasList, setKelasList] = useState<string[]>([]);
 
   const uniqueMapelList = useMemo(() => {
@@ -801,19 +811,22 @@ export default function GradebookView({
 
         // 1. Query jurnal_pembelajaran for this mapel and kelas within active semester (aligned with RaporView)
         // Forensic audit compatibility check: .select('absensi_siswa')
-        const normTargetMapel = formatRaporSubjectName(selectedMapel).trim().toLowerCase();
+        const targetKodeMapel = resolveKodeMapel(selectedMapel, selectedKelas, masterMapelList);
         const classCandidates = Array.from(new Set([selectedKelas, resolveCanonicalClass(selectedKelas)].filter(Boolean)));
         let jQ = supabase
           .from('jurnal_pembelajaran')
-          .select('id, tanggal, pertemuan_ke, jam_ke, mapel, materi, materi_pembelajaran, absensi_siswa, kehadiran_murid, nama_guru')
+          .select('id, tanggal, pertemuan_ke, jam_ke, mapel, kode_mapel, kelas, materi, materi_pembelajaran, absensi_siswa, kehadiran_murid, nama_guru')
           .in('kelas', classCandidates)
           .gte('tanggal', startDate)
           .lte('tanggal', endDate);
         if (sekolahId) jQ = jQ.eq('sekolah_id', sekolahId);
         const { data: rawJData } = await jQ;
         const jData = (rawJData || []).filter((j: any) =>
-          (j.mapel || '').trim().toLowerCase() === selectedMapel.trim().toLowerCase() ||
-          formatRaporSubjectName(j.mapel || '').trim().toLowerCase() === normTargetMapel
+          isSameMapelScope(
+            { kode_mapel: j.kode_mapel, mapel: j.mapel, kelas: j.kelas || selectedKelas },
+            { kode_mapel: targetKodeMapel, mapel: selectedMapel, kelas: selectedKelas },
+            masterMapelList
+          )
         );
 
         // Initialize 16 session slots for Kurikulum Merdeka
@@ -1074,6 +1087,7 @@ export default function GradebookView({
                 user_id: user?.id || null,
                 nama_guru: selectedGuru || user?.nama || 'Guru',
                 mapel: selectedMapel,
+                kode_mapel: resolveKodeMapel(selectedMapel, selectedKelas, masterMapelList),
                 kelas: selectedKelas,
                 tanggal: sessionDate,
                 pertemuan_ke: String(sessionNumber),
@@ -1195,6 +1209,7 @@ export default function GradebookView({
                 user_id: user?.id || null,
                 nama_guru: selectedGuru || user?.nama || 'Guru',
                 mapel: selectedMapel,
+                kode_mapel: resolveKodeMapel(selectedMapel, selectedKelas, masterMapelList),
                 kelas: selectedKelas,
                 tanggal: sessionDate,
                 pertemuan_ke: String(sessionNumber),
@@ -1456,7 +1471,17 @@ export default function GradebookView({
         if (mData) {
           masterMapels = mData
             .filter(m => !isInvalidMapel(m.nama_mata_pelajaran || m.nama_mapel))
-            .map(m => ({ id: m.id, nama_mapel: m.nama_mata_pelajaran || m.nama_mapel || '' }));
+            .map(m => ({
+              id: m.id,
+              kode_mapel: m.kode_mapel || null,
+              kode_induk: m.kode_induk || null,
+              tingkat: m.tingkat || null,
+              nama_resmi: m.nama_resmi || null,
+              nama_mapel: m.nama_mata_pelajaran || m.nama_mapel || '',
+              nama_mata_pelajaran: m.nama_mata_pelajaran || m.nama_mapel || '',
+              kategori: m.kategori || m.kelompok || undefined,
+              kelompok: m.kelompok || m.kategori || undefined,
+            }));
           setMasterMapelList(masterMapels);
         }
 
@@ -1716,10 +1741,10 @@ export default function GradebookView({
 
     setIsLoadingTP(true);
     try {
+      const targetKodeMapel = resolveKodeMapel(selectedMapel, selectedKelas, masterMapelList);
       let query = supabase
         .from('tujuan_pembelajaran')
         .select('*')
-        .eq('nama_mapel', selectedMapel)
         .eq('kelas', selectedKelas)
         .eq('semester', selectedSemester)
         .eq('tahun_ajaran', selectedTahunAjaran)
@@ -1730,8 +1755,16 @@ export default function GradebookView({
         query = query.eq('sekolah_id', sekolahId);
       }
 
-      const { data, error } = await query;
+      const { data: rawData, error } = await query;
       if (error) throw error;
+
+      const data = (rawData || []).filter((tp: any) =>
+        isSameMapelScope(
+          { kode_mapel: tp.kode_mapel, nama_mapel: tp.nama_mapel, kelas: tp.kelas },
+          { kode_mapel: targetKodeMapel, nama_mapel: selectedMapel, kelas: selectedKelas },
+          masterMapelList
+        )
+      );
 
       setTpList(data || []);
       if (data && data.length > 0) {
@@ -1758,20 +1791,26 @@ export default function GradebookView({
   // Fetch CPs for current mapel/kelas/semester/tahun
   const fetchCPs = useCallback(async () => {
     if (!selectedMapel || !selectedKelas) { setCpList([]); setSelectedCpId(null); return; }
+    const targetKodeMapel = resolveKodeMapel(selectedMapel, selectedKelas, masterMapelList);
     const query = supabase
       .from('capaian_pembelajaran')
       .select('*')
-      .eq('nama_mapel', selectedMapel)
       .eq('kelas', selectedKelas)
       .eq('semester', selectedSemester)
       .eq('tahun_ajaran', selectedTahunAjaran)
       .order('urutan', { ascending: true });
-    const { data } = sekolahId ? await query.eq('sekolah_id', sekolahId) : await query;
-    const list = data || [];
+    const { data: rawData } = sekolahId ? await query.eq('sekolah_id', sekolahId) : await query;
+    const list = (rawData || []).filter((cp: any) =>
+      isSameMapelScope(
+        { kode_mapel: cp.kode_mapel, nama_mapel: cp.nama_mapel, kelas: cp.kelas },
+        { kode_mapel: targetKodeMapel, nama_mapel: selectedMapel, kelas: selectedKelas },
+        masterMapelList
+      )
+    );
     setCpList(list);
     if (list.length > 0) setSelectedCpId(prev => list.some(c => c.id === prev) ? prev : list[0].id);
     else setSelectedCpId(null);
-  }, [selectedMapel, selectedKelas, selectedSemester, selectedTahunAjaran, sekolahId]);
+  }, [selectedMapel, selectedKelas, selectedSemester, selectedTahunAjaran, sekolahId, masterMapelList]);
 
   useEffect(() => { fetchCPs(); }, [fetchCPs]);
 
@@ -1804,6 +1843,7 @@ export default function GradebookView({
         const { error } = await supabase.from('capaian_pembelajaran').insert({
           sekolah_id: sekolahId || undefined,
           guru_mapel_id: matchingGuruMapel,
+          kode_mapel: resolveKodeMapel(selectedMapel, selectedKelas, masterMapelList),
           nama_mapel: selectedMapel,
           kelas: selectedKelas,
           semester: selectedSemester,
@@ -2030,12 +2070,12 @@ export default function GradebookView({
       return;
     }
     try {
+      const targetKodeMapel = resolveKodeMapel(selectedMapel, selectedKelas, masterMapelList);
       let query = supabase
         .from('asesmen_kolom')
         .select('*')
         .is('tp_id', null)
         .eq('kategori', 'Sumatif')
-        .eq('nama_mapel', selectedMapel)
         .eq('kelas', selectedKelas)
         .eq('semester', selectedSemester)
         .eq('tahun_ajaran', selectedTahunAjaran)
@@ -2046,9 +2086,16 @@ export default function GradebookView({
         query = query.eq('sekolah_id', sekolahId);
       }
 
-      const { data, error } = await query;
+      const { data: rawData, error } = await query;
       if (error) throw error;
-      setSemesterSumatifCols((data || []) as AsesmenKolom[]);
+      const filtered = (rawData || []).filter((col: any) =>
+        isSameMapelScope(
+          { kode_mapel: col.kode_mapel, nama_mapel: col.nama_mapel, kelas: col.kelas },
+          { kode_mapel: targetKodeMapel, nama_mapel: selectedMapel, kelas: selectedKelas },
+          masterMapelList
+        )
+      );
+      setSemesterSumatifCols(filtered as AsesmenKolom[]);
     } catch (err) {
       console.error('Error fetching semester sumatif columns:', err);
     }
@@ -2106,12 +2153,15 @@ export default function GradebookView({
         return rawNisn || null;
       };
 
+      const targetKodeMapel = resolveKodeMapel(selectedMapel, selectedKelas, masterMapelList);
       const map: Record<string, Record<string, number | null>> = {};
       (data || []).forEach(item => {
         if (
-          item.mapel &&
-          item.mapel.trim().toLowerCase() !== selectedMapel.trim().toLowerCase() &&
-          formatRaporSubjectName(item.mapel).trim().toLowerCase() !== normTargetMapel
+          !isSameMapelScope(
+            { kode_mapel: item.kode_mapel, mapel: item.mapel, kelas: item.kelas },
+            { kode_mapel: targetKodeMapel, mapel: selectedMapel, kelas: selectedKelas },
+            masterMapelList
+          )
         ) {
           return;
         }
@@ -2404,6 +2454,7 @@ export default function GradebookView({
           nama_siswa: student.nama_siswa,
           kelas: selectedKelas,
           mapel: selectedMapel,
+          kode_mapel: resolveKodeMapel(selectedMapel, selectedKelas, masterMapelList),
           nama_guru: selectedGuru || user?.nama || 'Guru',
           nilai: rawVal !== null && rawVal !== undefined && !isNaN(rawVal) ? rawVal : null,
           catatan: null,
@@ -2473,6 +2524,7 @@ export default function GradebookView({
         const newCp = {
           sekolah_id: sekolahId || undefined,
           guru_mapel_id: matchingGuruMapel,
+          kode_mapel: resolveKodeMapel(selectedMapel, selectedKelas, masterMapelList),
           nama_mapel: selectedMapel,
           kelas: selectedKelas,
           semester: selectedSemester,
@@ -2493,10 +2545,12 @@ export default function GradebookView({
       }
 
       // 2. Buat TP pertama di bawah CP
+      const activeKodeForInit = resolveKodeMapel(selectedMapel, selectedKelas, masterMapelList);
       const newTP = {
         sekolah_id: sekolahId || undefined,
         cp_id: activeCpId,
         nama_guru: selectedGuru || user?.nama || 'Guru',
+        kode_mapel: activeKodeForInit,
         nama_mapel: selectedMapel,
         kelas: selectedKelas,
         kode_tp: `TP ${tpList.length + 1}`,
@@ -2647,6 +2701,7 @@ export default function GradebookView({
           sekolah_id: sekolahId || undefined,
           cp_id: tpForm.cp_id || selectedCpId || null,
           nama_guru: selectedGuru || user?.nama || 'Guru',
+          kode_mapel: resolveKodeMapel(selectedMapel, selectedKelas, masterMapelList),
           nama_mapel: selectedMapel,
           kelas: selectedKelas,
           kode_tp: tpForm.kode_tp.trim(),
@@ -2833,6 +2888,7 @@ export default function GradebookView({
         const newCol = {
           sekolah_id: sekolahId || undefined,
           tp_id: selectedTpId,
+          kode_mapel: resolveKodeMapel(selectedMapel, selectedKelas, masterMapelList),
           kategori: colForm.kategori,
           nama: colForm.nama.trim(),
           bobot: colForm.bobot,
@@ -3540,7 +3596,7 @@ export default function GradebookView({
               ) : (
                 uniqueMapelList.map((m, idx) => (
                   <option key={idx} value={m.nama_mapel}>
-                    {m.nama_mapel}
+                    {formatMapelOperationalLabel(m.nama_mapel, m.kode_mapel, masterMapelList, m.kelas || selectedKelas)}
                   </option>
                 ))
               )}

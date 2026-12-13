@@ -13,6 +13,12 @@ import { isInvalidMapel } from '@/lib/dataIntegrityGuard';
 import { isStudentEligibleForSubject } from '@/lib/agamaFilter';
 import { getSemesterDateRange, parseLegacyOrModernAttendance } from '@/lib/workflow';
 import { formatKepalaSekolahLabel, formatRaporSubjectName } from '@/utils/textUtils';
+import {
+  MasterMapelMeta,
+  resolveKodeMapel,
+  resolveNamaResmiMapel,
+  isSameMapelScope,
+} from '@/lib/mapelResolver';
 import { downloadRaporXlsx, downloadRaporDocx, RaporExportPayload, EkstrakurikulerItem } from '@/utils/raporExport';
 import { checkIsKepalaSekolah } from '@/hooks/useKepalaSekolah';
 import { isMatchingWaliGuru, findLastKbmJournal, resolveDailyStudentAttendance } from '@/lib/presensiIntervensi';
@@ -222,6 +228,7 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
   const [isExporting, setIsExporting] = useState<'xlsx' | 'docx' | null>(null);
 
   // Real Kurikulum Merdeka Academic Pipeline
+  const [masterMapelList, setMasterMapelList] = useState<MasterMapelMeta[]>([]);
   const [activeMapels, setActiveMapels] = useState<string[]>([]);
   const [_cpList, setCpList] = useState<CapaianPembelajaran[]>([]);
   const [tpList, setTpList] = useState<TujuanPembelajaran[]>([]);
@@ -854,7 +861,7 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
       try {
         let jQ = supabase
           .from('jurnal_pembelajaran')
-          .select('id, tanggal, pertemuan_ke, jam_ke, mapel, absensi_siswa, detail_absen, kehadiran_murid, kelas')
+          .select('id, tanggal, pertemuan_ke, jam_ke, mapel, kode_mapel, absensi_siswa, detail_absen, kehadiran_murid, kelas')
           .in('kelas', classCandidates)
           .gte('tanggal', startDate)
           .lte('tanggal', endDate);
@@ -931,6 +938,20 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
 
       // 3. Fetch Active Subjects (guru_mapel, jadwal_pelajaran & data_mapel) for this class
       const activeMapelSet = new Set<string>();
+      let loadedMasterMapels: MasterMapelMeta[] = [];
+      try {
+        let masterDmQ = supabase
+          .from('data_mapel')
+          .select('id, kode_mapel, kode_induk, tingkat, nama_resmi, nama_mapel, nama_mata_pelajaran, kategori, kelompok');
+        if (sekolahId) masterDmQ = masterDmQ.eq('sekolah_id', sekolahId);
+        const { data: masterDmData } = await masterDmQ;
+        if (masterDmData && masterDmData.length > 0) {
+          loadedMasterMapels = masterDmData as MasterMapelMeta[];
+        }
+      } catch {
+        // ignore
+      }
+      setMasterMapelList(loadedMasterMapels);
 
       try {
         let gmQuery = supabase
@@ -1059,13 +1080,13 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
       if (!tpData || tpData.length === 0) {
         let fbTp = supabase
           .from('tujuan_pembelajaran')
-          .select('id, kode_tp, deskripsi, nama_mapel, kelas, urutan, semester, tahun_ajaran');
+          .select('id, kode_tp, deskripsi, kode_mapel, nama_mapel, kelas, urutan, semester, tahun_ajaran');
         if (sekolahId) fbTp = fbTp.eq('sekolah_id', sekolahId);
         let { data: fbData } = await fbTp.order('urutan', { ascending: true });
         if ((!fbData || fbData.length === 0) && sekolahId) {
           const { data: globalTp } = await supabase
             .from('tujuan_pembelajaran')
-            .select('id, kode_tp, deskripsi, nama_mapel, kelas, urutan, semester, tahun_ajaran')
+            .select('id, kode_tp, deskripsi, kode_mapel, nama_mapel, kelas, urutan, semester, tahun_ajaran')
             .order('urutan', { ascending: true });
           fbData = globalTp;
         }
@@ -1129,7 +1150,7 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
       if (missingTpIds.length > 0) {
         const { data: extraTps } = await supabase
           .from('tujuan_pembelajaran')
-          .select('id, kode_tp, deskripsi, nama_mapel, kelas, urutan, semester, tahun_ajaran')
+          .select('id, kode_tp, deskripsi, kode_mapel, nama_mapel, kelas, urutan, semester, tahun_ajaran')
           .in('id', missingTpIds)
           .order('urutan', { ascending: true });
         if (extraTps && extraTps.length > 0) {
@@ -1153,6 +1174,17 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
           mapels.push(row.mapel);
         }
       });
+      // Deduplicate subjects by canonical kode_mapel (fallback to official name) so legacy aliases never duplicate
+      const seenCanonicalKeys = new Set<string>();
+      mapels = mapels.filter((m: string) => {
+        const key = (
+          resolveKodeMapel(m, selectedKelas, loadedMasterMapels) ||
+          resolveNamaResmiMapel(m, null, loadedMasterMapels, selectedKelas)
+        ).trim().toLowerCase();
+        if (!key || seenCanonicalKeys.has(key)) return false;
+        seenCanonicalKeys.add(key);
+        return true;
+      });
       mapels.sort();
       setActiveMapels(mapels);
 
@@ -1162,14 +1194,14 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
       if (tpIds.length > 0) {
         let akQuery = supabase
           .from('asesmen_kolom')
-          .select('id, tp_id, kategori, jenis_sumatif, nama_mapel, kelas, semester, tahun_ajaran, nama, bobot, urutan, keterangan')
+          .select('id, tp_id, kategori, jenis_sumatif, kode_mapel, nama_mapel, kelas, semester, tahun_ajaran, nama, bobot, urutan, keterangan')
           .in('tp_id', tpIds);
         if (sekolahId) akQuery = akQuery.eq('sekolah_id', sekolahId);
         let { data: akData } = await akQuery.order('urutan', { ascending: true });
         if ((!akData || akData.length === 0) && sekolahId) {
           const { data: fbAk } = await supabase
             .from('asesmen_kolom')
-            .select('id, tp_id, kategori, jenis_sumatif, nama_mapel, kelas, semester, tahun_ajaran, nama, bobot, urutan, keterangan')
+            .select('id, tp_id, kategori, jenis_sumatif, kode_mapel, nama_mapel, kelas, semester, tahun_ajaran, nama, bobot, urutan, keterangan')
             .in('tp_id', tpIds)
             .order('urutan', { ascending: true });
           if (fbAk && fbAk.length > 0) akData = fbAk;
@@ -1265,12 +1297,16 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
 
       const computedMapelRates: Record<string, Record<string, number>> = {};
       mapels.forEach(mapel => {
-        const normTargetMapel = formatRaporSubjectName(mapel).trim().toLowerCase();
+        const targetKode = resolveKodeMapel(mapel, selectedKelas, loadedMasterMapels);
+        const normTargetMapel = resolveNamaResmiMapel(mapel, targetKode, loadedMasterMapels, selectedKelas).trim().toLowerCase();
         const jDataForMapel = jAttData.filter(
           (j: any) =>
             (!j.tanggal || (j.tanggal >= startDate && j.tanggal <= endDate)) &&
-            ((j.mapel || '').trim().toLowerCase() === mapel.trim().toLowerCase() ||
-              formatRaporSubjectName(j.mapel || '').trim().toLowerCase() === normTargetMapel)
+            isSameMapelScope(
+              { kode_mapel: j.kode_mapel, mapel: j.mapel, kelas: j.kelas || selectedKelas },
+              { kode_mapel: targetKode, mapel, kelas: selectedKelas },
+              loadedMasterMapels
+            )
         );
         const sessions = Array.from({ length: 16 }, () => ({
           journalId: null as string | null,
@@ -1727,10 +1763,16 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
       const fsTotal = bobotFormatif + bobotSumatif;
 
       return eligibleMapels.map(mapel => {
-        const normTargetMapel = formatRaporSubjectName(mapel).trim().toLowerCase();
-        const subjectTps = tpList.filter(
-          tp => (tp.nama_mapel || '').trim().toLowerCase() === mapel.trim().toLowerCase() ||
-            formatRaporSubjectName(tp.nama_mapel || '').trim().toLowerCase() === normTargetMapel
+        const targetKode = resolveKodeMapel(mapel, selectedKelas, masterMapelList);
+        const officialName = resolveNamaResmiMapel(mapel, targetKode, masterMapelList, selectedKelas);
+        const normTargetMapel = officialName.trim().toLowerCase();
+        const subjectTps = tpList.filter(tp =>
+          (tp.nama_mapel || '').trim().toLowerCase() === mapel.trim().toLowerCase() ||
+          isSameMapelScope(
+            { kode_mapel: (tp as any).kode_mapel, nama_mapel: tp.nama_mapel, kelas: tp.kelas || selectedKelas },
+            { kode_mapel: targetKode, nama_mapel: mapel, kelas: selectedKelas },
+            masterMapelList
+          )
         );
 
         const allAvgF: number[] = [];
@@ -1788,8 +1830,11 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
           c =>
             c.tp_id === null &&
             c.kategori === 'Sumatif' &&
-            ((c.nama_mapel || '').trim().toLowerCase() === mapel.trim().toLowerCase() ||
-              formatRaporSubjectName(c.nama_mapel || '').trim().toLowerCase() === normTargetMapel)
+            isSameMapelScope(
+              { kode_mapel: (c as any).kode_mapel, nama_mapel: c.nama_mapel, kelas: c.kelas || selectedKelas },
+              { kode_mapel: targetKode, nama_mapel: mapel, kelas: selectedKelas },
+              masterMapelList
+            )
         );
         let sumSemS = 0;
         let wSemS = 0;
@@ -1840,7 +1885,7 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
         }
 
         return {
-          namaMapel: formatRaporSubjectName(mapel),
+          namaMapel: officialName,
           nilaiAkhir,
           predikat,
           predikatBadge,
@@ -1853,7 +1898,7 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
         return arr.findIndex(other => other.namaMapel.trim().toLowerCase() === key) === idx;
       });
     },
-    [activeMapels, tpList, columnsList, gradesMap, bobotKehadiran, bobotFormatif, bobotSumatif, mapelAttendanceRates]
+    [activeMapels, tpList, columnsList, gradesMap, bobotKehadiran, bobotFormatif, bobotSumatif, mapelAttendanceRates, masterMapelList, selectedKelas]
   );
 
   // Filtered students for table search
