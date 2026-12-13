@@ -13,7 +13,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { isIntervensiAllowed, isWaliKelasIntervensiAllowed, isPiketPulangAllowed, addMinutesToTime, findLastKbmJournal, resolveDailyStudentAttendance, canWaliKelasIntervene } from '../src/lib/presensiIntervensi';
+import { isIntervensiAllowed, isWaliKelasIntervensiAllowed, isPiketPulangAllowed, addMinutesToTime, findLastKbmJournal, resolveDailyStudentAttendance, resolveFullDayStudentAttendance, canWaliKelasIntervene } from '../src/lib/presensiIntervensi';
 
 const GREEN = '\x1b[32m';
 const RED = '\x1b[31m';
@@ -611,6 +611,42 @@ async function runTests() {
     pass('WALI-NONHADIR-03', 'Pengguna yang bukan wali kelas dari siswa terkait tetap ditolak saat mencoba melakukan intervensi presensi siswa');
   } else {
     fail('WALI-NONHADIR-03', 'Pengguna bukan wali kelas salah diizinkan intervensi');
+  }
+
+  console.log(`\n${YELLOW}━━━ 10. VERIFY FULL-DAY ATTENDANCE RESOLUTION & CLASS MAPEL FILTER ━━━${RESET}`);
+  const siswaTest = { id: 's-1', nisn: '123456', nama_siswa: 'Budi Santoso' };
+  const jJam1H = { jam_ke: '1-2', absensi_siswa: JSON.stringify({ '123456': 'H' }) };
+  const jJam2H = { jam_ke: '3-4', absensi_siswa: JSON.stringify({ '123456': 'H' }) };
+  const jJam2S = { jam_ke: '3-4', absensi_siswa: JSON.stringify({ '123456': 'S' }) };
+  const jJam2I = { jam_ke: '3-4', absensi_siswa: JSON.stringify({ '123456': 'I' }) };
+  const jJam1A = { jam_ke: '1-2', absensi_siswa: JSON.stringify({ '123456': 'A' }) };
+  const jJam2A = { jam_ke: '3-4', absensi_siswa: JSON.stringify({ '123456': 'A' }) };
+
+  const fullHadir = resolveFullDayStudentAttendance(siswaTest, null, true, [jJam1H, jJam2H]);
+  if (fullHadir.status === 'Hadir') pass('FULLDAY-01', 'Hadir dari awal sampai akhir -> Hadir');
+  else fail('FULLDAY-01', `Expected Hadir, got ${fullHadir.status}`);
+
+  const midSakit = resolveFullDayStudentAttendance(siswaTest, null, true, [jJam1H, jJam2S]);
+  if (midSakit.status === 'Sakit') pass('FULLDAY-02', 'Hadir awal lalu tiba-tiba Sakit di tengah -> Sakit');
+  else fail('FULLDAY-02', `Expected Sakit, got ${midSakit.status}`);
+
+  const midIzin = resolveFullDayStudentAttendance(siswaTest, null, true, [jJam1H, jJam2I]);
+  if (midIzin.status === 'Izin') pass('FULLDAY-03', 'Hadir awal lalu Izin -> Izin');
+  else fail('FULLDAY-03', `Expected Izin, got ${midIzin.status}`);
+
+  const fullAlpa = resolveFullDayStudentAttendance(siswaTest, null, false, [jJam1A, jJam2A]);
+  if (fullAlpa.status === 'Alpa') pass('FULLDAY-04', 'Alfa dari jam awal sampai akhir -> Alpa');
+  else fail('FULLDAY-04', `Expected Alpa, got ${fullAlpa.status}`);
+
+  const midBolos = resolveFullDayStudentAttendance(siswaTest, null, false, [jJam1H, jJam2A]);
+  if (midBolos.status === 'Bolos') pass('FULLDAY-05', 'Hadir jam awal lalu Alfa di pertengahan sampai akhir -> Bolos');
+  else fail('FULLDAY-05', `Expected Bolos, got ${midBolos.status}`);
+
+  if (rekapCode.includes("from('guru_mapel').select('nama_mapel').eq('kelas', kelas)") &&
+      rekapCode.includes("from('jadwal_pelajaran').select('mata_pelajaran, mapel').eq('kelas', kelas)")) {
+    pass('MAPEL-FILTER-01', 'RekapSiswaView memfilter daftar mata pelajaran sesuai kelas binaan (X/XI/XII)');
+  } else {
+    fail('MAPEL-FILTER-01', 'RekapSiswaView belum memfilter daftar mata pelajaran berdasarkan kelas');
   }
 
   // SUMMARY

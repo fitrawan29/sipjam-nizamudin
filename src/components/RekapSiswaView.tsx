@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabaseClient';
 import Swal from 'sweetalert2';
 import { PrintHeader, PrintSignature, formatPeriodHeader } from './PrintHeader';
 import { triggerPrintWithGps } from '@/utils/printWithGps';
-import { isWaliKelasIntervensiAllowed, fetchJadwalIntervensiWali, JadwalIntervensiWali, findLastKbmJournal, resolveDailyStudentAttendance, canWaliKelasIntervene, toCanonicalClass, isMatchingWaliGuru } from '@/lib/presensiIntervensi';
+import { isWaliKelasIntervensiAllowed, fetchJadwalIntervensiWali, JadwalIntervensiWali, findLastKbmJournal, resolveDailyStudentAttendance, resolveFullDayStudentAttendance, canWaliKelasIntervene, toCanonicalClass, isMatchingWaliGuru } from '@/lib/presensiIntervensi';
 import { parseLegacyOrModernAttendance } from '@/lib/workflow';
 import { getWitaDateStr, formatPresensiTime } from '@/lib/wita';
 import { triggerParentWhatsApp } from '@/utils/whatsappUtils';
@@ -44,6 +44,7 @@ export default function RekapSiswaView({
 
   const [kelasList, setKelasList] = useState<string[]>([]);
   const [mapelList, setMapelList] = useState<string[]>([]);
+  const [allMapelList, setAllMapelList] = useState<string[]>([]);
   
   const [loading, setLoading] = useState(false);
   const [rekapData, setRekapData] = useState<any[] | null>(null);
@@ -122,6 +123,7 @@ export default function RekapSiswaView({
         if (mData) {
           const uniqueMapel = Array.from(new Set(mData.map(m => m.nama_mata_pelajaran).filter(Boolean)))
             .filter((m: any) => !isInvalidMapel(m)) as string[];
+          setAllMapelList(uniqueMapel);
           setMapelList(uniqueMapel);
         }
 
@@ -178,6 +180,52 @@ export default function RekapSiswaView({
     };
     fetchMaster();
   }, [user, propAssignedKelas, isAdmin]);
+
+  // Filter daftar mata pelajaran berdasarkan kelas yang dipilih (kelas X, XI, XII, dll.)
+  useEffect(() => {
+    if (!kelas) {
+      setMapelList(allMapelList);
+      return;
+    }
+
+    let cancelled = false;
+    const fetchClassMapels = async () => {
+      try {
+        let gmQ = supabase.from('guru_mapel').select('nama_mapel').eq('kelas', kelas);
+        let jpQ = supabase.from('jadwal_pelajaran').select('mata_pelajaran, mapel').eq('kelas', kelas);
+        if (user?.sekolah_id) {
+          gmQ = gmQ.eq('sekolah_id', user.sekolah_id);
+          jpQ = jpQ.eq('sekolah_id', user.sekolah_id);
+        }
+
+        const [gmRes, jpRes] = await Promise.all([gmQ, jpQ]);
+        if (cancelled) return;
+
+        const classMapels = new Set<string>();
+        (gmRes.data || []).forEach((r: any) => {
+          const name = String(r?.nama_mapel || '').trim();
+          if (name && !isInvalidMapel(name)) classMapels.add(name);
+        });
+        (jpRes.data || []).forEach((r: any) => {
+          const name = String(r?.mata_pelajaran || r?.mapel || '').trim();
+          if (name && !isInvalidMapel(name)) classMapels.add(name);
+        });
+
+        const resolvedList = classMapels.size > 0
+          ? Array.from(classMapels).sort((a, b) => a.localeCompare(b))
+          : allMapelList;
+
+        setMapelList(resolvedList);
+        setMapel(prev => (prev && !resolvedList.some(m => m.toLowerCase() === prev.toLowerCase()) ? '' : prev));
+      } catch (err) {
+        console.error('Error filtering mapel by kelas:', err);
+        if (!cancelled) setMapelList(allMapelList);
+      }
+    };
+
+    fetchClassMapels();
+    return () => { cancelled = true; };
+  }, [kelas, user?.sekolah_id, allMapelList]);
 
   // Load students and existing absensi when activeWaliKelas, waliTanggal, or showWaliInput changes
   useEffect(() => {
@@ -723,8 +771,7 @@ export default function RekapSiswaView({
             const absRecord = directAbsensi?.find(a => a.tanggal === d && ((a.siswa_id && s.id && a.siswa_id === s.id) || (a.nisn && a.nisn === s.nisn) || (a.nama_siswa && s.nama_siswa && a.nama_siswa.trim().toLowerCase() === s.nama_siswa.trim().toLowerCase())));
             const hasGate = Boolean((s.nisn && dateGateDatang.has(s.nisn)) || (s.id && dateGateDatang.has(s.id)));
 
-            const studentLastJurnal = findLastKbmJournal(dateJournals, s);
-            const resolved = resolveDailyStudentAttendance(s, absRecord, hasGate, studentLastJurnal);
+            const resolved = resolveFullDayStudentAttendance(s, absRecord, hasGate, dateJournals);
             const st = String(resolved.status || '').trim().toLowerCase();
             if (st === 'hadir' || st === 'h') {
               target.hadir++;

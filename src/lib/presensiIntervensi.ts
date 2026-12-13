@@ -597,6 +597,179 @@ export interface DailyAttendanceResolved {
  * - If Wali Kelas has not recorded attendance, dynamically falls back to the last KBM session's attendance.
  * - Aturan Bolos: Hadir di awal (datang pagi / gerbang / kelas pagi) namun Alfa di sesi KBM jam terakhir -> Otomatis Bolos (B).
  */
+const normDailyStatus = (st: string | null | undefined): 'Hadir' | 'Sakit' | 'Izin' | 'Alpa' | 'Bolos' | '' => {
+  if (!st) return '';
+  const s = st.trim().toLowerCase();
+  if (s === 'hadir' || s === 'h') return 'Hadir';
+  if (s === 'sakit' || s === 's') return 'Sakit';
+  if (s === 'izin' || s === 'i') return 'Izin';
+  if (s === 'alpa' || s === 'alfa' || s === 'alpha' || s === 'a') return 'Alpa';
+  if (s === 'bolos' || s === 'b') return 'Bolos';
+  return '';
+};
+
+const mapJournalCode = (rawCode: any): 'Hadir' | 'Sakit' | 'Izin' | 'Alpa' | 'Bolos' | '' => {
+  if (!rawCode) return '';
+  const extracted = (typeof rawCode === 'object' && rawCode !== null)
+    ? (rawCode.status || rawCode.s || rawCode.code || '')
+    : rawCode;
+  const code = String(extracted).trim().toUpperCase();
+  if (code === 'A' || code === 'ALFA' || code === 'ALPA' || code === 'ALPHA') return 'Alpa';
+  if (code === 'B' || code === 'BOLOS') return 'Bolos';
+  if (code === 'S' || code === 'SAKIT') return 'Sakit';
+  if (code === 'I' || code === 'IZIN') return 'Izin';
+  if (code === 'H' || code === 'HADIR') return 'Hadir';
+  return '';
+};
+
+function extractStudentStatusFromJournal(
+  student: {
+    id?: string;
+    nisn?: string;
+    nama_siswa: string;
+    agama?: string | null;
+    status_agama?: string | null;
+    religion?: string | null;
+  },
+  journal: any | null | undefined
+): 'Hadir' | 'Sakit' | 'Izin' | 'Alpa' | 'Bolos' | '' {
+  if (!journal) return '';
+  if (journal?.mapel && !isStudentEligibleForSubject(student, journal.mapel)) {
+    return '';
+  }
+
+  let status: 'Hadir' | 'Sakit' | 'Izin' | 'Alpa' | 'Bolos' | '' = '';
+  const absensiJson = parseLegacyOrModernAttendance(
+    journal.absensi_siswa,
+    journal.detail_absen,
+    journal.kehadiran_murid
+  );
+
+  const combinedText = `${journal.kehadiran_murid || ''} ${typeof journal.absensi_siswa === 'string' ? journal.absensi_siswa : ''} ${journal.detail_absen || ''}`.toLowerCase();
+  const isSemuaHadir = /semua\s*hadir|hadir\s*semua|semua\s*siswa\s*hadir/i.test(combinedText);
+
+  if (absensiJson && Object.keys(absensiJson).length > 0) {
+    let val = (student.nisn !== undefined && student.nisn !== null && absensiJson[student.nisn] !== undefined)
+      ? absensiJson[student.nisn]
+      : (student.nama_siswa && (absensiJson[student.nama_siswa] !== undefined || absensiJson[student.nama_siswa.trim().toLowerCase()] !== undefined))
+        ? (absensiJson[student.nama_siswa] || absensiJson[student.nama_siswa.trim().toLowerCase()])
+        : (student.id && absensiJson[student.id] !== undefined)
+          ? absensiJson[student.id]
+          : undefined;
+
+    if (val === undefined && student.nisn !== undefined && student.nisn !== null) {
+      const cleanNisn = String(student.nisn).trim();
+      const foundNisnKey = Object.keys(absensiJson).find(k => k.trim() === cleanNisn);
+      if (foundNisnKey) val = absensiJson[foundNisnKey];
+    }
+
+    if (val === undefined && student.nama_siswa) {
+      const lowerName = String(student.nama_siswa).trim().toLowerCase();
+      const foundKey = Object.keys(absensiJson).find(k => k.trim().toLowerCase() === lowerName);
+      if (foundKey) val = absensiJson[foundKey];
+    }
+
+    if (val !== undefined) {
+      status = mapJournalCode(val);
+    }
+  }
+
+  if (!status && (journal.detail_absen || journal.kehadiran_murid)) {
+    const detail = `${journal.detail_absen || ''} ${journal.kehadiran_murid || ''}`;
+    const identifiers = [
+      student.nama_siswa ? String(student.nama_siswa).trim() : '',
+      (student.nisn !== undefined && student.nisn !== null) ? String(student.nisn).trim() : ''
+    ].filter(Boolean) as string[];
+
+    for (const idStr of identifiers) {
+      if (status) break;
+      const escaped = idStr.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+      const postfixRegex = new RegExp(`(?:^|\\b)${escaped}\\b\\s*(?:[-:=—–]|\\(|\\b)\\s*([a-zA-Z]+)\\)?`, 'i');
+      const match = detail.match(postfixRegex);
+      if (match && match[1]) {
+        const parsed = mapJournalCode(match[1]);
+        if (parsed) {
+          status = parsed;
+          break;
+        }
+      }
+
+      const linesOrClauses = detail.split(/[\r\n;]+/).map(s => s.trim()).filter(Boolean);
+      const lowerId = idStr.toLowerCase();
+      for (const segment of linesOrClauses) {
+        const segLower = segment.toLowerCase();
+        if (segLower.includes(lowerId)) {
+          const idxId = segLower.indexOf(lowerId);
+          const idxSakit = segLower.lastIndexOf('sakit', idxId);
+          const idxIzin = segLower.lastIndexOf('izin', idxId);
+          const idxAlpa = Math.max(
+            segLower.lastIndexOf('alpa', idxId),
+            segLower.lastIndexOf('alfa', idxId),
+            segLower.lastIndexOf('alpha', idxId)
+          );
+          const idxBolos = segLower.lastIndexOf('bolos', idxId);
+          const idxHadir = segLower.lastIndexOf('hadir', idxId);
+
+          const maxIdx = Math.max(idxSakit, idxIzin, idxAlpa, idxBolos, idxHadir);
+          if (maxIdx !== -1) {
+            if (maxIdx === idxBolos) status = 'Bolos';
+            else if (maxIdx === idxAlpa) status = 'Alpa';
+            else if (maxIdx === idxSakit) status = 'Sakit';
+            else if (maxIdx === idxIzin) status = 'Izin';
+            else if (maxIdx === idxHadir) status = 'Hadir';
+            break;
+          }
+        }
+      }
+
+      if (!status) {
+        const detailLower = detail.toLowerCase();
+        if (detailLower.includes(lowerId)) {
+          const idxId = detailLower.indexOf(lowerId);
+          const idxSakit = detailLower.lastIndexOf('sakit', idxId);
+          const idxIzin = detailLower.lastIndexOf('izin', idxId);
+          const idxAlpa = Math.max(
+            detailLower.lastIndexOf('alpa', idxId),
+            detailLower.lastIndexOf('alfa', idxId),
+            detailLower.lastIndexOf('alpha', idxId)
+          );
+          const idxBolos = detailLower.lastIndexOf('bolos', idxId);
+          const idxHadir = detailLower.lastIndexOf('hadir', idxId);
+
+          const maxIdx = Math.max(idxSakit, idxIzin, idxAlpa, idxBolos, idxHadir);
+          if (maxIdx !== -1) {
+            if (maxIdx === idxBolos) status = 'Bolos';
+            else if (maxIdx === idxAlpa) status = 'Alpa';
+            else if (maxIdx === idxSakit) status = 'Sakit';
+            else if (maxIdx === idxIzin) status = 'Izin';
+            else if (maxIdx === idxHadir) status = 'Hadir';
+          }
+        }
+      }
+    }
+  }
+
+  if (!status) {
+    if (isSemuaHadir) {
+      status = 'Hadir';
+    } else if (absensiJson && Object.keys(absensiJson).length > 0) {
+      const jsonValues = Object.values(absensiJson).map(v => {
+        if (typeof v === 'object' && v !== null) {
+          return String((v as any).status || (v as any).s || (v as any).code || '').trim().toUpperCase();
+        }
+        return String(v).trim().toUpperCase();
+      });
+      const hasExplicitHadir = jsonValues.some(v => v === 'H' || v === 'HADIR');
+      if (!hasExplicitHadir) {
+        status = 'Hadir';
+      }
+    }
+  }
+
+  return status;
+}
+
 export function resolveDailyStudentAttendance(
   student: {
     id?: string;
@@ -610,179 +783,12 @@ export function resolveDailyStudentAttendance(
   hasMorningPresence: boolean,
   lastKbmJournal?: any | null
 ): DailyAttendanceResolved {
-  // If the provided lastKbmJournal is for a religion-specific subject (PAI or PAK)
-  // and the student is not eligible for that subject, do NOT inherit attendance from it.
-  let activeJournal = lastKbmJournal;
-  if (activeJournal?.mapel && !isStudentEligibleForSubject(student, activeJournal.mapel)) {
-    activeJournal = null;
-  }
+  const activeJournal = (lastKbmJournal?.mapel && !isStudentEligibleForSubject(student, lastKbmJournal.mapel))
+    ? null
+    : lastKbmJournal;
 
-  const normStatus = (st: string | null | undefined): 'Hadir' | 'Sakit' | 'Izin' | 'Alpa' | 'Bolos' | '' => {
-    if (!st) return '';
-    const s = st.trim().toLowerCase();
-    if (s === 'hadir' || s === 'h') return 'Hadir';
-    if (s === 'sakit' || s === 's') return 'Sakit';
-    if (s === 'izin' || s === 'i') return 'Izin';
-    if (s === 'alpa' || s === 'alfa' || s === 'alpha' || s === 'a') return 'Alpa';
-    if (s === 'bolos' || s === 'b') return 'Bolos';
-    return '';
-  };
-
-  const mapCode = (rawCode: any): 'Hadir' | 'Sakit' | 'Izin' | 'Alpa' | 'Bolos' | '' => {
-    if (!rawCode) return '';
-    const extracted = (typeof rawCode === 'object' && rawCode !== null)
-      ? (rawCode.status || rawCode.s || rawCode.code || '')
-      : rawCode;
-    const code = String(extracted).trim().toUpperCase();
-    if (code === 'A' || code === 'ALFA' || code === 'ALPA' || code === 'ALPHA') return 'Alpa';
-    if (code === 'B' || code === 'BOLOS') return 'Bolos';
-    if (code === 'S' || code === 'SAKIT') return 'Sakit';
-    if (code === 'I' || code === 'IZIN') return 'Izin';
-    if (code === 'H' || code === 'HADIR') return 'Hadir';
-    return '';
-  };
-
-  // 1. Extract status from last KBM journal if available
-  let lastKbmStatus: 'Hadir' | 'Sakit' | 'Izin' | 'Alpa' | 'Bolos' | '' = '';
-  if (activeJournal) {
-    const absensiJson = parseLegacyOrModernAttendance(
-      activeJournal.absensi_siswa,
-      activeJournal.detail_absen,
-      activeJournal.kehadiran_murid
-    );
-
-    const combinedText = `${activeJournal.kehadiran_murid || ''} ${typeof activeJournal.absensi_siswa === 'string' ? activeJournal.absensi_siswa : ''} ${activeJournal.detail_absen || ''}`.toLowerCase();
-    const isSemuaHadir = /semua\s*hadir|hadir\s*semua|semua\s*siswa\s*hadir/i.test(combinedText);
-
-    if (absensiJson && Object.keys(absensiJson).length > 0) {
-      let val = (student.nisn !== undefined && student.nisn !== null && absensiJson[student.nisn] !== undefined)
-        ? absensiJson[student.nisn]
-        : (student.nama_siswa && (absensiJson[student.nama_siswa] !== undefined || absensiJson[student.nama_siswa.trim().toLowerCase()] !== undefined))
-          ? (absensiJson[student.nama_siswa] || absensiJson[student.nama_siswa.trim().toLowerCase()])
-          : (student.id && absensiJson[student.id] !== undefined)
-            ? absensiJson[student.id]
-            : undefined;
-
-      // Whitespace-insensitive lookup for NISN
-      if (val === undefined && student.nisn !== undefined && student.nisn !== null) {
-        const cleanNisn = String(student.nisn).trim();
-        const foundNisnKey = Object.keys(absensiJson).find(k => k.trim() === cleanNisn);
-        if (foundNisnKey) val = absensiJson[foundNisnKey];
-      }
-
-      // Case-insensitive lookup for nama_siswa if not directly found
-      if (val === undefined && student.nama_siswa) {
-        const lowerName = String(student.nama_siswa).trim().toLowerCase();
-        const foundKey = Object.keys(absensiJson).find(k => k.trim().toLowerCase() === lowerName);
-        if (foundKey) val = absensiJson[foundKey];
-      }
-
-      if (val !== undefined) {
-        lastKbmStatus = mapCode(val);
-      }
-    }
-
-    // If not found in absensiJson, check detail_absen / kehadiran_murid
-    if (!lastKbmStatus && (activeJournal.detail_absen || activeJournal.kehadiran_murid)) {
-      const detail = `${activeJournal.detail_absen || ''} ${activeJournal.kehadiran_murid || ''}`;
-      const identifiers = [
-        student.nama_siswa ? String(student.nama_siswa).trim() : '',
-        (student.nisn !== undefined && student.nisn !== null) ? String(student.nisn).trim() : ''
-      ].filter(Boolean) as string[];
-
-      for (const idStr of identifiers) {
-        if (lastKbmStatus) break;
-        const escaped = idStr.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-        // Pattern 1: Postfix status (e.g. "Nama (Alfa)", "Nama (A)", "Nama - Alfa", "Nama - A", "Nama: Alfa", "Nama: A", "Nama = Sakit")
-        const postfixRegex = new RegExp(`(?:^|\\b)${escaped}\\b\\s*(?:[-:=—–]|\\(|\\b)\\s*([a-zA-Z]+)\\)?`, 'i');
-        const match = detail.match(postfixRegex);
-        if (match && match[1]) {
-          const parsed = mapCode(match[1]);
-          if (parsed) {
-            lastKbmStatus = parsed;
-            break;
-          }
-        }
-
-        // Pattern 2: Prefix status within lines/clauses (e.g. "Alpa: Nama", "Alfa: Nama", "Sakit: Nama", "Izin: Nama", "Bolos: Nama")
-        const linesOrClauses = detail.split(/[\r\n;]+/).map(s => s.trim()).filter(Boolean);
-        const lowerId = idStr.toLowerCase();
-        for (const segment of linesOrClauses) {
-          const segLower = segment.toLowerCase();
-          if (segLower.includes(lowerId)) {
-            const idxId = segLower.indexOf(lowerId);
-            const idxSakit = segLower.lastIndexOf('sakit', idxId);
-            const idxIzin = segLower.lastIndexOf('izin', idxId);
-            const idxAlpa = Math.max(
-              segLower.lastIndexOf('alpa', idxId),
-              segLower.lastIndexOf('alfa', idxId),
-              segLower.lastIndexOf('alpha', idxId)
-            );
-            const idxBolos = segLower.lastIndexOf('bolos', idxId);
-            const idxHadir = segLower.lastIndexOf('hadir', idxId);
-
-            const maxIdx = Math.max(idxSakit, idxIzin, idxAlpa, idxBolos, idxHadir);
-            if (maxIdx !== -1) {
-              if (maxIdx === idxBolos) lastKbmStatus = 'Bolos';
-              else if (maxIdx === idxAlpa) lastKbmStatus = 'Alpa';
-              else if (maxIdx === idxSakit) lastKbmStatus = 'Sakit';
-              else if (maxIdx === idxIzin) lastKbmStatus = 'Izin';
-              else if (maxIdx === idxHadir) lastKbmStatus = 'Hadir';
-              break;
-            }
-          }
-        }
-
-        // Pattern 3: Fallback full text prefix search if not matched in segmented clauses
-        if (!lastKbmStatus) {
-          const detailLower = detail.toLowerCase();
-          if (detailLower.includes(lowerId)) {
-            const idxId = detailLower.indexOf(lowerId);
-            const idxSakit = detailLower.lastIndexOf('sakit', idxId);
-            const idxIzin = detailLower.lastIndexOf('izin', idxId);
-            const idxAlpa = Math.max(
-              detailLower.lastIndexOf('alpa', idxId),
-              detailLower.lastIndexOf('alfa', idxId),
-              detailLower.lastIndexOf('alpha', idxId)
-            );
-            const idxBolos = detailLower.lastIndexOf('bolos', idxId);
-            const idxHadir = detailLower.lastIndexOf('hadir', idxId);
-
-            const maxIdx = Math.max(idxSakit, idxIzin, idxAlpa, idxBolos, idxHadir);
-            if (maxIdx !== -1) {
-              if (maxIdx === idxBolos) lastKbmStatus = 'Bolos';
-              else if (maxIdx === idxAlpa) lastKbmStatus = 'Alpa';
-              else if (maxIdx === idxSakit) lastKbmStatus = 'Sakit';
-              else if (maxIdx === idxIzin) lastKbmStatus = 'Izin';
-              else if (maxIdx === idxHadir) lastKbmStatus = 'Hadir';
-            }
-          }
-        }
-      }
-    }
-
-    // Default to Hadir if "semua hadir" or if absensiJson was an absentee-only list
-    if (!lastKbmStatus) {
-      if (isSemuaHadir) {
-        lastKbmStatus = 'Hadir';
-      } else if (absensiJson && Object.keys(absensiJson).length > 0) {
-        const jsonValues = Object.values(absensiJson).map(v => {
-          if (typeof v === 'object' && v !== null) {
-            return String((v as any).status || (v as any).s || (v as any).code || '').trim().toUpperCase();
-          }
-          return String(v).trim().toUpperCase();
-        });
-        const hasExplicitHadir = jsonValues.some(v => v === 'H' || v === 'HADIR');
-        if (!hasExplicitHadir) {
-          lastKbmStatus = 'Hadir';
-        }
-      }
-    }
-  }
-
-  // 2. Canonical status from Wali Kelas
-  const recordedStatus = normStatus(classAbsensiRecord?.status);
+  const lastKbmStatus = extractStudentStatusFromJournal(student, activeJournal);
+  const recordedStatus = normDailyStatus(classAbsensiRecord?.status);
 
   // 3. Excused statuses (Sakit / Izin) recorded by Wali Kelas must NEVER be overwritten as Bolos
   if (recordedStatus === 'Sakit' || recordedStatus === 'Izin') {
@@ -851,4 +857,109 @@ export function resolveDailyStudentAttendance(
     isFallback: false,
     source: 'Belum Ada Data'
   };
+}
+
+/**
+ * Resolves full-day attendance across ALL learning sessions on a given date:
+ * - Sakit anywhere in the day (Wali Kelas or any KBM session) -> Sakit
+ * - Izin anywhere in the day (if not Sakit) -> Izin
+ * - Bolos anywhere in the day -> Bolos
+ * - Alfa at the last KBM session after being Hadir earlier (gate/morning/earlier KBM) -> Bolos
+ * - Alfa from start to finish (never Hadir earlier) -> Alpa
+ * - Hadir from start to finish -> Hadir
+ */
+export function resolveFullDayStudentAttendance(
+  student: {
+    id?: string;
+    nisn?: string;
+    nama_siswa: string;
+    agama?: string | null;
+    status_agama?: string | null;
+    religion?: string | null;
+  },
+  classAbsensiRecord: { status?: string; keterangan?: string | null } | null | undefined,
+  hasMorningPresence: boolean,
+  dayJournals: any[]
+): DailyAttendanceResolved {
+  const recordedStatus = normDailyStatus(classAbsensiRecord?.status);
+
+  const orderedJournals = (dayJournals || [])
+    .filter(j => j && typeof j === 'object' && hasAttendanceData(j))
+    .filter(j => !j?.mapel || isStudentEligibleForSubject(student, j.mapel))
+    .slice()
+    .sort((a, b) => {
+      const jamA = extractMaxJamKe(a?.jam_ke);
+      const jamB = extractMaxJamKe(b?.jam_ke);
+      if (jamA !== jamB) return jamA - jamB;
+      const timeA = String(a?.timestamp || a?.created_at || '');
+      const timeB = String(b?.timestamp || b?.created_at || '');
+      return timeA.localeCompare(timeB);
+    });
+
+  const sessionStatuses = orderedJournals
+    .map(j => extractStudentStatusFromJournal(student, j))
+    .filter(Boolean) as Array<'Hadir' | 'Sakit' | 'Izin' | 'Alpa' | 'Bolos'>;
+
+  if (recordedStatus === 'Sakit' || sessionStatuses.includes('Sakit')) {
+    return {
+      status: 'Sakit',
+      isFallback: recordedStatus !== 'Sakit',
+      source: recordedStatus === 'Sakit' ? 'Wali Kelas' : 'Rekap Harian KBM (Sakit)',
+      keterangan: classAbsensiRecord?.keterangan || undefined
+    };
+  }
+
+  if (recordedStatus === 'Izin' || sessionStatuses.includes('Izin')) {
+    return {
+      status: 'Izin',
+      isFallback: recordedStatus !== 'Izin',
+      source: recordedStatus === 'Izin' ? 'Wali Kelas' : 'Rekap Harian KBM (Izin)',
+      keterangan: classAbsensiRecord?.keterangan || undefined
+    };
+  }
+
+  if (recordedStatus === 'Bolos' || sessionStatuses.includes('Bolos')) {
+    return {
+      status: 'Bolos',
+      isFallback: recordedStatus !== 'Bolos',
+      source: recordedStatus === 'Bolos' ? 'Wali Kelas' : 'Rekap Harian KBM (Bolos)',
+      keterangan: classAbsensiRecord?.keterangan || undefined
+    };
+  }
+
+  if (sessionStatuses.length > 0) {
+    const lastStatus = sessionStatuses[sessionStatuses.length - 1];
+    const wasPresentEarlier =
+      recordedStatus === 'Hadir' ||
+      hasMorningPresence ||
+      sessionStatuses.slice(0, -1).includes('Hadir');
+
+    if (lastStatus === 'Alpa') {
+      if (wasPresentEarlier) {
+        return {
+          status: 'Bolos',
+          isFallback: !recordedStatus,
+          source: 'Rekap Harian KBM (Hadir Awal, Alfa Jam Terakhir)',
+          keterangan: classAbsensiRecord?.keterangan || undefined
+        };
+      }
+      return {
+        status: 'Alpa',
+        isFallback: !recordedStatus,
+        source: 'Rekap Harian KBM (Alfa Awal s.d. Akhir)',
+        keterangan: classAbsensiRecord?.keterangan || undefined
+      };
+    }
+
+    if (lastStatus === 'Hadir') {
+      return {
+        status: 'Hadir',
+        isFallback: !recordedStatus,
+        source: recordedStatus === 'Hadir' ? 'Wali Kelas' : 'Rekap Harian KBM',
+        keterangan: classAbsensiRecord?.keterangan || undefined
+      };
+    }
+  }
+
+  return resolveDailyStudentAttendance(student, classAbsensiRecord, hasMorningPresence, null);
 }
