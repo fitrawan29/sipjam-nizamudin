@@ -1,7 +1,7 @@
 ﻿'use client';
 
 import { useState, useEffect, useRef, useMemo } from 'react';
-import { supabase } from '@/lib/supabaseClient';
+import { supabase, isSchemaCacheOrMissingTableError } from '@/lib/supabaseClient';
 import { getCachedSekolahProfile } from '@/lib/schoolDataCache';
 import { showToast } from '@/lib/toast';
 import { getGuruDailyState, GuruDailyState, isJurnalMatchJadwal, getActiveSistemBlok, connectGuruMapelWithJadwal, filterGuruMapelByHari, resolveCanonicalClass, normalizeTeacherIdentityName, isTeacherRecordMatch, isTeacherNameEquivalent, parseLegacyOrModernAttendance, hasJournalContent, isValidLokasiKbm, resolveTeacherLokasiKbm, evaluate7DayRepairWindow } from '@/lib/workflow';
@@ -13,6 +13,17 @@ import { WatermarkCoordinates } from '@/lib/watermarkCanvas';
 import { saveJurnalDraft, loadJurnalDraft, clearJurnalDraft, getJurnalDraftKey } from '@/utils/draftStorage';
 import NeuTabs, { TabItem } from '@/components/neu/NeuTabs';
 import RekapJurnalView from '@/components/RekapJurnalView';
+import CatatanBkFollowUpPanel from '@/components/CatatanBkFollowUpPanel';
+import {
+  CATATAN_BK_KATEGORI,
+  CatatanKhususBkDraftItem,
+  CatatanKhususBkStudent,
+  createEmptyCatatanBkDraftItem,
+  validateCatatanKhususDrafts,
+  buildCatatanKhususPayloads,
+  formatCatatanKhususSummary,
+  getCatatanBkCategoryMeta,
+} from '@/lib/catatanKhususBk';
 import { checkIsKepalaSekolah } from '@/hooks/useKepalaSekolah';
 import { isInvalidMapel } from '@/lib/dataIntegrityGuard';
 import { filterStudentsBySubject } from '@/lib/agamaFilter';
@@ -86,6 +97,9 @@ export default function GuruJurnal({
   const [materi, setMateri] = useState('');
   const [kegiatan, setKegiatan] = useState('');
   const [catatanSiswa, setCatatanSiswa] = useState('');
+  const [catatanBkItems, setCatatanBkItems] = useState<CatatanKhususBkDraftItem[]>([]);
+  const [showCatatanBkSection, setShowCatatanBkSection] = useState(false);
+  const [catatanBkSearchMap, setCatatanBkSearchMap] = useState<Record<string, string>>({});
   const [refleksi, setRefleksi] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | null>(null);
@@ -342,6 +356,10 @@ export default function GuruJurnal({
         if (draft.materi !== undefined) setMateri(draft.materi);
         if (draft.kegiatan !== undefined) setKegiatan(draft.kegiatan);
         if (draft.catatanSiswa !== undefined) setCatatanSiswa(draft.catatanSiswa);
+        if (Array.isArray(draft.catatanBkItems) && draft.catatanBkItems.length > 0) {
+          setCatatanBkItems(draft.catatanBkItems);
+          setShowCatatanBkSection(true);
+        }
         if (draft.refleksi !== undefined) setRefleksi(draft.refleksi);
 
         if (draft.jamKe !== undefined && !hasExplicitIntent) setJamKe(draft.jamKe);
@@ -367,6 +385,7 @@ export default function GuruJurnal({
       (materi && materi.trim()) ||
       (kegiatan && kegiatan.trim()) ||
       (catatanSiswa && catatanSiswa.trim()) ||
+      catatanBkItems.some(item => item.students.length > 0 || (item.catatan && item.catatan.trim())) ||
       (refleksi && refleksi.trim()) ||
       (tujuanPembelajaran && tujuanPembelajaran.trim()) ||
       (kktp && kktp.trim()) ||
@@ -382,6 +401,7 @@ export default function GuruJurnal({
         materi,
         kegiatan,
         catatanSiswa,
+        catatanBkItems,
         refleksi,
 
         jamKe,
@@ -413,10 +433,68 @@ export default function GuruJurnal({
       setHasDraft(false);
     }
   }, [
-    tipeJurnal, mapel, kelas, tanggal, materi, kegiatan, catatanSiswa,
+    tipeJurnal, mapel, kelas, tanggal, materi, kegiatan, catatanSiswa, catatanBkItems,
     refleksi, jamKe, tujuanPembelajaran, kehadiranMurid,
     kktp, konten, lokasiKbm, absensi, user?.id, user?.sekolah_id
   ]);
+
+  const handleToggleCatatanBkSection = () => {
+    setShowCatatanBkSection(prev => {
+      const next = !prev;
+      if (next && catatanBkItems.length === 0) {
+        setCatatanBkItems([createEmptyCatatanBkDraftItem()]);
+      }
+      return next;
+    });
+  };
+
+  const handleAddCatatanBkItem = () => {
+    setCatatanBkItems(prev => [...prev, createEmptyCatatanBkDraftItem()]);
+  };
+
+  const handleRemoveCatatanBkItem = (localId: string) => {
+    setCatatanBkItems(prev => {
+      const next = prev.filter(item => item.localId !== localId);
+      if (next.length === 0) setShowCatatanBkSection(false);
+      return next;
+    });
+  };
+
+  const handleToggleCatatanBkStudent = (localId: string, studentObj: any) => {
+    const normalizedStudent: CatatanKhususBkStudent = {
+      id: studentObj?.id ? String(studentObj.id) : undefined,
+      nisn: studentObj?.nisn ? String(studentObj.nisn) : '',
+      nama_siswa: String(studentObj?.nama_siswa || studentObj?.nama || '').trim(),
+      kelas: String(studentObj?.kelas || kelas || '').trim(),
+    };
+    if (!normalizedStudent.nama_siswa) return;
+    setCatatanBkItems(prev =>
+      prev.map(item => {
+        if (item.localId !== localId) return item;
+        const exists = item.students.some(s =>
+          normalizedStudent.id && s.id
+            ? s.id === normalizedStudent.id
+            : s.nama_siswa.toLowerCase() === normalizedStudent.nama_siswa.toLowerCase()
+        );
+        return {
+          ...item,
+          students: exists
+            ? item.students.filter(s =>
+                normalizedStudent.id && s.id
+                  ? s.id !== normalizedStudent.id
+                  : s.nama_siswa.toLowerCase() !== normalizedStudent.nama_siswa.toLowerCase()
+              )
+            : [...item.students, normalizedStudent],
+        };
+      })
+    );
+  };
+
+  const handleUpdateCatatanBkField = (localId: string, field: 'kategori' | 'catatan', value: string) => {
+    setCatatanBkItems(prev =>
+      prev.map(item => (item.localId === localId ? { ...item, [field]: value } : item))
+    );
+  };
 
   const formatDisplayDate = (dStr: string) => {
     if (!dStr) return '';
@@ -1662,6 +1740,24 @@ export default function GuruJurnal({
     const tgl = tanggal || getWitaDateStr();
     const resolvedKodeMapel = tipeJurnal === 'Jurnal KBM' ? resolveKodeMapel(mapel, kelas, mapelList) : null;
 
+    const { validItems: validCatatanBkItems, incompleteCount: incompleteCatatanBkCount } =
+      tipeJurnal === 'Jurnal KBM'
+        ? validateCatatanKhususDrafts(catatanBkItems)
+        : { validItems: [], incompleteCount: 0 };
+
+    if (tipeJurnal === 'Jurnal KBM' && incompleteCatatanBkCount > 0) {
+      showToast(
+        'Catatan Khusus BK Belum Lengkap',
+        'Setiap catatan khusus Guru BK wajib memilih minimal 1 siswa dan mengisi uraian catatannya (atau hapus blok yang tidak dipakai).',
+        'warning'
+      );
+      return;
+    }
+
+    const combinedCatatanSiswa =
+      (catatanSiswa || '').trim() ||
+      (validCatatanBkItems.length > 0 ? formatCatatanKhususSummary(validCatatanBkItems) : '');
+
     const newJurnal = {
       id: generateSafeId(),
       timestamp: getWitaTimestamp(),
@@ -1679,7 +1775,7 @@ export default function GuruJurnal({
       detail_absen: '',
       link_bukti_foto: fileUrl,
       status_verifikasi: statusVerifikasiJurnal,
-      catatan_khusus_siswa: catatanSiswa,
+      catatan_khusus_siswa: combinedCatatanSiswa,
       // Dual-write new R2 columns
       kktp: tipeJurnal === 'Jurnal KBM' ? (kktp || null) : null,
       konten: tipeJurnal === 'Jurnal KBM' ? finalKonten : null,
@@ -1805,6 +1901,9 @@ export default function GuruJurnal({
           absensi_siswa: finalAbsensiJson,
           kehadiran_murid: finalKehadiranSummary,
         };
+        if (!updatePayload.catatan_khusus_siswa && validCatatanBkItems.length > 0) {
+          updatePayload.catatan_khusus_siswa = formatCatatanKhususSummary(validCatatanBkItems);
+        }
         const res = await supabase.from('jurnal_pembelajaran').update(updatePayload).eq('id', existingSessionRow.id);
         error = res.error;
         if (isSchemaColumnError(error)) {
@@ -1886,6 +1985,42 @@ export default function GuruJurnal({
           }
         }
 
+        // Simpan Catatan Khusus Guru BK (jika ada item valid pada Jurnal KBM)
+        if (tipeJurnal === 'Jurnal KBM' && validCatatanBkItems.length > 0) {
+          try {
+            const savedJurnalId = existingSessionRow ? existingSessionRow.id : newJurnal.id;
+            const bkPayloads = buildCatatanKhususPayloads(validCatatanBkItems, {
+              sekolah_id: newJurnal.sekolah_id,
+              jurnal_id: savedJurnalId,
+              guru_id: user?.id || null,
+              nama_guru: newJurnal.nama_guru,
+              tanggal: tgl,
+              kelas,
+              mapel,
+            });
+            const { error: bkInsertError } = await supabase
+              .from('catatan_khusus_bk')
+              .insert(bkPayloads);
+            if (bkInsertError) {
+              if (isSchemaCacheOrMissingTableError(bkInsertError)) {
+                console.warn('[GuruJurnal] Tabel catatan_khusus_bk belum tersedia di schema cache:', bkInsertError.message);
+                showToast(
+                  'Jurnal Tersimpan (Migrasi BK Diperlukan)',
+                  'Jurnal KBM tersimpan, namun tabel catatan_khusus_bk belum termigrasi di database. Jalankan migrasi SQL terbaru agar catatan masuk ke Laporan Guru BK.',
+                  'warning'
+                );
+              } else {
+                console.error('[GuruJurnal] Gagal menyimpan catatan_khusus_bk:', bkInsertError);
+                showToast('Catatan Khusus BK Gagal Disimpan', bkInsertError.message || 'Gagal meneruskan catatan ke Guru BK.', 'warning');
+              }
+            } else if (typeof window !== 'undefined') {
+              window.dispatchEvent(new CustomEvent('sipjam:catatan_khusus_bk_updated'));
+            }
+          } catch (bkErr) {
+            console.error('[GuruJurnal] Exception saat menyimpan catatan_khusus_bk:', bkErr);
+          }
+        }
+
         // Presensi mapel tersimpan di jurnal_pembelajaran (absensi_siswa & kehadiran_murid)
         showToast('Berhasil', 'Jurnal berhasil disimpan! Jurnal KBM dan presensi mapel berhasil disimpan!', 'success', {
           toast: true,
@@ -1906,6 +2041,9 @@ export default function GuruJurnal({
         setMateri('');
         setKegiatan('');
         setCatatanSiswa('');
+        setCatatanBkItems([]);
+        setShowCatatanBkSection(false);
+        setCatatanBkSearchMap({});
         setRefleksi('');
         setFile(null);
         setPhotoPreviewUrl(null);
@@ -2958,6 +3096,235 @@ export default function GuruJurnal({
                         )}
                     </div>
 
+                    {/* Catatan Khusus Guru BK (Opsional) - Khusus Jurnal KBM */}
+                    {tipeJurnal === 'Jurnal KBM' && (
+                      <div className="neu-card-amber p-3.5 sm:p-4 rounded-2xl space-y-3">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                          <div>
+                            <label className="block text-xs font-bold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
+                              <i className="fa-solid fa-heart-pulse text-amber-700 dark:text-amber-300"></i>
+                              <span>Catatan Khusus Guru BK (Opsional)</span>
+                              {catatanBkItems.length > 0 && showCatatanBkSection && (
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-num bg-amber-600/15 text-amber-900 dark:text-amber-200">
+                                  {catatanBkItems.length} Catatan
+                                </span>
+                              )}
+                            </label>
+                            <p className="text-[11px] text-amber-800/90 dark:text-amber-300/90 mt-0.5">
+                              Laporkan 1 atau lebih siswa beserta kategori (pelanggaran / poin perhatian khusus) agar tampil di Laporan Guru BK &amp; dapat dipantau tindak lanjutnya.
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={handleToggleCatatanBkSection}
+                            className={`neu-btn px-3 py-1.5 min-h-[36px] rounded-xl text-[11px] font-bold shrink-0 flex items-center gap-1.5 cursor-pointer ${
+                              showCatatanBkSection
+                                ? 'text-amber-900 dark:text-amber-200'
+                                : 'neu-btn-primary text-white'
+                            }`}
+                          >
+                            <i className={`fa-solid ${showCatatanBkSection ? 'fa-chevron-up' : 'fa-plus'}`}></i>
+                            <span>{showCatatanBkSection ? 'Tutup Form BK' : 'Tambah Catatan BK'}</span>
+                          </button>
+                        </div>
+
+                        {showCatatanBkSection && (
+                          <div className="space-y-3 pt-1">
+                            {!kelas || students.length === 0 ? (
+                              <div className="neu-inset p-3 rounded-xl text-xs text-[#475569] dark:text-[#94A3B8] text-center">
+                                {!kelas
+                                  ? 'Pilih kelas terlebih dahulu untuk memilih siswa pada Catatan Khusus Guru BK.'
+                                  : `Daftar siswa kelas ${kelas} belum tersedia.`}
+                              </div>
+                            ) : (
+                              <>
+                                {catatanBkItems.map((item, idx) => {
+                                  const searchVal = (catatanBkSearchMap[item.localId] || '').trim().toLowerCase();
+                                  const filteredClassStudents = students.filter(s => {
+                                    if (!searchVal) return true;
+                                    const nama = String(s.nama_siswa || s.nama || '').toLowerCase();
+                                    const nisn = String(s.nisn || '').toLowerCase();
+                                    return nama.includes(searchVal) || nisn.includes(searchVal);
+                                  });
+                                  const catMeta = getCatatanBkCategoryMeta(item.kategori);
+                                  return (
+                                    <div
+                                      key={item.localId}
+                                      className="neu-card-sm p-3.5 rounded-2xl space-y-3 bg-white/60 dark:bg-slate-900/40"
+                                    >
+                                      <div className="flex items-center justify-between gap-2 border-b border-slate-300/40 dark:border-slate-700/40 pb-2">
+                                        <div className="flex items-center gap-2 flex-wrap">
+                                          <span className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                                            Catatan #{idx + 1}
+                                          </span>
+                                          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${catMeta.badgeClass}`}>
+                                            <i className={`fa-solid ${catMeta.icon} text-[9px]`}></i>
+                                            <span>{catMeta.shortLabel}</span>
+                                          </span>
+                                        </div>
+                                        <button
+                                          type="button"
+                                          onClick={() => handleRemoveCatatanBkItem(item.localId)}
+                                          className="text-[11px] font-bold text-rose-600 dark:text-rose-400 hover:underline px-2 py-1 min-h-[32px] cursor-pointer"
+                                          title="Hapus catatan ini"
+                                        >
+                                          <i className="fa-solid fa-trash-can mr-1"></i> Hapus
+                                        </button>
+                                      </div>
+
+                                      {/* Kategori Catatan */}
+                                      <div>
+                                        <label className="block text-[11px] font-bold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
+                                          Kategori Catatan <span className="text-rose-500">*</span>
+                                        </label>
+                                        <div className="flex flex-wrap gap-1.5">
+                                          {CATATAN_BK_KATEGORI.map(cat => {
+                                            const active = item.kategori === cat.value;
+                                            return (
+                                              <button
+                                                key={cat.value}
+                                                type="button"
+                                                onClick={() => handleUpdateCatatanBkField(item.localId, 'kategori', cat.value)}
+                                                className={`px-2.5 py-1.5 min-h-[34px] rounded-xl text-[11px] font-bold transition flex items-center gap-1.5 cursor-pointer ${
+                                                  active
+                                                    ? 'neu-btn neu-btn-primary text-white'
+                                                    : 'neu-inset text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
+                                                }`}
+                                              >
+                                                <i className={`fa-solid ${cat.icon} text-[10px]`}></i>
+                                                <span>{cat.label}</span>
+                                              </button>
+                                            );
+                                          })}
+                                        </div>
+                                      </div>
+
+                                      {/* Multi-Student Picker */}
+                                      <div className="space-y-2">
+                                        <div className="flex items-center justify-between gap-2">
+                                          <label className="block text-[11px] font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                                            Pilih Siswa (<span className="font-num">{item.students.length}</span> terpilih) <span className="text-rose-500">*</span>
+                                          </label>
+                                          <span className="text-[10px] text-[#475569] dark:text-[#94A3B8]">
+                                            Bisa pilih lebih dari 1 siswa
+                                          </span>
+                                        </div>
+
+                                        {item.students.length > 0 && (
+                                          <div className="flex flex-wrap gap-1.5 p-2 neu-inset rounded-xl">
+                                            {item.students.map((st, sIdx) => (
+                                              <span
+                                                key={st.id || `${st.nama_siswa}-${sIdx}`}
+                                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg neu-card-sm text-[11px] font-bold text-[#0F172A] dark:text-[#F1F5F9]"
+                                              >
+                                                <span>{st.nama_siswa}</span>
+                                                <button
+                                                  type="button"
+                                                  onClick={() => handleToggleCatatanBkStudent(item.localId, st)}
+                                                  className="text-[#475569] hover:text-rose-600 dark:text-[#94A3B8] dark:hover:text-rose-400 cursor-pointer"
+                                                  title={`Hapus ${st.nama_siswa}`}
+                                                >
+                                                  <i className="fa-solid fa-xmark text-[11px]"></i>
+                                                </button>
+                                              </span>
+                                            ))}
+                                          </div>
+                                        )}
+
+                                        <div className="relative">
+                                          <i className="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-[#475569] dark:text-[#94A3B8] text-xs"></i>
+                                          <input
+                                            type="text"
+                                            value={catatanBkSearchMap[item.localId] || ''}
+                                            onChange={e =>
+                                              setCatatanBkSearchMap(prev => ({
+                                                ...prev,
+                                                [item.localId]: e.target.value,
+                                              }))
+                                            }
+                                            placeholder={`Cari siswa kelas ${kelas} (nama atau NISN)...`}
+                                            className="neu-input w-full pl-8 pr-3 py-1.5 min-h-[36px] rounded-xl text-xs"
+                                          />
+                                        </div>
+
+                                        <div className="max-h-36 overflow-y-auto rounded-xl neu-inset p-1.5 space-y-1 custom-scroll">
+                                          {filteredClassStudents.length > 0 ? (
+                                            filteredClassStudents.map((s, sIdx) => {
+                                              const namaSiswa = String(s.nama_siswa || s.nama || '').trim();
+                                              const isSelected = item.students.some(st =>
+                                                s.id && st.id
+                                                  ? String(st.id) === String(s.id)
+                                                  : st.nama_siswa.toLowerCase() === namaSiswa.toLowerCase()
+                                              );
+                                              return (
+                                                <div
+                                                  key={s.id || `${namaSiswa}-${sIdx}`}
+                                                  onClick={() => handleToggleCatatanBkStudent(item.localId, s)}
+                                                  className={`px-2.5 py-2 min-h-[36px] rounded-lg cursor-pointer flex items-center justify-between text-xs transition ${
+                                                    isSelected
+                                                      ? 'bg-[#0F766E]/15 dark:bg-[#14B8A6]/20'
+                                                      : 'hover:bg-[#0F766E]/10 dark:hover:bg-[#14B8A6]/10'
+                                                  }`}
+                                                >
+                                                  <div className="flex items-center gap-2">
+                                                    <input
+                                                      type="checkbox"
+                                                      checked={isSelected}
+                                                      readOnly
+                                                      className="rounded accent-[#0F766E] dark:accent-[#14B8A6] h-4 w-4 pointer-events-none"
+                                                    />
+                                                    <span className={`font-semibold ${isSelected ? 'text-[#0F766E] dark:text-[#14B8A6] font-bold' : 'text-[#0F172A] dark:text-[#F1F5F9]'}`}>
+                                                      {namaSiswa}
+                                                    </span>
+                                                  </div>
+                                                  {s.nisn && (
+                                                    <span className="text-[10px] font-num text-[#475569] dark:text-[#94A3B8]">
+                                                      {s.nisn}
+                                                    </span>
+                                                  )}
+                                                </div>
+                                              );
+                                            })
+                                          ) : (
+                                            <div className="p-2 text-center text-[11px] text-[#475569] dark:text-[#94A3B8]">
+                                              Siswa tidak ditemukan.
+                                            </div>
+                                          )}
+                                        </div>
+                                      </div>
+
+                                      {/* Uraian Catatan */}
+                                      <div>
+                                        <label className="block text-[11px] font-bold text-[#0F172A] dark:text-[#F1F5F9] mb-1">
+                                          Uraian Catatan / Poin Khusus untuk Guru BK <span className="text-rose-500">*</span>
+                                        </label>
+                                        <textarea
+                                          value={item.catatan}
+                                          onChange={e => handleUpdateCatatanBkField(item.localId, 'catatan', e.target.value)}
+                                          rows={2}
+                                          placeholder="Contoh: Siswa beberapa kali meninggalkan kelas tanpa izin saat diskusi kelompok, perlu pendampingan BK..."
+                                          className="neu-input w-full px-3 py-2 text-xs rounded-xl resize-none text-[#0F172A] dark:text-[#F1F5F9]"
+                                        ></textarea>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+
+                                <button
+                                  type="button"
+                                  onClick={handleAddCatatanBkItem}
+                                  className="neu-btn w-full py-2 min-h-[38px] rounded-xl text-xs font-bold text-[#0F766E] dark:text-[#14B8A6] flex items-center justify-center gap-1.5 cursor-pointer"
+                                >
+                                  <i className="fa-solid fa-plus"></i>
+                                  <span>Tambah Catatan Khusus BK Lainnya (Kategori / Siswa Berbeda)</span>
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
                     <div>
                         <label className="block text-[11px] font-bold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5 ml-1">
                           {tipeJurnal === 'Jurnal KBM' ? 'Keterangan (Opsional)' : 'Catatan Refleksi (Opsional)'}
@@ -3055,6 +3422,11 @@ export default function GuruJurnal({
           </div>
         )}
 
+        <CatatanBkFollowUpPanel
+          user={user}
+          mode="pelapor"
+        />
+
         <RekapJurnalView
           user={user}
           initialMode="pribadi"
@@ -3073,6 +3445,12 @@ export default function GuruJurnal({
           aria-labelledby="tab-supervisi-kelas"
           className={activeTab === 'supervisi-kelas' ? 'block' : 'hidden'}
         >
+          <CatatanBkFollowUpPanel
+            user={user}
+            mode="wali-kelas"
+            assignedKelas={assignedKelas || undefined}
+          />
+
           <RekapJurnalView
             user={user}
             initialMode="kelas"

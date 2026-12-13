@@ -736,6 +736,91 @@ export type Database = {
           },
         ]
       }
+      catatan_khusus_bk: {
+        Row: {
+          catatan: string
+          created_at: string | null
+          ditangani_oleh: string | null
+          guru_id: string | null
+          id: string
+          jurnal_bk_id: string | null
+          jurnal_id: string | null
+          kategori: string
+          kelas: string
+          mapel: string
+          nama_guru: string
+          nama_siswa_ringkas: string
+          peserta_didik: Json
+          sekolah_id: string
+          status_bk: string
+          tanggal: string
+          tindak_lanjut_bk: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          catatan: string
+          created_at?: string | null
+          ditangani_oleh?: string | null
+          guru_id?: string | null
+          id?: string
+          jurnal_bk_id?: string | null
+          jurnal_id?: string | null
+          kategori: string
+          kelas: string
+          mapel: string
+          nama_guru: string
+          nama_siswa_ringkas: string
+          peserta_didik?: Json
+          sekolah_id: string
+          status_bk?: string
+          tanggal?: string
+          tindak_lanjut_bk?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          catatan?: string
+          created_at?: string | null
+          ditangani_oleh?: string | null
+          guru_id?: string | null
+          id?: string
+          jurnal_bk_id?: string | null
+          jurnal_id?: string | null
+          kategori?: string
+          kelas?: string
+          mapel?: string
+          nama_guru?: string
+          nama_siswa_ringkas?: string
+          peserta_didik?: Json
+          sekolah_id?: string
+          status_bk?: string
+          tanggal?: string
+          tindak_lanjut_bk?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "catatan_khusus_bk_sekolah_id_fkey"
+            columns: ["sekolah_id"]
+            isOneToOne: false
+            referencedRelation: "sekolah"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "catatan_khusus_bk_jurnal_id_fkey"
+            columns: ["jurnal_id"]
+            isOneToOne: false
+            referencedRelation: "jurnal_pembelajaran"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "catatan_khusus_bk_guru_id_fkey"
+            columns: ["guru_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       kalender_pendidikan: {
         Row: {
           id: string

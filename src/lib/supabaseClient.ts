@@ -112,6 +112,7 @@ export function isSchemaCacheOrMissingTableError(err: any): boolean {
     (rawStr.includes('lokasi') && rawStr.includes('schema cache')) ||
     (rawStr.includes('lokasi_kbm') && rawStr.includes('schema cache')) ||
     (rawStr.includes('jurnal_bk') && (rawStr.includes('schema cache') || rawStr.includes('does not exist') || rawStr.includes('not found'))) ||
+    (rawStr.includes('catatan_khusus_bk') && (rawStr.includes('schema cache') || rawStr.includes('does not exist') || rawStr.includes('not found'))) ||
     (rawStr.includes('detail_layanan') && rawStr.includes('schema cache')) ||
     (rawStr.includes('peserta_didik') && rawStr.includes('schema cache')) ||
     message.includes('could not find the table') ||
@@ -127,6 +128,7 @@ export function isSchemaCacheOrMissingTableError(err: any): boolean {
     (message.includes('lokasi') && message.includes('schema cache')) ||
     (message.includes('lokasi_kbm') && message.includes('schema cache')) ||
     (message.includes('jurnal_bk') && (message.includes('schema cache') || message.includes('does not exist') || message.includes('not found'))) ||
+    (message.includes('catatan_khusus_bk') && (message.includes('schema cache') || message.includes('does not exist') || message.includes('not found'))) ||
     (message.includes('detail_layanan') && message.includes('schema cache')) ||
     (message.includes('peserta_didik') && message.includes('schema cache')) ||
     (details.includes('sekolah_registry') && details.includes('schema cache')) ||

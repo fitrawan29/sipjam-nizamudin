@@ -12,6 +12,15 @@ import { getWitaDateStr, getWitaTimeStr } from '@/lib/wita';
 import { evaluate7DayRepairWindow } from '@/lib/workflow';
 import { transformGoogleDriveUrl, getGoogleDriveThumbnailUrl, isGoogleDriveUrl } from '@/lib/imageUrl';
 import { generateCsvString, triggerCsvDownload } from '@/lib/csvExport';
+import {
+  CATATAN_BK_KATEGORI,
+  CatatanKhususBkRecord,
+  CatatanKhususBkStatus,
+  getCatatanBkCategoryMeta,
+  getCatatanBkStatusBadgeClass,
+  filterCatatanKhususRecords,
+  normalizeRecordFromDb,
+} from '@/lib/catatanKhususBk';
 
 export interface BkJurnalViewProps {
   user: any;
@@ -267,13 +276,31 @@ export default function BkJurnalView({
   const cacheKey = `sipjam_jurnal_bk_cache_${sekolahId}`;
   const draftKey = `sipjam_jurnal_bk_draft_${userId}`;
 
-  // Tabs: 'riwayat' | 'input' | 'cetak'
-  const [activeTab, setActiveTab] = useState<'riwayat' | 'input' | 'cetak'>(() => {
+  // Tabs: 'riwayat' | 'input' | 'laporan-guru' | 'cetak'
+  const [activeTab, setActiveTab] = useState<'riwayat' | 'input' | 'laporan-guru' | 'cetak'>(() => {
+    if (initialTab === 'laporan-guru') return 'laporan-guru';
     if (isReadOnly) return 'riwayat';
     if (initialTab === 'input') return 'input';
     if (initialTab === 'cetak') return 'cetak';
     return 'riwayat';
   });
+
+  // Laporan Catatan Khusus Guru KBM ke BK states
+  const [catatanGuruList, setCatatanGuruList] = useState<CatatanKhususBkRecord[]>([]);
+  const [loadingCatatanGuru, setLoadingCatatanGuru] = useState<boolean>(false);
+  const [catatanGuruTableMissing, setCatatanGuruTableMissing] = useState<boolean>(false);
+  const [catatanSearch, setCatatanSearch] = useState<string>('');
+  const [catatanKategoriFilter, setCatatanKategoriFilter] = useState<string>('all');
+  const [catatanStatusFilter, setCatatanStatusFilter] = useState<string>('all');
+  const [catatanKelasFilter, setCatatanKelasFilter] = useState<string>('all');
+  const [catatanStartDate, setCatatanStartDate] = useState<string>('');
+  const [catatanEndDate, setCatatanEndDate] = useState<string>('');
+  const [editingFollowUpId, setEditingFollowUpId] = useState<string | null>(null);
+  const [followUpDraftStatus, setFollowUpDraftStatus] = useState<CatatanKhususBkStatus>('Diproses');
+  const [followUpDraftText, setFollowUpDraftText] = useState<string>('');
+  const [savingFollowUpId, setSavingFollowUpId] = useState<string | null>(null);
+  const [followUpSourceCatatanId, setFollowUpSourceCatatanId] = useState<string | null>(null);
+  const [followUpSourceLabel, setFollowUpSourceLabel] = useState<string>('');
 
   // Data states
   const [entries, setEntries] = useState<JurnalBkEntry[]>([]);
@@ -324,6 +351,231 @@ export default function BkJurnalView({
   const activeServiceConfig = useMemo(() => {
     return BK_SERVICE_CONFIGS[formData.jenis_layanan] || BK_SERVICE_CONFIGS[getCanonicalServiceName(formData.jenis_layanan)];
   }, [formData.jenis_layanan]);
+
+  // Fetch Catatan Khusus Guru KBM ke BK
+  const fetchCatatanGuru = useCallback(async () => {
+    if (!sekolahId) return;
+    setLoadingCatatanGuru(true);
+    try {
+      const { data, error } = await supabase
+        .from('catatan_khusus_bk')
+        .select('*')
+        .eq('sekolah_id', sekolahId)
+        .order('tanggal', { ascending: false })
+        .order('created_at', { ascending: false })
+        .limit(300);
+
+      if (error) {
+        if (isSchemaCacheOrMissingTableError(error)) {
+          setCatatanGuruTableMissing(true);
+          setCatatanGuruList([]);
+          return;
+        }
+        console.warn('[BkJurnalView] fetchCatatanGuru error:', error.message);
+        return;
+      }
+
+      setCatatanGuruTableMissing(false);
+      setCatatanGuruList((data || []).map(normalizeRecordFromDb));
+    } catch (err) {
+      if (isSchemaCacheOrMissingTableError(err)) {
+        setCatatanGuruTableMissing(true);
+        setCatatanGuruList([]);
+      }
+    } finally {
+      setLoadingCatatanGuru(false);
+    }
+  }, [sekolahId]);
+
+  useEffect(() => {
+    fetchCatatanGuru();
+  }, [fetchCatatanGuru]);
+
+  useEffect(() => {
+    const onUpdated = () => {
+      fetchCatatanGuru();
+    };
+    window.addEventListener('sipjam:catatan_khusus_bk_updated', onUpdated);
+    return () => {
+      window.removeEventListener('sipjam:catatan_khusus_bk_updated', onUpdated);
+    };
+  }, [fetchCatatanGuru]);
+
+  const catatanGuruClasses = useMemo(() => {
+    const set = new Set<string>();
+    catatanGuruList.forEach(item => {
+      if (item.kelas && item.kelas !== '-') set.add(item.kelas);
+    });
+    return Array.from(set).sort();
+  }, [catatanGuruList]);
+
+  const filteredCatatanGuru = useMemo(() => {
+    return filterCatatanKhususRecords(catatanGuruList, {
+      search: catatanSearch,
+      kategori: catatanKategoriFilter,
+      status: catatanStatusFilter,
+      kelas: catatanKelasFilter,
+      startDate: catatanStartDate,
+      endDate: catatanEndDate,
+    });
+  }, [
+    catatanGuruList,
+    catatanSearch,
+    catatanKategoriFilter,
+    catatanStatusFilter,
+    catatanKelasFilter,
+    catatanStartDate,
+    catatanEndDate,
+  ]);
+
+  const catatanGuruStats = useMemo(() => {
+    let baru = 0;
+    let diproses = 0;
+    let selesai = 0;
+    let pelanggaran = 0;
+    catatanGuruList.forEach(item => {
+      if (item.status_bk === 'Selesai') selesai += 1;
+      else if (item.status_bk === 'Diproses') diproses += 1;
+      else baru += 1;
+      if (getCatatanBkCategoryMeta(item.kategori).isViolation) pelanggaran += 1;
+    });
+    return { total: catatanGuruList.length, baru, diproses, selesai, pelanggaran };
+  }, [catatanGuruList]);
+
+  const handleOpenFollowUpEditor = (rec: CatatanKhususBkRecord) => {
+    setEditingFollowUpId(rec.id);
+    setFollowUpDraftStatus(rec.status_bk === 'Baru' ? 'Diproses' : rec.status_bk);
+    setFollowUpDraftText(rec.tindak_lanjut_bk || '');
+  };
+
+  const handleSaveFollowUp = async (recId: string) => {
+    if (isReadOnly) return;
+    const cleanNote = followUpDraftText.trim();
+    if (!cleanNote && followUpDraftStatus === 'Selesai') {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Hasil Tindak Lanjut Kosong',
+        text: 'Tuliskan ringkasan hasil tindak lanjut Guru BK agar guru pelapor dan wali kelas mengetahui penanganannya.',
+      });
+      return;
+    }
+
+    setSavingFollowUpId(recId);
+    const nowIso = new Date().toISOString();
+    try {
+      const { error } = await supabase
+        .from('catatan_khusus_bk')
+        .update({
+          status_bk: followUpDraftStatus,
+          tindak_lanjut_bk: cleanNote || null,
+          ditangani_oleh: counselorName,
+          updated_at: nowIso,
+        })
+        .eq('id', recId);
+
+      if (error) throw error;
+
+      setCatatanGuruList(prev =>
+        prev.map(item =>
+          item.id === recId
+            ? {
+                ...item,
+                status_bk: followUpDraftStatus,
+                tindak_lanjut_bk: cleanNote || null,
+                ditangani_oleh: counselorName,
+                updated_at: nowIso,
+              }
+            : item
+        )
+      );
+      setEditingFollowUpId(null);
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('sipjam:catatan_khusus_bk_updated'));
+      }
+      Swal.fire({
+        icon: 'success',
+        title: 'Tindak Lanjut Tersimpan',
+        text: 'Status dan hasil tindak lanjut BK berhasil diperbarui dan dapat dilihat oleh guru pelapor & wali kelas.',
+        timer: 1600,
+        showConfirmButton: false,
+      });
+    } catch (err: any) {
+      Swal.fire({
+        icon: 'error',
+        title: 'Gagal Menyimpan Tindak Lanjut',
+        text: err?.message || 'Terjadi kesalahan saat memperbarui tindak lanjut.',
+      });
+    } finally {
+      setSavingFollowUpId(null);
+    }
+  };
+
+  const handleEscalateCatatanToJurnalBk = (rec: CatatanKhususBkRecord) => {
+    if (isReadOnly) return;
+    const peserta = rec.peserta_didik || [];
+    const mappedStudents: SiswaOption[] = peserta.map((p, idx) => ({
+      id: p.id || `ref_${rec.id}_${idx}`,
+      nisn: p.nisn || '',
+      nama_siswa: p.nama_siswa,
+      kelas: p.kelas || rec.kelas,
+    }));
+    const catMeta = getCatatanBkCategoryMeta(rec.kategori);
+    const useMulti = mappedStudents.length > 1;
+    const first = mappedStudents[0];
+
+    setEditingId(null);
+    setFollowUpSourceCatatanId(rec.id);
+    setFollowUpSourceLabel(`${rec.nama_guru} — ${rec.mapel} (${rec.kelas}, ${rec.tanggal})`);
+    setSelectedStudents(mappedStudents);
+    setFormData(prev => ({
+      ...prev,
+      siswa_id: first?.id || '',
+      nisn: first?.nisn || '',
+      nama_siswa: useMulti ? mappedStudents.map(s => s.nama_siswa).join(', ') : (first?.nama_siswa || rec.nama_siswa_ringkas),
+      kelas: first?.kelas || rec.kelas,
+      tanggal: getWitaDateStr(),
+      waktu: getWitaTimeStr(),
+      bidang_bimbingan: catMeta.defaultBidangBk,
+      jenis_layanan: useMulti
+        ? 'Layanan Konseling Kelompok'
+        : 'Layanan Konseling Perorangan (Individual)',
+      catatan: `[Rujukan Guru: ${rec.nama_guru} - ${rec.mapel} (${rec.kelas}) | ${rec.kategori}]\n${rec.catatan}`,
+      tindak_lanjut: rec.tindak_lanjut_bk || '',
+      status: 'Dalam Penanganan',
+    }));
+    setActiveTab('input');
+  };
+
+  const handleExportCatatanGuruCsv = () => {
+    const headers = [
+      'No',
+      'Tanggal',
+      'Kelas',
+      'Mata Pelajaran',
+      'Guru Pelapor',
+      'Daftar Siswa',
+      'Kategori',
+      'Catatan Guru',
+      'Status BK',
+      'Guru BK Penanggung Jawab',
+      'Hasil Tindak Lanjut BK',
+    ];
+    const rows = filteredCatatanGuru.map((r, idx) => [
+      String(idx + 1),
+      r.tanggal,
+      r.kelas,
+      r.mapel,
+      r.nama_guru,
+      r.nama_siswa_ringkas,
+      r.kategori,
+      r.catatan,
+      r.status_bk,
+      r.ditangani_oleh || '-',
+      r.tindak_lanjut_bk || '-',
+    ]);
+    const csv = generateCsvString(headers, rows);
+    triggerCsvDownload(csv, `Laporan_Guru_ke_BK_${getWitaDateStr()}.csv`);
+  };
 
   // Documentation States (Live Camera & File Upload)
   const [docMode, setDocMode] = useState<'none' | 'camera' | 'upload'>('none');
@@ -1035,6 +1287,50 @@ export default function BkJurnalView({
           window.dispatchEvent(new CustomEvent('sipjam:jurnal_bk_updated'));
         }
 
+        // Sinkronkan hasil tindak lanjut ke catatan_khusus_bk bila Jurnal BK ini berasal dari rujukan Laporan Guru
+        if (followUpSourceCatatanId && !savedLocallyOnly) {
+          try {
+            const nextStatusBk: CatatanKhususBkStatus =
+              formData.status === 'Selesai' ? 'Selesai' : 'Diproses';
+            const followUpSummary =
+              (formData.tindak_lanjut || '').trim() ||
+              `Ditindaklanjuti melalui ${formData.jenis_layanan} pada ${formData.tanggal}.`;
+            const { error: syncErr } = await supabase
+              .from('catatan_khusus_bk')
+              .update({
+                status_bk: nextStatusBk,
+                tindak_lanjut_bk: followUpSummary,
+                ditangani_oleh: counselorName,
+                jurnal_bk_id: newId,
+                updated_at: nowIso,
+              })
+              .eq('id', followUpSourceCatatanId);
+            if (!syncErr) {
+              setCatatanGuruList(prev =>
+                prev.map(item =>
+                  item.id === followUpSourceCatatanId
+                    ? {
+                        ...item,
+                        status_bk: nextStatusBk,
+                        tindak_lanjut_bk: followUpSummary,
+                        ditangani_oleh: counselorName,
+                        jurnal_bk_id: newId,
+                        updated_at: nowIso,
+                      }
+                    : item
+                )
+              );
+              if (typeof window !== 'undefined') {
+                window.dispatchEvent(new CustomEvent('sipjam:catatan_khusus_bk_updated'));
+              }
+            }
+          } catch (syncCatchErr) {
+            console.warn('[BkJurnalView] Gagal sinkron tindak lanjut catatan_khusus_bk:', syncCatchErr);
+          }
+        }
+        setFollowUpSourceCatatanId(null);
+        setFollowUpSourceLabel('');
+
         if (savedLocallyOnly) {
           Swal.fire({
             icon: 'warning',
@@ -1310,6 +1606,33 @@ export default function BkJurnalView({
           <button
             type="button"
             role="tab"
+            aria-selected={activeTab === 'laporan-guru'}
+            onClick={() => setActiveTab('laporan-guru')}
+            className={`px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
+              activeTab === 'laporan-guru'
+                ? 'neu-btn neu-btn-primary text-white'
+                : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
+            }`}
+          >
+            <i className="fa-solid fa-inbox text-[11px]"></i>
+            <span>Laporan Guru</span>
+            <span
+              className={`px-1.5 py-0.5 rounded-full text-[10px] font-num ${
+                activeTab === 'laporan-guru'
+                  ? 'bg-white/20 text-white'
+                  : catatanGuruStats.baru > 0
+                    ? 'bg-rose-500/20 text-rose-700 dark:text-rose-300'
+                    : 'neu-inset text-[#0F766E] dark:text-[#14B8A6]'
+              }`}
+              title={catatanGuruStats.baru > 0 ? `${catatanGuruStats.baru} laporan baru` : `${catatanGuruStats.total} laporan`}
+            >
+              {catatanGuruStats.baru > 0 ? `${catatanGuruStats.baru} Baru` : catatanGuruStats.total}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
             aria-selected={activeTab === 'cetak'}
             onClick={() => setActiveTab('cetak')}
             className={`px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
@@ -1342,6 +1665,27 @@ export default function BkJurnalView({
               </button>
             )}
           </div>
+
+          {followUpSourceCatatanId && (
+            <div className="neu-card-amber p-3 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-2 text-amber-900 dark:text-amber-200">
+                <i className="fa-solid fa-link shrink-0"></i>
+                <span>
+                  <strong>Menindaklanjuti Laporan Guru:</strong> {followUpSourceLabel}. Hasil tindak lanjut pada formulir ini akan otomatis terlihat oleh guru pelapor dan wali kelas.
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setFollowUpSourceCatatanId(null);
+                  setFollowUpSourceLabel('');
+                }}
+                className="text-[11px] font-bold text-rose-600 dark:text-rose-400 hover:underline shrink-0 cursor-pointer"
+              >
+                Lepas Tautan
+              </button>
+            </div>
+          )}
 
           <form onSubmit={handleSubmitForm} className="space-y-4">
             {/* Universal Student Selector */}
@@ -2395,6 +2739,385 @@ export default function BkJurnalView({
                 </table>
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 4: LAPORAN CATATAN KHUSUS GURU KBM KE BK */}
+      {activeTab === 'laporan-guru' && (
+        <div className="space-y-4 max-w-full overflow-hidden print:overflow-visible">
+          {/* Metrics Strip */}
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 no-print">
+            <div className="neu-card-sm p-3 rounded-2xl">
+              <div className="text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase">Total Laporan</div>
+              <div className="text-xl font-black font-num text-[#0F172A] dark:text-[#F1F5F9] mt-0.5">{catatanGuruStats.total}</div>
+            </div>
+            <div className="neu-card-sm p-3 rounded-2xl">
+              <div className="text-[10px] font-bold text-amber-700 dark:text-amber-300 uppercase">Baru</div>
+              <div className="text-xl font-black font-num text-amber-700 dark:text-amber-300 mt-0.5">{catatanGuruStats.baru}</div>
+            </div>
+            <div className="neu-card-sm p-3 rounded-2xl">
+              <div className="text-[10px] font-bold text-sky-700 dark:text-sky-300 uppercase">Diproses</div>
+              <div className="text-xl font-black font-num text-sky-700 dark:text-sky-300 mt-0.5">{catatanGuruStats.diproses}</div>
+            </div>
+            <div className="neu-card-sm p-3 rounded-2xl">
+              <div className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 uppercase">Selesai</div>
+              <div className="text-xl font-black font-num text-emerald-700 dark:text-emerald-300 mt-0.5">{catatanGuruStats.selesai}</div>
+            </div>
+            <div className="neu-card-sm p-3 rounded-2xl col-span-2 sm:col-span-1">
+              <div className="text-[10px] font-bold text-rose-700 dark:text-rose-300 uppercase">Pelanggaran</div>
+              <div className="text-xl font-black font-num text-rose-700 dark:text-rose-300 mt-0.5">{catatanGuruStats.pelanggaran}</div>
+            </div>
+          </div>
+
+          {/* Filter & Action Toolbar */}
+          <div className="neu-card p-4 rounded-2xl space-y-3 no-print">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div>
+                <h3 className="font-bold text-sm text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
+                  <i className="fa-solid fa-inbox text-[#0F766E] dark:text-[#14B8A6]"></i>
+                  <span>Laporan Catatan Khusus Guru Mapel kepada Guru BK</span>
+                </h3>
+                <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
+                  Catatan siswa dari Jurnal KBM guru. Hasil tindak lanjut yang Anda simpan otomatis dapat dilihat oleh guru pelapor dan wali kelas.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={fetchCatatanGuru}
+                  disabled={loadingCatatanGuru}
+                  className="neu-btn px-3 py-2 min-h-[38px] rounded-xl text-xs font-bold text-[#475569] dark:text-[#CBD5E1] flex items-center gap-1.5 cursor-pointer"
+                >
+                  <i className={`fa-solid fa-rotate ${loadingCatatanGuru ? 'fa-spin' : ''}`}></i>
+                  <span>Refresh</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExportCatatanGuruCsv}
+                  className="neu-btn neu-btn-teal px-3 py-2 min-h-[38px] rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                >
+                  <i className="fa-solid fa-file-excel"></i>
+                  <span>Ekspor CSV</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => triggerPrintWithGps()}
+                  className="neu-btn neu-btn-primary px-3.5 py-2 min-h-[38px] rounded-xl text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                >
+                  <i className="fa-solid fa-print"></i>
+                  <span>Cetak Laporan</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2">
+              <div className="relative sm:col-span-2">
+                <i className="fa-solid fa-magnifying-glass absolute left-3 top-3 text-[#475569] dark:text-[#94A3B8] text-xs"></i>
+                <input
+                  type="text"
+                  value={catatanSearch}
+                  onChange={e => setCatatanSearch(e.target.value)}
+                  placeholder="Cari nama siswa, NISN, guru, mapel, catatan..."
+                  className="neu-input w-full pl-8 pr-3 py-2 min-h-[40px] rounded-xl text-xs"
+                />
+              </div>
+
+              <select
+                value={catatanKategoriFilter}
+                onChange={e => setCatatanKategoriFilter(e.target.value)}
+                className="neu-input px-3 py-2 min-h-[40px] rounded-xl text-xs font-semibold"
+              >
+                <option value="all">Semua Kategori</option>
+                {CATATAN_BK_KATEGORI.map(cat => (
+                  <option key={cat.value} value={cat.value}>{cat.label}</option>
+                ))}
+              </select>
+
+              <select
+                value={catatanStatusFilter}
+                onChange={e => setCatatanStatusFilter(e.target.value)}
+                className="neu-input px-3 py-2 min-h-[40px] rounded-xl text-xs font-semibold"
+              >
+                <option value="all">Semua Status</option>
+                <option value="Baru">Baru</option>
+                <option value="Diproses">Diproses</option>
+                <option value="Selesai">Selesai</option>
+              </select>
+
+              <select
+                value={catatanKelasFilter}
+                onChange={e => setCatatanKelasFilter(e.target.value)}
+                className="neu-input px-3 py-2 min-h-[40px] rounded-xl text-xs font-semibold"
+              >
+                <option value="all">Semua Kelas</option>
+                {catatanGuruClasses.map(k => (
+                  <option key={k} value={k}>Kelas {k}</option>
+                ))}
+              </select>
+
+              <div className="flex items-center gap-1">
+                <input
+                  type="date"
+                  value={catatanStartDate}
+                  onChange={e => setCatatanStartDate(e.target.value)}
+                  className="neu-input w-full px-2 py-2 min-h-[40px] rounded-xl text-[11px] font-num"
+                  title="Tanggal Mulai"
+                />
+                <input
+                  type="date"
+                  value={catatanEndDate}
+                  onChange={e => setCatatanEndDate(e.target.value)}
+                  className="neu-input w-full px-2 py-2 min-h-[40px] rounded-xl text-[11px] font-num"
+                  title="Tanggal Akhir"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Interactive List (Screen Only) */}
+          <div className="space-y-3 no-print">
+            {catatanGuruTableMissing ? (
+              <div className="neu-card-amber p-5 rounded-2xl text-center text-xs text-amber-900 dark:text-amber-200">
+                <i className="fa-solid fa-database text-lg mb-1.5 block"></i>
+                <strong>Tabel catatan_khusus_bk belum tersedia di database.</strong>
+                <p className="mt-1 opacity-90">
+                  Jalankan migrasi SQL <code>20261215_create_catatan_khusus_bk.sql</code> agar laporan catatan khusus dari Jurnal KBM guru dapat diterima di sini.
+                </p>
+              </div>
+            ) : loadingCatatanGuru && catatanGuruList.length === 0 ? (
+              <div className="neu-card p-6 rounded-2xl text-center text-xs text-[#475569] dark:text-[#94A3B8]">
+                <i className="fa-solid fa-spinner fa-spin mr-1.5"></i> Memuat laporan catatan khusus guru...
+              </div>
+            ) : filteredCatatanGuru.length === 0 ? (
+              <div className="neu-card p-6 rounded-2xl text-center text-xs text-[#475569] dark:text-[#94A3B8]">
+                <i className="fa-solid fa-inbox text-xl mb-2 block opacity-50"></i>
+                {catatanGuruList.length === 0
+                  ? 'Belum ada laporan catatan khusus dari guru mata pelajaran.'
+                  : 'Tidak ada laporan yang cocok dengan filter saat ini.'}
+              </div>
+            ) : (
+              filteredCatatanGuru.map(rec => {
+                const catMeta = getCatatanBkCategoryMeta(rec.kategori);
+                const isEditingFollowUp = editingFollowUpId === rec.id;
+                return (
+                  <div key={rec.id} className="neu-card p-4 sm:p-5 rounded-2xl space-y-3 text-xs">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-bold font-num text-[#0F766E] dark:text-[#14B8A6]">
+                            <i className="fa-regular fa-calendar mr-1"></i>
+                            {rec.tanggal}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-md neu-inset font-bold font-num text-[11px] text-[#0F172A] dark:text-[#F1F5F9]">
+                            Kelas {rec.kelas}
+                          </span>
+                          <span className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                            {rec.mapel}
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
+                          Dilaporkan oleh: <strong className="text-[#0F172A] dark:text-[#F1F5F9]">{rec.nama_guru}</strong>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold ${catMeta.badgeClass}`}>
+                          <i className={`fa-solid ${catMeta.icon} text-[10px]`}></i>
+                          <span>{catMeta.label}</span>
+                        </span>
+                        <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold ${getCatatanBkStatusBadgeClass(rec.status_bk)}`}>
+                          <span>{rec.status_bk}</span>
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Students List */}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[10px] font-bold uppercase text-[#475569] dark:text-[#94A3B8] mr-1">
+                        Siswa (<span className="font-num">{rec.peserta_didik.length || 1}</span>):
+                      </span>
+                      {rec.peserta_didik.length > 0 ? (
+                        rec.peserta_didik.map((s, idx) => (
+                          <span
+                            key={s.id || `${s.nama_siswa}-${idx}`}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg neu-inset text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]"
+                          >
+                            <span>{s.nama_siswa}</span>
+                            {s.nisn && (
+                              <span className="text-[10px] font-normal font-num text-[#475569] dark:text-[#94A3B8]">
+                                {s.nisn}
+                              </span>
+                            )}
+                          </span>
+                        ))
+                      ) : (
+                        <span className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">{rec.nama_siswa_ringkas}</span>
+                      )}
+                    </div>
+
+                    {/* Teacher's Note */}
+                    <div className="neu-inset p-3 rounded-xl text-[#0F172A] dark:text-[#F1F5F9] leading-relaxed">
+                      <span className="block text-[10px] font-bold uppercase text-[#475569] dark:text-[#94A3B8] mb-1">
+                        Uraian Catatan Guru Mapel:
+                      </span>
+                      {rec.catatan}
+                    </div>
+
+                    {/* Saved Follow-Up Display */}
+                    {(rec.tindak_lanjut_bk || rec.ditangani_oleh) && !isEditingFollowUp && (
+                      <div className="p-3 rounded-xl bg-emerald-500/10 dark:bg-emerald-500/15 border border-emerald-500/25 space-y-1">
+                        <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] font-bold text-emerald-800 dark:text-emerald-300">
+                          <span className="flex items-center gap-1.5">
+                            <i className="fa-solid fa-check-double"></i>
+                            <span>Hasil Tindak Lanjut Guru BK (Terlihat oleh Guru Pelapor &amp; Wali Kelas)</span>
+                          </span>
+                          {rec.ditangani_oleh && (
+                            <span className="text-[10px] font-semibold">Oleh: {rec.ditangani_oleh}</span>
+                          )}
+                        </div>
+                        <p className="text-xs text-[#0F172A] dark:text-[#F1F5F9] leading-relaxed">
+                          {rec.tindak_lanjut_bk || 'Sedang dalam penanganan Guru BK.'}
+                        </p>
+                      </div>
+                    )}
+
+                    {/* Inline Follow-Up Editor */}
+                    {isEditingFollowUp && !isReadOnly && (
+                      <div className="neu-card-sm p-3.5 rounded-xl space-y-2.5 border border-[#0F766E]/30">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-xs font-bold text-[#0F766E] dark:text-[#14B8A6]">
+                            <i className="fa-solid fa-pen-to-square mr-1"></i>
+                            Perbarui Status &amp; Hasil Tindak Lanjut BK
+                          </span>
+                          <select
+                            value={followUpDraftStatus}
+                            onChange={e => setFollowUpDraftStatus(e.target.value as CatatanKhususBkStatus)}
+                            className="neu-input px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold"
+                          >
+                            <option value="Baru">Baru</option>
+                            <option value="Diproses">Diproses</option>
+                            <option value="Selesai">Selesai</option>
+                          </select>
+                        </div>
+                        <textarea
+                          value={followUpDraftText}
+                          onChange={e => setFollowUpDraftText(e.target.value)}
+                          rows={2}
+                          placeholder="Tuliskan hasil konseling / tindak lanjut BK yang dapat dibaca oleh guru pelapor dan wali kelas..."
+                          className="neu-input w-full px-3 py-2 rounded-xl text-xs resize-none"
+                        ></textarea>
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setEditingFollowUpId(null)}
+                            className="neu-btn px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold text-[#475569] dark:text-[#CBD5E1] cursor-pointer"
+                          >
+                            Batal
+                          </button>
+                          <button
+                            type="button"
+                            disabled={savingFollowUpId === rec.id}
+                            onClick={() => handleSaveFollowUp(rec.id)}
+                            className="neu-btn neu-btn-primary px-4 py-1.5 min-h-[36px] rounded-xl text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                          >
+                            <i className="fa-solid fa-save"></i>
+                            <span>{savingFollowUpId === rec.id ? 'Menyimpan...' : 'Simpan Tindak Lanjut'}</span>
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Action Buttons for Guru BK */}
+                    {!isReadOnly && !isEditingFollowUp && (
+                      <div className="flex flex-wrap items-center justify-end gap-2 pt-1 border-t border-slate-300/40 dark:border-slate-700/40">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenFollowUpEditor(rec)}
+                          className="neu-btn px-3 py-2 min-h-[38px] rounded-xl text-xs font-bold text-[#0F766E] dark:text-[#14B8A6] flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <i className="fa-solid fa-comment-medical"></i>
+                          <span>{rec.tindak_lanjut_bk ? 'Ubah Tindak Lanjut' : 'Tulis Hasil Tindak Lanjut'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleEscalateCatatanToJurnalBk(rec)}
+                          className="neu-btn neu-btn-primary px-3.5 py-2 min-h-[38px] rounded-xl text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <i className="fa-solid fa-arrow-up-right-from-square"></i>
+                          <span>Tindak Lanjuti ke Jurnal BK</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* Printable Official Report (Visible on Print) */}
+          <div className="hidden print:block print:bg-white print:text-black print:p-0">
+            <PrintHeader user={user} sekolahId={user?.sekolah_id || sekolahId} />
+            <div className="text-center my-3">
+              <h3 className="text-base font-bold text-black uppercase tracking-wider">
+                LAPORAN CATATAN KHUSUS GURU MAPEL KEPADA GURU BK
+              </h3>
+              {(catatanStartDate || catatanEndDate) && (
+                <p className="text-xs text-black mt-0.5 font-num">
+                  Periode: {catatanStartDate || 'Awal'} s/d {catatanEndDate || 'Sekarang'}
+                </p>
+              )}
+            </div>
+            <table className="w-full border-collapse border border-black text-[11px] text-black">
+              <thead>
+                <tr className="bg-slate-100">
+                  <th className="border border-black p-1.5 text-center w-8">No</th>
+                  <th className="border border-black p-1.5 text-left">Tanggal</th>
+                  <th className="border border-black p-1.5 text-left">Kelas / Mapel</th>
+                  <th className="border border-black p-1.5 text-left">Guru Pelapor</th>
+                  <th className="border border-black p-1.5 text-left">Daftar Siswa</th>
+                  <th className="border border-black p-1.5 text-left">Kategori</th>
+                  <th className="border border-black p-1.5 text-left">Catatan Guru</th>
+                  <th className="border border-black p-1.5 text-left">Status &amp; Tindak Lanjut BK</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredCatatanGuru.map((r, idx) => (
+                  <tr key={r.id}>
+                    <td className="border border-black p-1.5 text-center font-num">{idx + 1}</td>
+                    <td className="border border-black p-1.5 font-num whitespace-nowrap">{r.tanggal}</td>
+                    <td className="border border-black p-1.5">
+                      <div className="font-bold">{r.kelas}</div>
+                      <div>{r.mapel}</div>
+                    </td>
+                    <td className="border border-black p-1.5">{r.nama_guru}</td>
+                    <td className="border border-black p-1.5">{r.nama_siswa_ringkas}</td>
+                    <td className="border border-black p-1.5">{r.kategori}</td>
+                    <td className="border border-black p-1.5">{r.catatan}</td>
+                    <td className="border border-black p-1.5">
+                      <div className="font-bold">{r.status_bk}{r.ditangani_oleh ? ` (${r.ditangani_oleh})` : ''}</div>
+                      <div>{r.tindak_lanjut_bk || '-'}</div>
+                    </td>
+                  </tr>
+                ))}
+                {filteredCatatanGuru.length === 0 && (
+                  <tr>
+                    <td colSpan={8} className="border border-black p-4 text-center italic">
+                      Tidak ada laporan catatan khusus guru pada periode ini.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+            <PrintSignature
+              leftTitle="Mengetahui,"
+              leftSubtitle="Guru Bimbingan Konseling (BK)"
+              leftName={counselorName}
+              leftNip={user?.nip || '-'}
+              user={user ? { ...user, role: 'bk' } : { role: 'bk' }}
+              sekolahId={user?.sekolah_id || sekolahId}
+              statusKepalaSekolah={statusKepalaSekolah}
+            />
           </div>
         </div>
       )}
