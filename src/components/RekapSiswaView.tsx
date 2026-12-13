@@ -47,6 +47,7 @@ export default function RekapSiswaView({
   
   const [loading, setLoading] = useState(false);
   const [rekapData, setRekapData] = useState<any[] | null>(null);
+  const [rekapDates, setRekapDates] = useState<string[]>([]);
 
   // Dedicated Tab state: 'gerbang' (Presensi Gerbang Piket) vs 'rekap' (Rekap Absen Siswa)
   const [activeTab, setActiveTab] = useState<'gerbang' | 'rekap'>(() => {
@@ -650,7 +651,8 @@ export default function RekapSiswaView({
           alpa: 0,
           bolos: 0,
           total: 0,
-          persentase: 0
+          persentase: 0,
+          dailyStatuses: {} as Record<string, 'H' | 'S' | 'I' | 'A' | 'B'>
         };
       });
 
@@ -702,6 +704,7 @@ export default function RekapSiswaView({
         allJournals?.forEach(j => { if (j.tanggal) dateSet.add(j.tanggal); });
         gateLogs?.forEach(g => { if (g.tanggal) dateSet.add(g.tanggal); });
         const allDates = Array.from(dateSet).sort();
+        setRekapDates(allDates);
 
         allDates.forEach(d => {
           const dateJournals = (allJournals || []).filter(j => j.tanggal === d);
@@ -723,11 +726,22 @@ export default function RekapSiswaView({
             const studentLastJurnal = findLastKbmJournal(dateJournals, s);
             const resolved = resolveDailyStudentAttendance(s, absRecord, hasGate, studentLastJurnal);
             const st = String(resolved.status || '').trim().toLowerCase();
-            if (st === 'hadir' || st === 'h') target.hadir++;
-            else if (st === 'sakit' || st === 's') target.sakit++;
-            else if (st === 'izin' || st === 'i') target.izin++;
-            else if (st === 'alpa' || st === 'a' || st === 'alfa') target.alpa++;
-            else if (st === 'bolos' || st === 'b') target.bolos++;
+            if (st === 'hadir' || st === 'h') {
+              target.hadir++;
+              target.dailyStatuses[d] = 'H';
+            } else if (st === 'sakit' || st === 's') {
+              target.sakit++;
+              target.dailyStatuses[d] = 'S';
+            } else if (st === 'izin' || st === 'i') {
+              target.izin++;
+              target.dailyStatuses[d] = 'I';
+            } else if (st === 'alpa' || st === 'a' || st === 'alfa') {
+              target.alpa++;
+              target.dailyStatuses[d] = 'A';
+            } else if (st === 'bolos' || st === 'b') {
+              target.bolos++;
+              target.dailyStatuses[d] = 'B';
+            }
           });
         });
       } else {
@@ -737,9 +751,9 @@ export default function RekapSiswaView({
         // =========================================================================
         let query = supabase
           .from('jurnal_pembelajaran')
-          .select('absensi_siswa, detail_absen, tanggal, kehadiran_murid')
+          .select('absensi_siswa, detail_absen, tanggal, kehadiran_murid, mapel')
           .eq('kelas', targetKelas)
-          .eq('mapel', mapel)
+          .ilike('mapel', `%${mapel.trim()}%`)
           .order('tanggal', { ascending: true });
 
         if (user?.sekolah_id) query = query.eq('sekolah_id', user.sekolah_id);
@@ -751,15 +765,32 @@ export default function RekapSiswaView({
           console.error('Error fetching jurnal mapel:', jurErr);
         }
 
+        const normTargetMapel = mapel.trim().toLowerCase();
+        const matchingJurnal = (jurnal || []).filter(j => (j.mapel || '').trim().toLowerCase() === normTargetMapel);
+        const mapelDates = Array.from(new Set(matchingJurnal.map(j => j.tanggal).filter(Boolean) as string[])).sort();
+        setRekapDates(mapelDates);
+
+        const setDailyCode = (target: any, tanggal: string | undefined, code: 'H' | 'S' | 'I' | 'A' | 'B') => {
+          if (!tanggal) return;
+          const prev = target.dailyStatuses[tanggal];
+          // Prioritaskan status ketidakhadiran/bolos jika ada >1 sesi di tanggal yang sama
+          if (!prev || prev === 'H') {
+            target.dailyStatuses[tanggal] = code;
+          }
+        };
+
         // Parse multi-format student attendance from journals
-        jurnal?.forEach(j => {
+        matchingJurnal.forEach(j => {
           const combinedText = `${j.kehadiran_murid || ''} ${typeof j.absensi_siswa === 'string' ? j.absensi_siswa : ''} ${j.detail_absen || ''}`.toLowerCase();
           const isSemuaHadir = /semua\s*hadir|hadir\s*semua|semua\s*siswa\s*hadir/i.test(combinedText);
 
           if (isSemuaHadir) {
             filteredSiswa.forEach(s => {
               const target = rekapMap[s.nama_siswa];
-              if (target) target.hadir++;
+              if (target) {
+                target.hadir++;
+                setDailyCode(target, j.tanggal, 'H');
+              }
             });
             return;
           }
@@ -781,28 +812,41 @@ export default function RekapSiswaView({
 
               if (val !== undefined) {
                 const code = String(val).trim().toUpperCase();
-                if (code === 'H') target.hadir++;
-                else if (code === 'S') target.sakit++;
-                else if (code === 'I') target.izin++;
-                else if (code === 'A' || code === 'B') target.alpa++;
+                if (code === 'H') {
+                  target.hadir++;
+                  setDailyCode(target, j.tanggal, 'H');
+                } else if (code === 'S') {
+                  target.sakit++;
+                  setDailyCode(target, j.tanggal, 'S');
+                } else if (code === 'I') {
+                  target.izin++;
+                  setDailyCode(target, j.tanggal, 'I');
+                } else if (code === 'A') {
+                  target.alpa++;
+                  setDailyCode(target, j.tanggal, 'A');
+                } else if (code === 'B') {
+                  target.bolos++;
+                  setDailyCode(target, j.tanggal, 'B');
+                }
               } else if (!hasExplicitHadir) {
                 // If journal only listed absentees, unlisted students were present
                 target.hadir++;
+                setDailyCode(target, j.tanggal, 'H');
               }
             });
             return;
           }
 
           // Parse detail_absen and keywords for absentees
-          const absentStatuses: Record<string, 'S' | 'I' | 'A' | 'H'> = {};
+          const absentStatuses: Record<string, 'S' | 'I' | 'A' | 'B' | 'H'> = {};
           const detail = `${j.detail_absen || ''} ${j.kehadiran_murid || ''}`;
 
           filteredSiswa.forEach(s => {
             const nama = s.nama_siswa;
             const escaped = nama.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-            const match = detail.match(new RegExp(`(?:\\b|^)${escaped}(?:\\b|$)\\s*\\(([HSIAhsia])\\)`, 'i'));
+            const match = detail.match(new RegExp(`(?:\\b|^)${escaped}(?:\\b|$)\\s*\\(([HSIABhsiab])\\)`, 'i'));
             if (match) {
-              absentStatuses[nama] = match[1].toUpperCase() as 'S' | 'I' | 'A' | 'H';
+              absentStatuses[nama] = match[1].toUpperCase() as 'S' | 'I' | 'A' | 'B' | 'H';
               return;
             }
 
@@ -814,12 +858,14 @@ export default function RekapSiswaView({
               const idxSakit = detailLower.lastIndexOf('sakit', idxNama);
               const idxIzin = detailLower.lastIndexOf('izin', idxNama);
               const idxAlpa = detailLower.lastIndexOf('alpa', idxNama);
+              const idxBolos = detailLower.lastIndexOf('bolos', idxNama);
               const idxHadir = detailLower.lastIndexOf('hadir', idxNama);
 
-              const maxIdx = Math.max(idxSakit, idxIzin, idxAlpa, idxHadir);
+              const maxIdx = Math.max(idxSakit, idxIzin, idxAlpa, idxBolos, idxHadir);
               if (maxIdx === idxSakit && idxSakit !== -1) absentStatuses[nama] = 'S';
               else if (maxIdx === idxIzin && idxIzin !== -1) absentStatuses[nama] = 'I';
               else if (maxIdx === idxAlpa && idxAlpa !== -1) absentStatuses[nama] = 'A';
+              else if (maxIdx === idxBolos && idxBolos !== -1) absentStatuses[nama] = 'B';
               else if (maxIdx === idxHadir && idxHadir !== -1) absentStatuses[nama] = 'H';
             }
           });
@@ -830,23 +876,33 @@ export default function RekapSiswaView({
             if (!target) return;
             const st = absentStatuses[s.nama_siswa];
 
-            if (st === 'S') target.sakit++;
-            else if (st === 'I') target.izin++;
-            else if (st === 'A') target.alpa++;
-            else if (st === 'H') target.hadir++;
-            else {
+            if (st === 'S') {
+              target.sakit++;
+              setDailyCode(target, j.tanggal, 'S');
+            } else if (st === 'I') {
+              target.izin++;
+              setDailyCode(target, j.tanggal, 'I');
+            } else if (st === 'A') {
+              target.alpa++;
+              setDailyCode(target, j.tanggal, 'A');
+            } else if (st === 'B') {
+              target.bolos++;
+              setDailyCode(target, j.tanggal, 'B');
+            } else if (st === 'H') {
+              target.hadir++;
+              setDailyCode(target, j.tanggal, 'H');
+            } else {
               // Unmentioned student: absent students were accounted for, remaining students were present
               target.hadir++;
+              setDailyCode(target, j.tanggal, 'H');
             }
           });
         });
       }
 
-      // Compute total sessions and attendance percentage per student: (total_present / total_students) * 100
+      // Compute total sessions and attendance percentage per student: (total_present / total_sessions) * 100
       const result = Object.values(rekapMap).map(s => {
-        const total = !mapel
-          ? s.hadir + s.sakit + s.izin + s.alpa + (s.bolos || 0)
-          : s.hadir + s.alpa;
+        const total = s.hadir + s.sakit + s.izin + s.alpa + (s.bolos || 0);
         // Formula: (total_present / total_sessions) * 100 with zero division guard
         const persentase = total > 0 ? Math.round((s.hadir / total) * 100) : 0;
         return {
@@ -879,9 +935,7 @@ export default function RekapSiswaView({
   const totalIzin = rekapData ? rekapData.reduce((acc, curr) => acc + (curr.izin || 0), 0) : 0;
   const totalAlpa = rekapData ? rekapData.reduce((acc, curr) => acc + (curr.alpa || 0), 0) : 0;
   const totalBolos = rekapData ? rekapData.reduce((acc, curr) => acc + (curr.bolos || 0), 0) : 0;
-  const totalAllSessions = !mapel
-    ? totalHadir + totalSakit + totalIzin + totalAlpa + totalBolos
-    : totalHadir + totalAlpa;
+  const totalAllSessions = totalHadir + totalSakit + totalIzin + totalAlpa + totalBolos;
   const avgKehadiran = totalAllSessions > 0 ? Math.round((totalHadir / totalAllSessions) * 100) : 0;
 
   // Calculate summary metrics for Gerbang Presensi
@@ -913,6 +967,17 @@ export default function RekapSiswaView({
       return `${parts[2]}-${parts[1]}-${parts[0]}`;
     }
     return dStr;
+  };
+
+  const formatHeaderDate = (dStr: string) => {
+    const parts = dStr.split('-');
+    if (parts.length !== 3) return { ddmm: dStr, day: '' };
+    const dateObj = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+    const days = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+    return {
+      ddmm: `${parts[2]}/${parts[1]}`,
+      day: isNaN(dateObj.getTime()) ? '' : days[dateObj.getDay()]
+    };
   };
 
   const isWaliKelasUser = isAdmin || isSuperadmin || user?.role === 'Admin' || isKepalaSekolah || isReadOnly || Boolean(
@@ -1675,7 +1740,7 @@ export default function RekapSiswaView({
             {rekapData ? (
               <div id="hasil-rekap-siswa" className="flex flex-col gap-4 fade-in">
                   {/* Summary Metric Cards */}
-                  <div className={`grid grid-cols-2 sm:grid-cols-4 ${!mapel ? 'md:grid-cols-7' : 'md:grid-cols-4'} gap-2.5 no-print`}>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2.5 no-print">
                       <div className="neu-card-sm p-2.5 rounded-xl text-center">
                           <div className="text-xs font-bold text-[#334155] dark:text-[#CBD5E1]">Total Siswa</div>
                           <div className="text-lg font-black font-num text-[#0F766E] dark:text-teal-400">{totalSiswa}</div>
@@ -1688,31 +1753,22 @@ export default function RekapSiswaView({
                           <div className="text-xs font-bold text-[#334155] dark:text-[#CBD5E1]">Total Hadir</div>
                           <div className="text-lg font-black font-num text-[#0F766E] dark:text-teal-400">{totalHadir}</div>
                       </div>
-                      {!mapel ? (
-                        <>
-                          <div className="neu-card-sm p-2.5 rounded-xl text-center">
-                              <div className="text-xs font-bold text-amber-800 dark:text-amber-300">Sakit</div>
-                              <div className="text-lg font-black font-num text-[#D97706] dark:text-amber-400">{totalSakit}</div>
-                          </div>
-                          <div className="neu-card-sm p-2.5 rounded-xl text-center">
-                              <div className="text-xs font-bold text-orange-800 dark:text-orange-300">Izin</div>
-                              <div className="text-lg font-black font-num text-orange-700 dark:text-orange-400">{totalIzin}</div>
-                          </div>
-                          <div className="neu-card-sm p-2.5 rounded-xl text-center">
-                              <div className="text-xs font-bold text-rose-800 dark:text-rose-300">Alpa</div>
-                              <div className="text-lg font-black font-num text-rose-700 dark:text-rose-400">{totalAlpa}</div>
-                          </div>
-                          <div className="neu-inset p-2.5 rounded-xl text-center col-span-2 sm:col-span-1">
-                              <div className="text-xs font-bold text-[#334155] dark:text-[#CBD5E1]">Bolos</div>
-                              <div className="text-lg font-black font-num text-[#0F172A] dark:text-[#F1F5F9]">{totalBolos}</div>
-                          </div>
-                        </>
-                      ) : (
-                        <div className="neu-card-sm p-2.5 rounded-xl text-center">
-                            <div className="text-xs font-bold text-rose-800 dark:text-rose-300">Total Alfa</div>
-                            <div className="text-lg font-black font-num text-rose-700 dark:text-rose-400">{totalAlpa}</div>
-                        </div>
-                      )}
+                      <div className="neu-card-sm p-2.5 rounded-xl text-center">
+                          <div className="text-xs font-bold text-amber-800 dark:text-amber-300">Sakit</div>
+                          <div className="text-lg font-black font-num text-[#D97706] dark:text-amber-400">{totalSakit}</div>
+                      </div>
+                      <div className="neu-card-sm p-2.5 rounded-xl text-center">
+                          <div className="text-xs font-bold text-orange-800 dark:text-orange-300">Izin</div>
+                          <div className="text-lg font-black font-num text-orange-700 dark:text-orange-400">{totalIzin}</div>
+                      </div>
+                      <div className="neu-card-sm p-2.5 rounded-xl text-center">
+                          <div className="text-xs font-bold text-rose-800 dark:text-rose-300">{mapel ? 'Alfa' : 'Alpa'}</div>
+                          <div className="text-lg font-black font-num text-rose-700 dark:text-rose-400">{totalAlpa}</div>
+                      </div>
+                      <div className="neu-inset p-2.5 rounded-xl text-center col-span-2 sm:col-span-1">
+                          <div className="text-xs font-bold text-[#334155] dark:text-[#CBD5E1]">Bolos</div>
+                          <div className="text-lg font-black font-num text-[#0F172A] dark:text-[#F1F5F9]">{totalBolos}</div>
+                      </div>
                   </div>
 
                   {/* Student search input & Orientation Toolbar */}
@@ -1740,47 +1796,96 @@ export default function RekapSiswaView({
                       
                   </div>
 
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#475569] dark:text-[#94A3B8] print:text-black">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-semibold">Keterangan:</span>
+                      <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 print:bg-transparent print:text-black font-bold">H = Hadir</span>
+                      <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 print:bg-transparent print:text-black font-bold">S = Sakit</span>
+                      <span className="px-1.5 py-0.5 rounded bg-orange-500/15 text-orange-700 dark:text-orange-300 print:bg-transparent print:text-black font-bold">I = Izin</span>
+                      <span className="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-700 dark:text-rose-300 print:bg-transparent print:text-black font-bold">A = {mapel ? 'Alfa' : 'Alpa'}</span>
+                      <span className="px-1.5 py-0.5 rounded bg-slate-600/15 text-slate-700 dark:text-slate-300 print:bg-transparent print:text-black font-bold">B = Bolos</span>
+                    </div>
+                    {rekapDates.length > 0 && (
+                      <span className="font-num font-semibold">{rekapDates.length} Hari Pembelajaran</span>
+                    )}
+                  </div>
+
                   <div className="overflow-x-auto w-full border border-gray-300 dark:border-gray-700 print:border-black rounded-xl print:overflow-visible shadow-sm">
                       <table className="w-full text-xs text-left border-collapse border border-gray-300 dark:border-gray-700 print:border-black print:text-[8pt]">
                           <thead className="bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-white font-bold border-b border-gray-300 dark:border-gray-700 print:bg-gray-100 print:text-black print:border-black">
                             <tr>
-                              <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center w-10">No</th>
-                              <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black w-28">NISN</th>
-                              <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black">Nama Siswa</th>
-                              <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center w-16 text-emerald-700 dark:text-emerald-400 print:text-black">Hadir</th>
-                              {!mapel && (
-                                <>
-                                  <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center w-16 text-yellow-700 dark:text-yellow-400 print:text-black">Sakit</th>
-                                  <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center w-16 text-orange-700 dark:text-orange-400 print:text-black">Izin</th>
-                                </>
+                              <th rowSpan={rekapDates.length > 0 ? 2 : 1} className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center w-10">No</th>
+                              <th rowSpan={rekapDates.length > 0 ? 2 : 1} className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black w-28">NISN</th>
+                              <th rowSpan={rekapDates.length > 0 ? 2 : 1} className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black min-w-[160px]">Nama Siswa</th>
+                              {rekapDates.length > 0 && (
+                                <th colSpan={rekapDates.length} className="px-2 py-1 border border-gray-300 dark:border-gray-600 print:border-black text-center text-[11px] uppercase tracking-wider bg-teal-500/10 dark:bg-teal-500/20 text-[#0F766E] dark:text-teal-300 print:bg-gray-100 print:text-black">
+                                  Tanggal Pembelajaran
+                                </th>
                               )}
-                              <th className="px-2 py-1.5 border border-slate-300/70 dark:border-slate-600/70 print:border-black text-center w-16 text-red-700 dark:text-red-400 print:text-black">{mapel ? 'Alfa' : 'Alpa'}</th>
-                              {!mapel && (
-                                <th className="px-2 py-1.5 border border-slate-300/70 dark:border-slate-600/70 print:border-black text-center w-16 text-[#334155] dark:text-[#CBD5E1] print:text-black">Bolos</th>
-                              )}
-                              <th className="px-2 py-1.5 border border-slate-300/70 dark:border-slate-600/70 print:border-black text-center w-24 text-sky-700 dark:text-sky-400 print:text-black">
+                              <th rowSpan={rekapDates.length > 0 ? 2 : 1} className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center w-14 text-emerald-700 dark:text-emerald-400 print:text-black">Hadir</th>
+                              <th rowSpan={rekapDates.length > 0 ? 2 : 1} className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center w-14 text-yellow-700 dark:text-yellow-400 print:text-black">Sakit</th>
+                              <th rowSpan={rekapDates.length > 0 ? 2 : 1} className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center w-14 text-orange-700 dark:text-orange-400 print:text-black">Izin</th>
+                              <th rowSpan={rekapDates.length > 0 ? 2 : 1} className="px-2 py-1.5 border border-slate-300/70 dark:border-slate-600/70 print:border-black text-center w-14 text-red-700 dark:text-red-400 print:text-black">{mapel ? 'Alfa' : 'Alpa'}</th>
+                              <th rowSpan={rekapDates.length > 0 ? 2 : 1} className="px-2 py-1.5 border border-slate-300/70 dark:border-slate-600/70 print:border-black text-center w-14 text-[#334155] dark:text-[#CBD5E1] print:text-black">Bolos</th>
+                              <th rowSpan={rekapDates.length > 0 ? 2 : 1} className="px-2 py-1.5 border border-slate-300/70 dark:border-slate-600/70 print:border-black text-center w-24 text-sky-700 dark:text-sky-400 print:text-black">
                                 {mapel ? '% Keaktifan KBM' : '% Kehadiran'}
                               </th>
-                              <th className="px-2 py-1.5 border border-slate-300/70 dark:border-slate-600/70 print:hidden text-center w-20">WA Ortu</th>
+                              <th rowSpan={rekapDates.length > 0 ? 2 : 1} className="px-2 py-1.5 border border-slate-300/70 dark:border-slate-600/70 print:hidden text-center w-20">WA Ortu</th>
                             </tr>
+                            {rekapDates.length > 0 && (
+                              <tr>
+                                {rekapDates.map(d => {
+                                  const hdr = formatHeaderDate(d);
+                                  return (
+                                    <th
+                                      key={d}
+                                      title={formatDisplayDate(d)}
+                                      className="px-1.5 py-1 border border-gray-300 dark:border-gray-600 print:border-black text-center min-w-[44px] font-num whitespace-nowrap"
+                                    >
+                                      <div className="text-[10px] leading-tight">{hdr.ddmm}</div>
+                                      {hdr.day && <div className="text-[9px] font-normal text-[#64748B] dark:text-[#94A3B8] print:text-black">{hdr.day}</div>}
+                                    </th>
+                                  );
+                                })}
+                              </tr>
+                            )}
                           </thead>
                           <tbody>
                             {filteredData.map((s, i) => (
                               <tr key={i} className="border-b border-slate-200/70 dark:border-slate-700/70 print:border-black hover:bg-slate-500/5 dark:hover:bg-slate-700/20 text-[#0F172A] dark:text-[#F1F5F9]">
                                 <td className="px-2 py-1.5 border border-slate-200/70 dark:border-slate-700/70 print:border-black text-center font-num">{i + 1}</td>
                                 <td className="px-2 py-1.5 border border-slate-200/70 dark:border-slate-700/70 print:border-black font-mono text-[11px] print:text-[8pt]">{s.nisn || '-'}</td>
-                                <td className="px-2 py-1.5 border border-slate-200/70 dark:border-slate-700/70 print:border-black font-semibold">{s.nama_siswa}</td>
+                                <td className="px-2 py-1.5 border border-slate-200/70 dark:border-slate-700/70 print:border-black font-semibold whitespace-nowrap">{s.nama_siswa}</td>
+                                {rekapDates.map(d => {
+                                  const code = s.dailyStatuses?.[d];
+                                  const badgeClass =
+                                    code === 'H' ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' :
+                                    code === 'S' ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300' :
+                                    code === 'I' ? 'bg-orange-500/15 text-orange-700 dark:text-orange-300' :
+                                    code === 'A' ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300' :
+                                    code === 'B' ? 'bg-slate-600/15 text-slate-700 dark:text-slate-300' :
+                                    'text-[#94A3B8]';
+                                  return (
+                                    <td
+                                      key={d}
+                                      title={`${formatDisplayDate(d)}: ${code === 'H' ? 'Hadir' : code === 'S' ? 'Sakit' : code === 'I' ? 'Izin' : code === 'A' ? (mapel ? 'Alfa' : 'Alpa') : code === 'B' ? 'Bolos' : 'Belum ada data'}`}
+                                      className="px-1 py-1.5 border border-slate-200/70 dark:border-slate-700/70 print:border-black text-center font-bold"
+                                    >
+                                      {code ? (
+                                        <span className={`inline-block min-w-[20px] px-1 py-0.5 rounded text-[10px] print:bg-transparent print:text-black ${badgeClass}`}>
+                                          {code}
+                                        </span>
+                                      ) : (
+                                        <span className="text-[10px] text-[#94A3B8] print:text-black">-</span>
+                                      )}
+                                    </td>
+                                  );
+                                })}
                                 <td className="px-2 py-1.5 border border-slate-200/70 dark:border-slate-700/70 print:border-black text-center font-medium font-num text-[#0F766E] dark:text-teal-400 print:text-black">{s.hadir > 0 ? s.hadir : '-'}</td>
-                                {!mapel && (
-                                  <>
-                                    <td className="px-2 py-1.5 border border-slate-200/70 dark:border-slate-700/70 print:border-black text-center font-medium font-num text-amber-700 dark:text-amber-400 print:text-black">{s.sakit > 0 ? s.sakit : '-'}</td>
-                                    <td className="px-2 py-1.5 border border-slate-200/70 dark:border-slate-700/70 print:border-black text-center font-medium font-num text-orange-700 dark:text-orange-400 print:text-black">{s.izin > 0 ? s.izin : '-'}</td>
-                                  </>
-                                )}
+                                <td className="px-2 py-1.5 border border-slate-200/70 dark:border-slate-700/70 print:border-black text-center font-medium font-num text-amber-700 dark:text-amber-400 print:text-black">{s.sakit > 0 ? s.sakit : '-'}</td>
+                                <td className="px-2 py-1.5 border border-slate-200/70 dark:border-slate-700/70 print:border-black text-center font-medium font-num text-orange-700 dark:text-orange-400 print:text-black">{s.izin > 0 ? s.izin : '-'}</td>
                                 <td className="px-2 py-1.5 border border-slate-200/70 dark:border-slate-700/70 print:border-black text-center font-medium font-num text-red-700 dark:text-red-400 print:text-black">{s.alpa > 0 ? s.alpa : '-'}</td>
-                                {!mapel && (
-                                  <td className="px-2 py-1.5 border border-slate-200/70 dark:border-slate-700/70 print:border-black text-center font-medium font-num text-[#334155] dark:text-[#CBD5E1] print:text-black">{s.bolos > 0 ? s.bolos : '-'}</td>
-                                )}
+                                <td className="px-2 py-1.5 border border-slate-200/70 dark:border-slate-700/70 print:border-black text-center font-medium font-num text-[#334155] dark:text-[#CBD5E1] print:text-black">{s.bolos > 0 ? s.bolos : '-'}</td>
                                 <td className="px-2 py-1.5 border border-slate-200/70 dark:border-slate-700/70 print:border-black text-center font-bold font-num text-sky-700 dark:text-sky-400 print:text-black">
                                   {s.total > 0 ? `${s.persentase}%` : '-'}
                                 </td>
@@ -1814,7 +1919,7 @@ export default function RekapSiswaView({
                             ))}
                             {filteredData.length === 0 && (
                               <tr>
-                                <td colSpan={!mapel ? 10 : 7} className="text-center py-6 italic text-gray-500 dark:text-gray-400 text-xs">
+                                <td colSpan={10 + rekapDates.length} className="text-center py-6 italic text-gray-500 dark:text-gray-400 text-xs">
                                   {search ? 'Tidak ada siswa yang cocok dengan kata kunci pencarian.' : 'Tidak ada data siswa untuk kelas tersebut.'}
                                 </td>
                               </tr>
@@ -1836,17 +1941,29 @@ export default function RekapSiswaView({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3 no-print">
                       <button type="button" onClick={() => {
                         if (!rekapData || rekapData.length === 0) return;
-                        const headers = !mapel
-                          ? ['No', 'NISN', 'Nama Siswa', 'Hadir', 'Sakit', 'Izin', 'Alpa', 'Bolos', '% Kehadiran']
-                          : ['No', 'NISN', 'Nama Siswa', 'Hadir', 'Alfa', '% Keaktifan KBM'];
+                        const dateHeaders = rekapDates.map(d => formatDisplayDate(d));
+                        const headers = [
+                          'No', 'NISN', 'Nama Siswa',
+                          ...dateHeaders,
+                          'Hadir', 'Sakit', 'Izin', mapel ? 'Alfa' : 'Alpa', 'Bolos',
+                          mapel ? '% Keaktifan KBM' : '% Kehadiran'
+                        ];
                         const csvRows = [headers.join(',')];
                         rekapData.forEach((r: any, i: number) => {
                           const persentaseStr = r.total > 0 ? `${r.persentase}%` : '0%';
-                          if (!mapel) {
-                            csvRows.push([i+1, r.nisn||'', `"${r.nama_siswa}"`, r.hadir||0, r.sakit||0, r.izin||0, r.alpa||0, r.bolos||0, `"${persentaseStr}"`].join(','));
-                          } else {
-                            csvRows.push([i+1, r.nisn||'', `"${r.nama_siswa}"`, r.hadir||0, r.alpa||0, `"${persentaseStr}"`].join(','));
-                          }
+                          const dailyCols = rekapDates.map(d => r.dailyStatuses?.[d] || '-');
+                          csvRows.push([
+                            i + 1,
+                            r.nisn || '',
+                            `"${r.nama_siswa}"`,
+                            ...dailyCols,
+                            r.hadir || 0,
+                            r.sakit || 0,
+                            r.izin || 0,
+                            r.alpa || 0,
+                            r.bolos || 0,
+                            `"${persentaseStr}"`
+                          ].join(','));
                         });
                         const blob = new Blob(['\uFEFF' + csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
                         const url = URL.createObjectURL(blob);

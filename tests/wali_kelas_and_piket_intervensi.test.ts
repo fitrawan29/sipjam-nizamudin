@@ -300,13 +300,13 @@ async function runTests() {
     fail('DOMAIN-06', 'GuruJurnal belum membatasi opsi intervensi mapel hanya pada Hadir dan Alfa');
   }
 
-  // 7.7 RekapSiswaView table and CSV display strictly Hadir, Alfa, and % Keaktifan KBM for Mapel
+  // 7.7 RekapSiswaView table and CSV display H, S, I, A, B + % Keaktifan KBM / % Kehadiran + dateHeaders
   if (rekapCode.includes("mapel ? '% Keaktifan KBM' : '% Kehadiran'") &&
-      rekapCode.includes("['No', 'NISN', 'Nama Siswa', 'Hadir', 'Alfa', '% Keaktifan KBM']") &&
-      rekapCode.includes("['No', 'NISN', 'Nama Siswa', 'Hadir', 'Sakit', 'Izin', 'Alpa', 'Bolos', '% Kehadiran']")) {
-    pass('DOMAIN-07', 'RekapSiswaView memisahkan kolom UI dan CSV: Mapel (H/A/% Keaktifan KBM) vs Kelas Harian (H/S/I/A/B/% Kehadiran)');
+      rekapCode.includes("...dateHeaders") &&
+      rekapCode.includes("'Hadir', 'Sakit', 'Izin', mapel ? 'Alfa' : 'Alpa', 'Bolos'")) {
+    pass('DOMAIN-07', 'RekapSiswaView menampilkan kolom harian per tanggal serta H/S/I/A/B dan % Keaktifan KBM / % Kehadiran di UI dan CSV');
   } else {
-    fail('DOMAIN-07', 'Pemisahan kolom UI dan CSV antara mapel dan kelas harian di RekapSiswaView belum lengkap');
+    fail('DOMAIN-07', 'Kolom UI dan CSV H/S/I/A/B beserta tanggal pembelajaran di RekapSiswaView belum lengkap');
   }
 
   // 7.8 GuruJurnal protects existing Sakit & Izin from being overwritten by Bolos updates
