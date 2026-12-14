@@ -35,8 +35,7 @@ test('No new dependencies added to package.json', () => {
     'react',
     'react-dom',
     'sweetalert2',
-    'tsx',
-    'web-push'
+    'tsx'
   ];
   const actualDeps = Object.keys(pkg.dependencies || {}).sort();
   assert.deepStrictEqual(actualDeps, expectedDeps.sort(), 'Dependencies list should match original without additions');

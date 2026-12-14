@@ -631,39 +631,6 @@ export default function AdminVerifView({
           } catch (_) {}
         }
 
-        // Dispatch rejection notification (Web Push & in-app chat)
-        if (status === 'Ditolak' && rejectionReason && targetItem) {
-          const teacherName = activeTab === 'Piket' 
-            ? (targetItem.guru_pelapor || targetItem.kehadiran_guru_piket || targetItem.nama_guru || '')
-            : (targetItem.nama_guru || '');
-          const detailInfo = activeTab === 'Presensi'
-            ? `Presensi ${targetItem.tipe_absen || 'Datang'}`
-            : activeTab === 'Jurnal'
-            ? (isBkItem
-                ? `Jurnal BK (${targetItem.bidang_bimbingan || 'Konseling'}${targetItem.nama_siswa ? ` - ${targetItem.nama_siswa}` : ''})`
-                : targetItem.keterangan === 'Jurnal Kegiatan' || targetItem.mapel === 'Jurnal Kegiatan'
-                ? `Jurnal Kegiatan (${targetItem.materi || targetItem.kegiatan || 'Sistem Blok'})`
-                : `Jurnal ${targetItem.kelas && targetItem.kelas !== '-' ? targetItem.kelas : ''} ${targetItem.mapel && targetItem.mapel !== '-' ? `(${targetItem.mapel})` : ''}`.trim())
-            : `Laporan Piket ${targetItem.tanggal || ''}`.trim();
-
-          if (teacherName) {
-            fetch('/api/notifications/rejection', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                teacherName,
-                category: activeTab,
-                detailInfo,
-                rejectionReason,
-                targetView: isBkItem ? 'view-jurnal-bk' : undefined,
-                adminName: user?.nama_lengkap || user?.nama || user?.username || 'Admin',
-                adminId: user?.id,
-                sekolahId: targetItem.sekolah_id || user?.sekolah_id
-              })
-            }).catch(notifErr => console.error('Error dispatching rejection notification:', notifErr));
-          }
-        }
-
         // Optimistic update
         if (status === 'Ditolak') {
           // Immediately remove the rejected item from the active verification list

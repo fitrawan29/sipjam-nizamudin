@@ -145,7 +145,6 @@ check('4.1: Seluruh komponen & library menggunakan resolveTeacherAttendancePolic
     'src/components/RekapJurnalView.tsx',
     'src/lib/attendanceAlpa.ts',
     'src/lib/warningSystem.ts',
-    'src/app/api/push/send-reminders/route.ts',
   ];
   for (const rel of files) {
     const src = fs.readFileSync(path.join(root, rel), 'utf8');

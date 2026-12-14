@@ -1515,27 +1515,6 @@ export default function PiketView({ user, statusKepalaSekolah }: { user: any; st
       if (error) {
         showToast('Gagal Memverifikasi', error.message, 'error');
       } else {
-        // Dispatch rejection notification (Web Push & in-app chat)
-        if (status === 'Ditolak' && catatan_admin) {
-          const teacherName = targetItem?.guru_pelapor || targetItem?.kehadiran_guru_piket || targetItem?.nama_guru || '';
-          const detailInfo = `Laporan Piket ${targetItem?.tanggal || ''}`.trim();
-          if (teacherName) {
-            fetch('/api/notifications/rejection', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                teacherName,
-                category: 'Piket',
-                detailInfo,
-                rejectionReason: catatan_admin,
-                adminName: user?.nama_lengkap || user?.nama || user?.username || 'Admin',
-                adminId: user?.id,
-                sekolahId: targetItem?.sekolah_id || user?.sekolah_id
-              })
-            }).catch(notifErr => console.error('Error dispatching piket rejection notification:', notifErr));
-          }
-        }
-
         showToast(`Laporan Piket ${status}`, undefined, status === 'Disetujui' ? 'success' : 'info');
         // Optimistic state updates
         setLaporanPiket(prev => prev.map(item => item.id === id ? { ...item, status_verifikasi: status, catatan_admin } : item));

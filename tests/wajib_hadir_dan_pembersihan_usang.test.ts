@@ -32,9 +32,7 @@ const workflowPath = path.join(root, 'src', 'lib', 'workflow.ts');
 const alpaPath = path.join(root, 'src', 'lib', 'attendanceAlpa.ts');
 const adminHomePath = path.join(root, 'src', 'components', 'HomeViewAdmin.tsx');
 const guruHomePath = path.join(root, 'src', 'components', 'HomeViewGuru.tsx');
-const reminderPath = path.join(root, 'src', 'app', 'api', 'push', 'send-reminders', 'route.ts');
 const guruPresensiPath = path.join(root, 'src', 'components', 'GuruPresensi.tsx');
-const teacherReminderPath = path.join(root, 'src', 'components', 'TeacherReminderManager.tsx');
 
 // File paths of obsoleted components
 const adminMonitorPath = path.join(root, 'src', 'components', 'AdminMonitorView.tsx');
@@ -125,8 +123,6 @@ async function runTests() {
     const alpaContent = fs.readFileSync(alpaPath, 'utf8');
     const adminHomeContent = fs.readFileSync(adminHomePath, 'utf8');
     const guruHomeContent = fs.readFileSync(guruHomePath, 'utf8');
-    const reminderContent = fs.readFileSync(reminderPath, 'utf8');
-    const teacherReminderContent = fs.readFileSync(teacherReminderPath, 'utf8');
 
     // R1.1: workflow.ts - Status Guru Exempt pada hari tanpa jadwal mengajar & tanpa piket
     try {
@@ -183,26 +179,6 @@ async function runTests() {
       pass('R1.5: attendanceAlpa.ts mendeteksi kewajiban piket sehingga guru piket yang mangkir tetap dievaluasi');
     } catch (e: any) {
       fail('R1.5: attendanceAlpa.ts luput mengecek kewajiban piket', e);
-    }
-
-    // R1.6: send-reminders/route.ts - Guru exempt tanpa jadwal mengajar tidak dikirimi notifikasi tagihan presensi/jurnal
-    try {
-      assert(reminderContent.includes('if (isExemptTeacher(teacher))'), 'Reminders check teacher exemption');
-      assert(reminderContent.includes('hasPiketDuty'), 'Reminders account for piket duty');
-      assert(reminderContent.includes('if (!hasTeachingToday && !hasPiketDuty) {'), 'Reminders skip exempt teachers without duties');
-      pass('R1.6: send-reminders/route.ts tidak mengirimkan push reminder pengingat presensi/jurnal ke guru exempt tanpa jadwal/piket');
-    } catch (e: any) {
-      fail('R1.6: send-reminders/route.ts mengirimkan reminder fiktif ke guru exempt', e);
-    }
-
-    // R1.7: TeacherReminderManager.tsx - Anti-spam in-app reminder menghormati guru exempt
-    try {
-      assert(teacherReminderContent.includes('const isExempt = dailyState.isNonTeachingDay || (hasExplicitTeacherSetting ? Boolean(teacherObj?.wajib_hadir_hanya_mengajar)'), 'TeacherReminder checks exemption');
-      assert(teacherReminderContent.includes('const hasObligationToday = hasClassesToday || hasPiketDuty;'), 'TeacherReminder calculates total obligation');
-      assert(teacherReminderContent.includes('if (needsDatang && (!isExempt || hasObligationToday))'), 'TeacherReminder gates datang reminder cleanly');
-      pass('R1.7: TeacherReminderManager.tsx menyelaraskan in-app reminder untuk guru exempt dan piket');
-    } catch (e: any) {
-      fail('R1.7: TeacherReminderManager.tsx tidak menyelaraskan aturan kehadiran', e);
     }
 
     // R1.8: HomeViewAdmin.tsx - Dashboard Admin konsisten menampilkan Bebas Hadir dan mendeteksi tugas piket
@@ -450,103 +426,6 @@ async function runTests() {
     }
 
     // --------------------------------------------------------------------------
-    // R1.13: UJI EMPIRIS TEACHER REMINDER MANAGER (PRESENSI PULANG CONDITIONS)
-    // --------------------------------------------------------------------------
-    console.log('\n--- [R1.13] Evaluasi Empiris Presensi Pulang di TeacherReminderManager ---');
-    {
-      const { evaluateReminderConditions } = await import('../src/components/TeacherReminderManager');
-
-      const reminderCfg = {
-        jam_datang_mulai: '06:00',
-        jam_datang_batas: '07:15',
-        jam_datang_akhir: '12:00',
-        jam_pulang_mulai: '14:00',
-        jam_pulang_akhir: '18:00',
-        jam_pulang_jumat: '11:00'
-      };
-
-      // Buat waktu saat ini berada di jam pulang (15:00 WITA)
-      // Gunakan waktu yang saat diparsing di WITA bernilai 15:00
-      const nowDuringCheckout = new Date();
-      // Jam lokal saat test dieksekusi bisa berbeda, tapi kita bisa mock fungsi atau set waktu WITA
-      // WITA = UTC+8. Jadi 15:00 WITA = 07:00 UTC
-      const mockCheckoutTime = new Date('2026-10-14T07:00:00Z'); // 15:00 WITA
-
-      // Kasus A: Guru Exempt ditugaskan Piket hari ini (0 jam mengajar), belum absen pulang
-      const dailyStatePiket: any = {
-        isLibur: false,
-        isIzinSakit: false,
-        isNonTeachingDay: false,
-        aturanKehadiran: 'Hari_Mengajar_Saja',
-        jadwalKBM: [],
-        isPiket: true,
-        presensiDatang: { id: 'datang-1', tipe_absen: 'Datang' },
-        presensiDatangDitolak: null,
-        presensiPulang: null,
-        presensiPulangDitolak: null,
-        laporanPiket: { id: 'piket-rep-1' }
-      };
-
-      const remindersPiket = evaluateReminderConditions(
-        dailyStatePiket,
-        reminderCfg,
-        mockCheckoutTime,
-        { wajib_hadir_hanya_mengajar: true }
-      );
-      const hasPulangPiket = remindersPiket.some(r => r.category === 'presensi_pulang');
-      assert.strictEqual(hasPulangPiket, true, 'Guru piket (exempt) harus mendapatkan reminder presensi pulang');
-      pass('R1.13.A: Guru exempt yang bertugas piket hari ini menerima pengingat Presensi Pulang');
-
-      // Kasus B: Guru Exempt hadir sukarela (ada presensi datang), belum absen pulang
-      const dailyStateSukarela: any = {
-        isLibur: false,
-        isIzinSakit: false,
-        isNonTeachingDay: true,
-        aturanKehadiran: 'Hari_Mengajar_Saja',
-        jadwalKBM: [],
-        isPiket: false,
-        presensiDatang: { id: 'datang-sukarela', tipe_absen: 'Datang' },
-        presensiDatangDitolak: null,
-        presensiPulang: null,
-        presensiPulangDitolak: null
-      };
-
-      const remindersSukarela = evaluateReminderConditions(
-        dailyStateSukarela,
-        reminderCfg,
-        mockCheckoutTime,
-        { wajib_hadir_hanya_mengajar: true }
-      );
-      const hasPulangSukarela = remindersSukarela.some(r => r.category === 'presensi_pulang');
-      assert.strictEqual(hasPulangSukarela, true, 'Guru hadir sukarela harus mendapatkan reminder presensi pulang');
-      pass('R1.13.B: Guru exempt yang hadir sukarela (sudah datang) menerima pengingat Presensi Pulang');
-
-      // Kasus C: Guru Exempt tidak hadir & tidak ada tugas (bebas kehadiran)
-      const dailyStateBebas: any = {
-        isLibur: false,
-        isIzinSakit: false,
-        isNonTeachingDay: true,
-        aturanKehadiran: 'Hari_Mengajar_Saja',
-        jadwalKBM: [],
-        isPiket: false,
-        presensiDatang: null,
-        presensiDatangDitolak: null,
-        presensiPulang: null,
-        presensiPulangDitolak: null
-      };
-
-      const remindersBebas = evaluateReminderConditions(
-        dailyStateBebas,
-        reminderCfg,
-        mockCheckoutTime,
-        { wajib_hadir_hanya_mengajar: true }
-      );
-      const hasPulangBebas = remindersBebas.some(r => r.category === 'presensi_pulang');
-      assert.strictEqual(hasPulangBebas, false, 'Guru exempt yang bebas kehadiran tidak boleh menerima reminder pulang');
-      pass('R1.13.C: Guru exempt bebas kehadiran tidak dikirimi pengingat Presensi Pulang fiktif');
-    }
-
-    // --------------------------------------------------------------------------
     // R1.14: TRANSISI DINAMIS DI TENGAH HARI (MIDDAY DYNAMIC DUTY TRANSITION)
     // --------------------------------------------------------------------------
     console.log('\n--- [R1.14] Simulasi Transisi Penugasan Piket Dinamis di Tengah Hari ---');
@@ -666,69 +545,6 @@ async function runTests() {
     }
 
     // --------------------------------------------------------------------------
-    // R1.17: GURU TIDAK MASUK TIDAK DIKIRIMI PENGINGAT PRESENSI PULANG
-    // --------------------------------------------------------------------------
-    console.log('\n--- [R1.17] Guru Mangkir Tidak Dikirimi Pengingat Presensi Pulang ---');
-    {
-      const { evaluateReminderConditions } = await import('../src/components/TeacherReminderManager');
-      const reminderCfg = {
-        jam_datang_mulai: '06:00',
-        jam_datang_batas: '07:15',
-        jam_datang_akhir: '12:00',
-        jam_pulang_mulai: '14:00',
-        jam_pulang_akhir: '18:00',
-      };
-      const mockAfternoon = new Date('2026-10-14T07:00:00Z'); // 15:00 WITA
-
-      // Pak Joko (guru non-exempt) mangkir / tidak datang sama sekali hari ini
-      const dailyStateMangkir: any = {
-        isLibur: false,
-        isIzinSakit: false,
-        isNonTeachingDay: false,
-        aturanKehadiran: 'Semua_Hari',
-        jadwalKBM: [{ id: 'j-1', kelas: 'X', mata_pelajaran: 'Fisika' }],
-        isPiket: false,
-        presensiDatang: null,
-        presensiDatangDitolak: null,
-        presensiPulang: null,
-        presensiPulangDitolak: null
-      };
-
-      const remindersMangkir = evaluateReminderConditions(
-        dailyStateMangkir,
-        reminderCfg,
-        mockAfternoon,
-        { wajib_hadir_hanya_mengajar: false }
-      );
-
-      const hasPulangMangkir = remindersMangkir.some(r => r.category === 'presensi_pulang');
-      assert.strictEqual(hasPulangMangkir, false, 'Guru yang tidak melakukan Presensi Datang dilarang menerima reminder Presensi Pulang');
-      pass('R1.17: Guru yang tidak pernah presensi datang tidak dikirimi pengingat Presensi Pulang yang terkunci');
-    }
-
-    // --------------------------------------------------------------------------
-    // R1.18: DUKUNGAN JADWAL_PIKET DAN HARDENING STRING PADA SEND-REMINDERS
-    // --------------------------------------------------------------------------
-    console.log('\n--- [R1.18] Dukungan Jadwal Piket & Keamanan Substring pada send-reminders ---');
-    {
-      const sendRemindersSource = fs.readFileSync(path.resolve(process.cwd(), 'src/app/api/push/send-reminders/route.ts'), 'utf-8');
-
-      // Memastikan Task 3 memeriksa jadwalPiketList fallback
-      assert(
-        sendRemindersSource.includes('jadwalPiketList.some') && sendRemindersSource.includes('Task 3: Check Piket Reports'),
-        'Task 3 send-reminders harus mendukung fallback jadwal_piket selain penugasan_piket'
-      );
-
-      // Memastikan submittedCount jurnal dan piket report memiliki length check >= 3
-      assert(
-        sendRemindersSource.includes('jName.length >= 3 && tNameLower.includes(jName)'),
-        'Task 2 send-reminders terlindungi dari false-positive empty/short substring'
-      );
-
-      pass('R1.18: Task 3 send-reminders mendukung jadwal_piket fallback dan string matching terlindungi penuh');
-    }
-
-    // --------------------------------------------------------------------------
     // R1.19: ISOLASI MULTI-TENANT KALENDER PENDIDIKAN (LIBUR SEKOLAH A VS SEKOLAH B)
     // --------------------------------------------------------------------------
     console.log('\n--- [R1.19] Isolasi Multi-Tenant Kalender Pendidikan ---');
@@ -799,49 +615,6 @@ async function runTests() {
       assert.strictEqual(isHoliday, false, 'Hari tidak dianggap libur jika terdapat override Masuk');
 
       pass('R1.20: Entri kalender campuran (tipe Masuk/Efektif) berhasil meng-override status Libur');
-    }
-
-    // --------------------------------------------------------------------------
-    // R1.21: PROTEKSI HARI LIBUR & AKHIR PEKAN PADA SEND-REMINDERS
-    // --------------------------------------------------------------------------
-    console.log('\n--- [R1.21] Proteksi Hari Libur & Akhir Pekan pada send-reminders ---');
-    {
-      const sendRemindersSource = fs.readFileSync(path.resolve(process.cwd(), 'src/app/api/push/send-reminders/route.ts'), 'utf-8');
-
-      assert(sendRemindersSource.includes('isSchoolDayOff = isHoliday || isWeekendOff'), 'send-reminders menghitung isSchoolDayOff');
-      assert(sendRemindersSource.includes('if (!isSchoolDayOff)'), 'send-reminders memproteksi Task 1, 2, 3 dengan guard isSchoolDayOff');
-
-      // Simulasi perilaku logic:
-      const simulateReminders = (isHoliday: boolean, isSunday: boolean, hasCheckedIn: boolean, hasCheckedOut: boolean) => {
-        const isSchoolDayOff = isHoliday || isSunday;
-        const tasks: string[] = [];
-
-        if (!isSchoolDayOff) {
-          if (!hasCheckedIn) tasks.push('presensi_datang');
-          tasks.push('jurnal');
-          tasks.push('piket');
-        }
-
-        if (hasCheckedIn && !hasCheckedOut) {
-          tasks.push('presensi_pulang');
-        }
-
-        return tasks;
-      };
-
-      // Kasus 1: Hari Minggu / Libur, guru belum presensi
-      const tasksOnHoliday = simulateReminders(true, false, false, false);
-      assert.strictEqual(tasksOnHoliday.length, 0, 'Pada hari libur/Minggu, tidak ada pengingat Datang/Jurnal/Piket yang dikirim');
-
-      // Kasus 2: Hari Libur, guru hadir sukarela dan belum checkout
-      const tasksHolidayVoluntary = simulateReminders(true, false, true, false);
-      assert.deepStrictEqual(tasksHolidayVoluntary, ['presensi_pulang'], 'Guru hadir sukarela pada hari libur tetap diingatkan presensi pulang');
-
-      // Kasus 3: Hari kerja normal, guru belum datang
-      const tasksNormalWorkday = simulateReminders(false, false, false, false);
-      assert(tasksNormalWorkday.includes('presensi_datang'), 'Hari kerja normal mengirim pengingat datang');
-
-      pass('R1.21: send-reminders terlindungi dari pengiriman notifikasi spam pada hari libur dan akhir pekan');
     }
 
   } catch (err: any) {

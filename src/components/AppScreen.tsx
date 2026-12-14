@@ -35,7 +35,6 @@ import { renderUserAvatar } from '@/lib/avatars';
 import PWAInstallPrompt from './PWAInstallPrompt';
 import { OnboardingTutorial, STORAGE_KEY_GURU, STORAGE_KEY_ADMIN } from '@/components/Onboarding';
 import { TutorialModal } from '@/components/Tutorial';
-import TeacherReminderManager from './TeacherReminderManager';
 import {
   resolveCanonicalRoute,
   resolveRoute,
@@ -1773,10 +1772,6 @@ export default function AppScreen({
         onClose={() => setTutorialModalOpen(false)}
         onNavigate={handleNavigation}
         currentRole={user?.role}
-      />
-      <TeacherReminderManager
-        user={user}
-        onNavigate={handleNavigation}
       />
     </div>
   );

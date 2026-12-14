@@ -29,7 +29,7 @@ export const GURU_STEPS: TourStep[] = [
     targetTourId: 'view-guru-presensi',
     targetSubTabId: 'live',
     title: 'Presensi Datang & Pulang',
-    description: 'Catat presensi harian mandiri (Hadir di Sekolah / Dinas Luar) dengan kamera 4:3, validasi radius GPS, serta fitur tunda pengingat (30-min snooze). Sub-tab "Riwayat" memudahkan pengecekan log kehadiran dan status pengajuan izin.',
+    description: 'Catat presensi harian mandiri (Hadir di Sekolah / Dinas Luar) dengan kamera 4:3 dan validasi radius GPS. Sub-tab "Riwayat" memudahkan pengecekan log kehadiran dan status pengajuan izin.',
     role: 'guru',
     placement: 'right',
     requiresSidebarOpen: true,

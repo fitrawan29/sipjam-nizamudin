@@ -392,7 +392,6 @@ async function runTests() {
     'react-dom',
     'sweetalert2',
     'tsx',
-    'web-push',
   ];
   const actualDeps = Object.keys(pkgJson.dependencies || {});
   const unexpectedDeps = actualDeps.filter(d => !allowedDeps.includes(d));
@@ -499,31 +498,6 @@ async function runTests() {
     'HomeView.tsx: isExemptNonTeaching applies for teachers without schedule during active block system'
   );
 
-  // 5.4 Push Notification Reminder Cron during Sistem Blok
-  console.log('\n[5.4] Push Reminder Cron during Sistem Blok:');
-  const pushRoutePath = path.join(projectRoot, 'src', 'app', 'api', 'push', 'send-reminders', 'route.ts');
-  assert(fs.existsSync(pushRoutePath), 'send-reminders route.ts exists');
-  const pushRouteContent = fs.readFileSync(pushRoutePath, 'utf8');
-
-  assert(
-    pushRouteContent.includes(".from('sistem_blok')") &&
-    pushRouteContent.includes('const activeBlok = activeBloks && activeBloks.length > 0 ? activeBloks[0] : null;'),
-    'send-reminders cron queries active sistem_blok for school and date'
-  );
-
-  assert(
-    pushRouteContent.includes('if (activeBlok) {') &&
-    pushRouteContent.includes("title: 'Pengingat Jurnal Kegiatan (Sistem Blok)'") &&
-    pushRouteContent.includes('hari ini berlaku Sistem Blok'),
-    'send-reminders cron reminds teachers specifically about Jurnal Kegiatan (Sistem Blok) during active blocks'
-  );
-
-  assert(
-    pushRouteContent.includes('hasSubmittedBlokJurnal') &&
-    pushRouteContent.includes("j.keterangan === 'Jurnal Kegiatan' || j.mapel === 'Jurnal Kegiatan'"),
-    'send-reminders cron suppresses reminders once Jurnal Kegiatan is submitted'
-  );
-
   // 5.5 Disciplinary Warning System during Sistem Blok
   console.log('\n[5.5] Disciplinary Warning System during Sistem Blok:');
   const warningPath = path.join(projectRoot, 'src', 'lib', 'warningSystem.ts');
@@ -576,10 +550,6 @@ async function runTests() {
 
   // 5.9 Jurnal Kegiatan Verification, History, and Rekap UI Display
   console.log('\n[5.9] Jurnal Kegiatan Verification, History, and Rekap UI Display:');
-  assert(
-    adminVerifContent.includes("Jurnal Kegiatan (${targetItem.materi || targetItem.kegiatan || 'Sistem Blok'})"),
-    'AdminVerifView formats Jurnal Kegiatan rejection notification clearly without displaying "Jurnal - (-)"'
-  );
   assert(
     adminVerifContent.includes("item.keterangan === 'Jurnal Kegiatan' || item.mapel === 'Jurnal Kegiatan' ? (") &&
     adminVerifContent.includes('Jurnal Kegiatan (Sistem Blok)'),

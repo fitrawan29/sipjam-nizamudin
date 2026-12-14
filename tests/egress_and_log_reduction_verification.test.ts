@@ -102,9 +102,6 @@ async function run() {
   const autoAlpaRouteSrc = fs.readFileSync(path.join(projectRoot, 'src/app/api/attendance/auto-alpa/route.ts'), 'utf8');
   check('3.16 auto-alpa route defaults daily cron to yesterday instead of full-month loop', autoAlpaRouteSrc.includes("dateParam || getWitaYesterdayStr()"));
 
-  const sendRemindersSrc = fs.readFileSync(path.join(projectRoot, 'src/app/api/push/send-reminders/route.ts'), 'utf8');
-  check('3.17 send-reminders route enforces active WITA window, cooldown, and zero select(*)', sendRemindersSrc.includes('isWithinActiveReminderWindow') && sendRemindersSrc.includes('REMINDER_DISPATCH_COOLDOWN_MS') && !sendRemindersSrc.includes(".select('*')"));
-
   const adminVerifSrc = fs.readFileSync(path.join(projectRoot, 'src/components/AdminVerifView.tsx'), 'utf8');
   check('3.18 AdminVerifView.tsx consolidates Realtime into 1 channel and avoids select(*)', adminVerifSrc.includes('verif-unified-') && !adminVerifSrc.includes(".select('*')"));
 

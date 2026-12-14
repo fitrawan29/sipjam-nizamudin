@@ -39,7 +39,7 @@ export const TUTORIAL_DATA: TutorialItem[] = [
     title: 'Presensi Guru',
     icon: 'fa-right-to-bracket',
     role: 'guru',
-    summary: 'Pencatatan kehadiran mandiri multi-state ("Hadir di Sekolah" vs "Dinas Luar") dengan kamera standar 4:3, deteksi radius geofence GPS, auto-checkout flagging, fitur tunda pengingat (30-min snooze), serta routing otomatis cuti/sakit berdurasi panjang ke dashboard admin.',
+    summary: 'Pencatatan kehadiran mandiri multi-state ("Hadir di Sekolah" vs "Dinas Luar") dengan kamera standar 4:3, deteksi radius geofence GPS, auto-checkout flagging, serta routing otomatis cuti/sakit berdurasi panjang ke dashboard admin.',
     prerequisites: 'Izinkan akses kamera dan lokasi (GPS) pada browser/perangkat Anda.',
     steps: [
       'Buka menu Presensi Guru pada rentang jam presensi yang telah ditetapkan sekolah.',
@@ -47,13 +47,11 @@ export const TUTORIAL_DATA: TutorialItem[] = [
       'Untuk Hadir Datang/Pulang: Ambil foto selfie tegak (kamera rasio 4:3 portrait) dalam radius geofence sekolah.',
       'Untuk Dinas Luar: Ambil foto selfie di lokasi tugas luar kedinasan beserta keterangan agenda.',
       'Untuk Izin/Sakit: Tentukan durasi hari dan unggah foto surat keterangan. Sakit >=3 hari dan izin >3 hari otomatis diteruskan ke persetujuan Admin.',
-      'Gunakan fitur "Tunda Pengingat (30 Menit)" untuk membisukan notifikasi presensi sementara waktu jika sedang bertugas mendesak.',
       'Klik tombol "Kirim Presensi". Jika terlupa checkout melewati batas cutoff, sistem secara otomatis menandai status auto-checkout.'
     ],
     keyTips: [
       'Pastikan GPS akurat dan tidak menggunakan aplikasi pemalsu lokasi (Fake GPS / Mock Location).',
       'Pengajuan Sakit >=3 hari dan Izin >3 hari berstatus "Menunggu Verifikasi" hingga disetujui Admin sekolah.',
-      'Toggle 30-min snooze di TeacherReminderManager menyimpan status penundaan di perangkat guru selama 30 menit.',
       'Tombol Hadir Pulang hanya aktif setelah jam kepulangan resmi sekolah tiba.'
     ]
   },
@@ -278,7 +276,7 @@ export const TUTORIAL_DATA: TutorialItem[] = [
       'Buka jalan pintas langsung ke Verifikasi Cepat untuk menindaklanjuti pengajuan guru yang tertunda.'
     ],
     keyTips: [
-      'Gunakan fitur pengingat guru otomatis untuk mengirimkan notifikasi bagi guru yang belum absen/jurnal.'
+      'Pantau daftar guru yang belum absen/jurnal secara berkala dari panel ringkasan harian.'
     ]
   },
   {

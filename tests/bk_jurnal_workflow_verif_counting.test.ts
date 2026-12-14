@@ -33,8 +33,6 @@ import {
 } from '../src/lib/warningSystem';
 import { recordUnfilledJournalsAndPiket } from '../src/lib/attendanceAlpa';
 import { isRealSubmittedJournal, isDelinquencyJournal } from '../src/components/AdminVerifView';
-import { evaluateReminderConditions } from '../src/components/TeacherReminderManager';
-import { POST as postRejectionNotification } from '../src/app/api/notifications/rejection/route';
 
 let passCount = 0;
 function pass(msg: string) {
@@ -460,51 +458,9 @@ async function main() {
     pass('Strict Non-Regression: Logika auto-record guru non-BK tidak berubah');
 
     // -----------------------------------------------------------------------
-    // Suite 5: Reminder & Rejection Deep-Link Routing + isRealSubmittedJournal
+    // Suite 5: Verif Helper (isRealSubmittedJournal & isDelinquencyJournal)
     // -----------------------------------------------------------------------
-    console.log('\n--- Suite 5: Reminder Condition, Rejection Deep-Link & Verif Helper ---');
-    const bkReminderState: GuruDailyState = {
-      tanggal: '2026-11-10',
-      isLibur: false,
-      presensiDatang: { id: 'p-1' },
-      presensiPulang: null,
-      isIzinSakit: false,
-      isDinasLuar: false,
-      isPiket: false,
-      laporanPiket: null,
-      jadwalKBM: [],
-      jurnalKBM: [],
-      jurnalKegiatan: null,
-      jurnalBK: [{ id: 'jbk-1' }],
-      isBlok: true,
-      blokInfo: { id: 'blk-1', nama_kegiatan: 'Class Meeting', deskripsi: null, tanggal_mulai: '2026-11-10', tanggal_selesai: '2026-11-12' },
-      canOpenPiket: false,
-      canOpenJurnal: true,
-      canPresensiPulang: true,
-      lockedReason: null,
-      isBk: true,
-      presensiDatangDitolak: null,
-      presensiPulangDitolak: null,
-      laporanPiketDitolak: null,
-      jurnalDitolak: []
-    };
-    const reminderNow = new RealDate('2026-11-10T10:00:00+08:00');
-    const bkReminders = evaluateReminderConditions(bkReminderState, {}, reminderNow);
-    assert.strictEqual(
-      bkReminders.some(r => r.category === 'jurnal' && r.targetView === 'view-guru-jurnal'),
-      false,
-      'Guru BK tidak mendapat reminder palsu menuju view-guru-jurnal saat Sistem Blok'
-    );
-    pass('evaluateReminderConditions menonaktifkan false reminder view-guru-jurnal untuk Guru BK');
-
-    const regBlokReminders = evaluateReminderConditions({ ...bkReminderState, isBk: false, isNonTeachingDay: false }, {}, reminderNow);
-    assert.strictEqual(
-      regBlokReminders.some(r => r.category === 'jurnal' && r.targetView === 'view-guru-jurnal'),
-      true,
-      'Guru reguler non-BK tetap menerima pengingat Jurnal Kegiatan pada Sistem Blok'
-    );
-    pass('Strict Non-Regression: Guru reguler tetap mendapat pengingat Sistem Blok');
-
+    console.log('\n--- Suite 5: Verif Helper (isRealSubmittedJournal & isDelinquencyJournal) ---');
     const bkVerifCandidate = {
       id: 'jbk-1',
       _sourceTable: 'jurnal_bk',
@@ -519,38 +475,6 @@ async function main() {
     assert.strictEqual(isDelinquencyJournal(bkVerifCandidate), false, 'Entri Jurnal BK bukan delinquency journal');
     assert.strictEqual(isRealSubmittedJournal(bkVerifCandidate), true, 'isRealSubmittedJournal mengembalikan true untuk entri Jurnal BK');
     pass('Helper verifikasi isRealSubmittedJournal & isDelinquencyJournal memvalidasi entri Jurnal BK dengan benar');
-
-    // Rejection notification API test with targetView: 'view-jurnal-bk'
-    const rejStore: TableStore = {
-      data_guru: [{ id: 'dg-bk-1', nama_guru: 'Siti Konselor', sekolah_id: 'sch-1' }],
-      chat_messages: [],
-      push_subscriptions: []
-    };
-    const rejOps: Array<{ table: string; payload: any }> = [];
-    const mFromRej = mock.method(supabase, 'from', createTableMock(rejStore, rejOps));
-    try {
-      const req = new NextRequest('http://localhost/api/notifications/rejection', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          teacherName: 'Siti Konselor',
-          category: 'Jurnal',
-          detailInfo: 'Jurnal BK (Pribadi - Andi)',
-          rejectionReason: 'Lengkapi rincian tindak lanjut layanan',
-          targetView: 'view-jurnal-bk',
-          sekolahId: 'sch-1'
-        })
-      });
-      const res = await postRejectionNotification(req);
-      const json = await res.json();
-      assert.strictEqual(res.status, 200);
-      assert.strictEqual(json.success, true);
-      assert.strictEqual(json.inAppCreated, true);
-      assert.ok(rejStore.chat_messages[0].pesan.includes('Jurnal BK (Pribadi - Andi)'));
-      pass('POST /api/notifications/rejection membuat notifikasi in-app penolakan Jurnal BK secara valid');
-    } finally {
-      mFromRej.mock.restore();
-    }
 
     // -----------------------------------------------------------------------
     // Suite 6: Verifikasi Skema, UI Integration & Isolasi Kerahasiaan BK

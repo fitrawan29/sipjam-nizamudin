@@ -7,7 +7,6 @@ import {
   isPresensiCoveringDate,
 } from '../src/lib/workflow';
 import { evaluateTeacherWarningsSync } from '../src/lib/warningSystem';
-import { evaluateReminderConditions } from '../src/components/TeacherReminderManager';
 
 const root = process.cwd();
 let passed = 0;
@@ -123,27 +122,6 @@ check('3.1: warningSystem tidak menghitung pelanggaran Presensi/Jurnal/Piket pad
   }
 });
 
-// 4. Sinkronisasi TeacherReminderManager tanpa fallback global default
-check('4.1: TeacherReminderManager mengikuti aturan perorangan tanpa fallback global', () => {
-  const mockDailyState: any = {
-    isLibur: false,
-    isIzinSakit: false,
-    isNonTeachingDay: false,
-    aturanKehadiran: 'Semua_Hari',
-    jadwalKBM: [],
-    isPiket: false,
-    presensiDatang: null,
-    presensiPulang: null,
-    jurnalKBM: [],
-    jurnalKegiatan: null,
-    laporanPiket: null,
-  };
-  const teacherObj = { wajib_hadir_hanya_mengajar: null };
-  const now = new Date('2026-11-14T07:30:00+08:00');
-  const reminders = evaluateReminderConditions(mockDailyState, { jam_datang_mulai: '06:30', jam_datang_akhir: '09:00' }, now, teacherObj);
-  assert.ok(reminders.some(r => r.category === 'presensi'), 'Guru tanpa setelan Hadir KBM tetap wajib diingatkan presensi datang');
-});
-
 // 5. Static integration checks across sync points
 check('5.1: attendanceAlpa menyinkronkan jurnal/piket saat Alpa dan mendukung Cuti', () => {
   const src = fs.readFileSync(path.join(root, 'src', 'lib', 'attendanceAlpa.ts'), 'utf8');
@@ -155,11 +133,6 @@ check('5.2: AdminRekapView menghitung hari wajib KBM-only secara ketat dari jadw
   const src = fs.readFileSync(path.join(root, 'src', 'components', 'AdminRekapView.tsx'), 'utf8');
   assert.ok(src.includes("'Cuti'") || src.includes('"Cuti"'), 'AdminRekapView harus menangani status Cuti');
   assert.ok(src.includes('kbmPolicy?.isExempt') && src.includes('kbmPolicy.kbmDays'), 'AdminRekapView harus menghitung totalWajib guru Hadir KBM strictly dari kbmDays');
-});
-
-check('5.3: send-reminders mengecualikan guru Sakit/Izin/Cuti/Alpa dari reminder jurnal, piket, & pulang', () => {
-  const src = fs.readFileSync(path.join(root, 'src', 'app', 'api', 'push', 'send-reminders', 'route.ts'), 'utf8');
-  assert.ok(src.includes('getPresensiLeaveCategory') || src.includes('isTeacherOnLeaveOrAlpa'), 'send-reminders harus mengecek status izin/sakit/cuti/alpa secara terpusat');
 });
 
 console.log(`\n========================================================================`);

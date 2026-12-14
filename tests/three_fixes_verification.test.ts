@@ -10,7 +10,6 @@ const projectRoot = path.resolve(__dirname, '..');
 const workflowPath = path.join(projectRoot, 'src', 'lib', 'workflow.ts');
 const homeViewPath = path.join(projectRoot, 'src', 'components', 'HomeView.tsx');
 const rekapJurnalPath = path.join(projectRoot, 'src', 'components', 'RekapJurnalView.tsx');
-const sendRemindersPath = path.join(projectRoot, 'src', 'app', 'api', 'push', 'send-reminders', 'route.ts');
 
 const homeGuruPath = path.join(projectRoot, 'src', 'components', 'HomeViewGuru.tsx');
 const homeAdminPath = path.join(projectRoot, 'src', 'components', 'HomeViewAdmin.tsx');
@@ -18,14 +17,12 @@ const homeAdminPath = path.join(projectRoot, 'src', 'components', 'HomeViewAdmin
 assert(fs.existsSync(workflowPath), 'workflow.ts exists');
 assert(fs.existsSync(homeViewPath), 'HomeView.tsx exists');
 assert(fs.existsSync(rekapJurnalPath), 'RekapJurnalView.tsx exists');
-assert(fs.existsSync(sendRemindersPath), 'send-reminders route.ts exists');
 
 const workflowContent = fs.readFileSync(workflowPath, 'utf8');
 const homeViewContent = fs.readFileSync(homeViewPath, 'utf8') +
   (fs.existsSync(homeGuruPath) ? fs.readFileSync(homeGuruPath, 'utf8') : '') +
   (fs.existsSync(homeAdminPath) ? fs.readFileSync(homeAdminPath, 'utf8') : '');
 const rekapJurnalContent = fs.readFileSync(rekapJurnalPath, 'utf8');
-const sendRemindersContent = fs.readFileSync(sendRemindersPath, 'utf8');
 
 // ----------------------------------------------------
 // Section 1: Requirement R1 - Pengecualian Sistem Blok
@@ -86,20 +83,6 @@ assert(
   homeViewContent.includes("dailyState?.isNonTeachingDay ? (") &&
   homeViewContent.includes("Bebas Kehadiran & Jurnal"),
   'R1.8 HomeView.tsx: Teacher schedule widget renders dedicated Bebas Kehadiran & Jurnal card'
-);
-
-// 1.7 send-reminders: Push reminders skip exempt teachers without classes during block
-assert(
-  sendRemindersContent.includes('if (isExemptTeacher(teacher))') &&
-  !sendRemindersContent.includes('if (teacher.wajib_hadir_hanya_mengajar && !activeBlok)'),
-  'R1.9 send-reminders: Presensi reminder skips exempt teachers without classes even during active block'
-);
-
-assert(
-  sendRemindersContent.includes('Teachers exempt on non-teaching days do not need to fill block journals if they have no classes today') &&
-  sendRemindersContent.includes('teacherObj?.wajib_hadir_hanya_mengajar') &&
-  sendRemindersContent.includes('if (!hasTeachingToday) {'),
-  'R1.10 send-reminders: Jurnal and piket reminders skip exempt teachers during block periods'
 );
 
 // 1.8 HomeView.tsx: Voluntary check-in support for exempt teachers

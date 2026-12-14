@@ -7,20 +7,6 @@ import { AVATAR_LIST, renderUserAvatar } from '@/lib/avatars';
 import { compressImageToDataUrl } from '@/lib/imageCompress';
 import { uploadToDrive, dataUrlToFile } from '@/lib/driveUpload';
 import { getGoogleDriveThumbnailUrl } from '@/lib/imageUrl';
-import {
-  isPushNotificationSupported,
-  getPushSubscription,
-  subscribeToPushNotifications,
-  unsubscribeFromPushNotifications,
-  sendTestNotification
-} from '@/lib/pushClient';
-import {
-  isReminderSnoozed,
-  clearReminderSnooze,
-  getReminderSnoozeRemainingMs,
-  getReminderConfig,
-  setReminderConfig
-} from './TeacherReminderManager';
 import { normalizeName, isForbiddenName, isDummyOrTestString } from '@/lib/dataIntegrityGuard';
 import { useTheme, UiPreset } from '@/context/ThemeContext';
 
@@ -56,16 +42,6 @@ export default function AccountSettingsModal({
   const [confirmPassword, setConfirmPassword] = useState<string>('');
   const [showPassword, setShowPassword] = useState<boolean>(false);
 
-  // Push notification state
-  const [isPushSupported, setIsPushSupported] = useState<boolean>(false);
-  const [isPushSubscribed, setIsPushSubscribed] = useState<boolean>(false);
-  const [pushLoading, setPushLoading] = useState<boolean>(false);
-
-  // Reminder state
-  const [autoReminderEnabled, setAutoReminderEnabled] = useState<boolean>(true);
-  const [autoReminderInterval, setAutoReminderInterval] = useState<number>(5);
-  const [snoozeRemainingMinutes, setSnoozeRemainingMinutes] = useState<number>(0);
-
   const [saving, setSaving] = useState<boolean>(false);
 
   useEffect(() => {
@@ -78,99 +54,8 @@ export default function AccountSettingsModal({
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
-
-      try {
-        // Reads from sipjam_reminder_enabled_${user.id} and sipjam_reminder_interval_${user.id}
-        const cfg = getReminderConfig(user.id);
-        setAutoReminderEnabled(cfg.enabled);
-        setAutoReminderInterval(cfg.intervalMinutes);
-        if (isReminderSnoozed(user.id)) {
-          const remMs = getReminderSnoozeRemainingMs(user.id);
-          setSnoozeRemainingMinutes(Math.max(1, Math.ceil(remMs / 60000)));
-        } else {
-          setSnoozeRemainingMinutes(0);
-        }
-      } catch {}
     }
   }, [user, isOpen]);
-
-  // Real-time sync for reminder settings and snooze status across tabs/components
-  useEffect(() => {
-    if (!user || !isOpen) return;
-
-    const refreshReminderState = () => {
-      try {
-        // Reads from sipjam_reminder_enabled_${user.id} and sipjam_reminder_interval_${user.id}
-        const cfg = getReminderConfig(user.id);
-        setAutoReminderEnabled(cfg.enabled);
-        setAutoReminderInterval(cfg.intervalMinutes);
-        if (isReminderSnoozed(user.id)) {
-          const remMs = getReminderSnoozeRemainingMs(user.id);
-          setSnoozeRemainingMinutes(Math.max(1, Math.ceil(remMs / 60000)));
-        } else {
-          setSnoozeRemainingMinutes(0);
-        }
-      } catch {}
-    };
-
-    const ticker = setInterval(() => {
-      if (user.id && isReminderSnoozed(user.id)) {
-        const remMs = getReminderSnoozeRemainingMs(user.id);
-        setSnoozeRemainingMinutes(Math.max(1, Math.ceil(remMs / 60000)));
-      } else {
-        setSnoozeRemainingMinutes(0);
-      }
-    }, 15000);
-
-    window.addEventListener('sipjam_reminder_config_changed', refreshReminderState);
-    window.addEventListener('storage', refreshReminderState);
-
-    return () => {
-      clearInterval(ticker);
-      window.removeEventListener('sipjam_reminder_config_changed', refreshReminderState);
-      window.removeEventListener('storage', refreshReminderState);
-    };
-  }, [user, isOpen]);
-
-  const handleToggleReminder = (enabled: boolean) => {
-    setAutoReminderEnabled(enabled);
-    try {
-      // Writes to sipjam_reminder_enabled_${user.id}
-      setReminderConfig(user?.id, enabled, autoReminderInterval);
-    } catch {}
-  };
-
-  const handleChangeReminderInterval = (interval: number) => {
-    const validInterval = isNaN(interval) || interval < 1 ? 5 : interval;
-    setAutoReminderInterval(validInterval);
-    try {
-      // Writes to sipjam_reminder_interval_${user.id}
-      setReminderConfig(user?.id, autoReminderEnabled, validInterval);
-    } catch {}
-  };
-
-  const handleCancelSnoozeFromModal = () => {
-    clearReminderSnooze(user?.id);
-    setSnoozeRemainingMinutes(0);
-    try {
-      window.dispatchEvent(new Event('sipjam_reminder_config_changed'));
-      window.dispatchEvent(new Event('storage'));
-    } catch {}
-    showToast('Tunda Dibatalkan', 'Pengingat otomatis akan aktif kembali.', 'info');
-  };
-
-  // Check push subscription on mount/open
-  useEffect(() => {
-    if (isOpen) {
-      const supported = isPushNotificationSupported();
-      setIsPushSupported(supported);
-      if (supported) {
-        getPushSubscription().then((sub) => {
-          setIsPushSubscribed(!!sub);
-        });
-      }
-    }
-  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -182,47 +67,6 @@ export default function AccountSettingsModal({
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
-
-  const handleTogglePush = async () => {
-    setPushLoading(true);
-    try {
-      if (isPushSubscribed) {
-        const unsubscribed = await unsubscribeFromPushNotifications();
-        if (unsubscribed) {
-          setIsPushSubscribed(false);
-          showToast('Notifikasi Dinonaktifkan', 'Perangkat ini tidak lagi menerima push notifikasi dari SIPJAM.', 'info');
-        }
-      } else {
-        const result = await subscribeToPushNotifications(user);
-        if (result.success) {
-          setIsPushSubscribed(true);
-          showToast('Push Notifikasi Aktif!', 'Perangkat Anda berhasil didaftarkan untuk menerima push notifikasi sistem.', 'success');
-        } else {
-          showToast('Gagal Mengaktifkan Notifikasi', result.error || 'Terjadi kesalahan.', 'error');
-        }
-      }
-    } catch (err: any) {
-      showToast('Error', err.message || 'Gagal mengubah status notifikasi', 'error');
-    } finally {
-      setPushLoading(false);
-    }
-  };
-
-  const handleTestPush = async () => {
-    setPushLoading(true);
-    try {
-      const result = await sendTestNotification();
-      if (result.success) {
-        showToast('Notifikasi Uji Coba Terkirim', 'Periksa baki notifikasi atau layar perangkat Anda.', 'success');
-      } else {
-        showToast('Gagal Mengirim Uji Coba', result.error || 'Terjadi kesalahan.', 'error');
-      }
-    } catch (err: any) {
-      showToast('Error', err.message, 'error');
-    } finally {
-      setPushLoading(false);
-    }
-  };
 
   const normalizedRole = (user?.role || '').toLowerCase();
   const isAdmin =
@@ -447,11 +291,6 @@ export default function AccountSettingsModal({
       if (onUserUpdated) {
         onUserUpdated(updatedUser);
       }
-
-      try {
-        // Persist sipjam_reminder_enabled_${user.id} and sipjam_reminder_interval_${user.id}
-        setReminderConfig(user.id, autoReminderEnabled, autoReminderInterval);
-      } catch {}
 
       showToast('Profil Berhasil Disimpan', 'Perubahan avatar, identitas, dan pengaturan akun telah disimpan.', 'success');
 
@@ -688,143 +527,6 @@ export default function AccountSettingsModal({
                 </div>
               </div>
             )}
-          </div>
-
-          {/* Section 4: Web Push Notification Control */}
-          <div className="neu-card-sm rounded-2xl p-3.5">
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-start gap-2.5">
-                <div className="neu-inset w-9 h-9 rounded-xl text-sky-700 dark:text-sky-400 flex items-center justify-center shrink-0 mt-0.5">
-                  <i className="fa-solid fa-bell text-sm"></i>
-                </div>
-                <div>
-                  <h4 className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">Push Notifikasi Web (VAPID)</h4>
-                  <p className="text-[11px] text-[#475569] dark:text-[#94A3B8] mt-0.5">
-                    {isPushSupported
-                      ? isPushSubscribed
-                        ? 'Perangkat ini terhubung ke layanan push SIPJAM.'
-                        : 'Dapatkan pemberitahuan jadwal, verifikasi, dan pengumuman sekolah secara instan.'
-                      : 'Browser atau perangkat ini belum mendukung Web Push Notification.'}
-                  </p>
-                </div>
-              </div>
-
-              {isPushSupported && (
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    disabled={pushLoading}
-                    onClick={handleTogglePush}
-                    className={`neu-btn px-3 py-1.5 text-xs font-bold rounded-xl transition flex items-center gap-1.5 ${
-                      isPushSubscribed
-                        ? 'text-emerald-700 dark:text-emerald-300'
-                        : 'neu-btn-primary text-white'
-                    }`}
-                  >
-                    {pushLoading ? (
-                      <i className="fa-solid fa-circle-notch fa-spin text-xs"></i>
-                    ) : isPushSubscribed ? (
-                      <>
-                        <i className="fa-solid fa-check text-xs"></i> Aktif
-                      </>
-                    ) : (
-                      <>
-                        <i className="fa-solid fa-bell text-xs"></i> Aktifkan
-                      </>
-                    )}
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {isPushSubscribed && (
-              <div className="mt-2.5 pt-2.5 border-t border-slate-300/60 dark:border-slate-700/60 flex items-center justify-between">
-                <span className="text-[11px] text-emerald-700 dark:text-emerald-400 flex items-center gap-1 font-medium">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block animate-pulse"></span>
-                  Layanan push siap menerima pesan
-                </span>
-                <button
-                  type="button"
-                  disabled={pushLoading}
-                  onClick={handleTestPush}
-                  className="text-[11px] font-bold text-[#0F766E] dark:text-teal-400 hover:underline flex items-center gap-1"
-                >
-                  <i className="fa-solid fa-paper-plane text-[10px]"></i> Kirim Uji Coba
-                </button>
-              </div>
-            )}
-          </div>
-
-          {/* Section 5: Auto Reminder Control */}
-          <div className="neu-card-sm rounded-2xl p-3.5">
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-start gap-2.5 w-full">
-                <div className="neu-inset w-9 h-9 rounded-xl text-amber-700 dark:text-amber-400 flex items-center justify-center shrink-0 mt-0.5">
-                  <i className="fa-solid fa-clock-rotate-left text-sm"></i>
-                </div>
-                <div className="flex-1 min-w-0">
-                  <h4 className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">Pengingat Otomatis (In-App)</h4>
-                  <p className="text-[11px] text-[#475569] dark:text-[#94A3B8] mt-0.5 mb-2.5">
-                    Tampilkan pop-up pengingat presensi dan jurnal mengajar di dalam aplikasi.
-                  </p>
-                  
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-4 neu-inset p-2.5 rounded-xl">
-                    <label className="flex items-center gap-2 cursor-pointer select-none">
-                      <div className="relative">
-                        <input
-                          type="checkbox"
-                          checked={autoReminderEnabled}
-                          onChange={(e) => handleToggleReminder(e.target.checked)}
-                          className="sr-only peer"
-                        />
-                        <div className="w-9 h-5 neu-inset rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white dark:after:bg-slate-200 after:rounded-full after:h-4 after:w-4 after:shadow-xs after:transition-all peer-checked:bg-amber-600 dark:peer-checked:bg-amber-500"></div>
-                      </div>
-                      <span className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-                        {autoReminderEnabled ? 'Aktif' : 'Nonaktif'}
-                      </span>
-                    </label>
-
-                    {autoReminderEnabled && (
-                      <>
-                        <div className="hidden sm:block w-px h-6 bg-slate-300/70 dark:bg-slate-700/70"></div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-[11px] font-medium text-[#334155] dark:text-[#CBD5E1]">Jeda Waktu:</span>
-                          <select
-                            value={autoReminderInterval}
-                            onChange={(e) => handleChangeReminderInterval(Number(e.target.value))}
-                            className="neu-input text-[11px] px-2.5 py-1 rounded-lg text-[#0F172A] dark:text-[#F1F5F9] cursor-pointer"
-                          >
-                            <option value={1}>1 Menit</option>
-                            <option value={3}>3 Menit</option>
-                            <option value={5}>5 Menit (Default)</option>
-                            <option value={10}>10 Menit</option>
-                            <option value={15}>15 Menit</option>
-                            <option value={30}>30 Menit</option>
-                          </select>
-                        </div>
-                      </>
-                    )}
-                  </div>
-
-                  {snoozeRemainingMinutes > 0 && (
-                    <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 p-2.5 rounded-xl neu-inset border border-amber-500/25 mt-2.5">
-                      <div className="flex items-center gap-2 text-[11px] text-amber-800 dark:text-amber-300">
-                        <i className="fa-solid fa-clock-rotate-left text-amber-600 dark:text-amber-400"></i>
-                        <span>Pengingat sedang ditunda (~{snoozeRemainingMinutes} menit tersisa)</span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={handleCancelSnoozeFromModal}
-                        className="neu-btn neu-btn-amber px-2.5 py-1 rounded-lg text-[10px] font-bold transition shrink-0 ml-auto sm:ml-0"
-                        title="Batalkan status tunda pengingat"
-                      >
-                        Batalkan Tunda
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
           </div>
 
           {/* Section 7: Tampilan & Suasana UI */}
