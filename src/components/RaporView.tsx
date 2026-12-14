@@ -5,7 +5,7 @@ import { supabase, isSchemaCacheOrMissingTableError } from '@/lib/supabaseClient
 import { isOptionalEntityUnavailable, markOptionalEntityUnavailable, getCachedDataGuru } from '@/lib/schoolDataCache';
 import Swal from 'sweetalert2';
 import { showToast } from '@/lib/toast';
-import { PrintHeader, PrintSignature } from './PrintHeader';
+import { PrintHeader, PrintSignature, formatIndonesianPrintDate } from './PrintHeader';
 import { triggerPrintWithGps } from '@/utils/printWithGps';
 import { generateKurikulumMerdekaDeskripsi, DEFAULT_STATUS_POINTS, AttendanceStatusPoints } from './GradebookView';
 import { TujuanPembelajaran, AsesmenKolom, CapaianPembelajaran } from '@/types/database';
@@ -50,6 +50,28 @@ const normSem = (sem?: string | null) => {
   return s;
 };
 const normNisn = (n?: string | null) => (n || '').trim().replace(/^0+/, '');
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const getTodayWitaIso = (): string => {
+  try {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Makassar',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(new Date());
+    const y = parts.find(p => p.type === 'year')?.value;
+    const m = parts.find(p => p.type === 'month')?.value;
+    const d = parts.find(p => p.type === 'day')?.value;
+    if (y && m && d) return `${y}-${m}-${d}`;
+  } catch {
+    // fallback below
+  }
+  const now = new Date();
+  const yyyy = now.getFullYear();
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const dd = String(now.getDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+};
 const resolveStudentNisn = (row: any, studentList: StudentItem[]): string | null => {
   const rawNisn = (row?.nisn || '').trim();
   if (rawNisn) {
@@ -219,6 +241,14 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
   const [kenaikanKelasMap, setKenaikanKelasMap] = useState<Record<string, string>>({});
   const [includeSampul, setIncludeSampul] = useState<boolean>(true);
   const [includeIdentitas, setIncludeIdentitas] = useState<boolean>(true);
+  const [tanggalCetakRapor, setTanggalCetakRapor] = useState<string>(() => getTodayWitaIso());
+  const isWaliKelasUser = Boolean(
+    !isAdmin && !isSuperadmin && !isKepalaSekolah && !isTataUsaha &&
+    (assignedKelas || resolvedAssignedKelas || selectedKelas)
+  );
+  const canEditTanggalCetak = Boolean(
+    !isTataUsaha && (isAdmin || isSuperadmin || isKepalaSekolah || isWaliKelasUser)
+  );
   const [schoolProfile, setSchoolProfile] = useState<RaporSchoolProfile>({
     nama: user?.sekolah_nama || 'SMA NIZAMUDIN',
   });
@@ -252,6 +282,7 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
   const ekskulDebounceRef = useRef<NodeJS.Timeout | null>(null);
   const identitasDebounceRef = useRef<NodeJS.Timeout | null>(null);
   const kenaikanDebounceRef = useRef<NodeJS.Timeout | null>(null);
+  const tanggalCetakDebounceRef = useRef<NodeJS.Timeout | null>(null);
   const catatanRef = useRef(catatanWaliMap);
   catatanRef.current = catatanWaliMap;
   const kokurikulerRef = useRef(kokurikulerMap);
@@ -262,6 +293,8 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
   identitasRef.current = identitasMap;
   const kenaikanRef = useRef(kenaikanKelasMap);
   kenaikanRef.current = kenaikanKelasMap;
+  const tanggalCetakRef = useRef(tanggalCetakRapor);
+  tanggalCetakRef.current = tanggalCetakRapor;
   const hasInitializedConfig = useRef(false);
   const selectedTahunAjaranRef = useRef(selectedTahunAjaran);
   selectedTahunAjaranRef.current = selectedTahunAjaran;
@@ -281,6 +314,7 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
       if (ekskulDebounceRef.current) clearTimeout(ekskulDebounceRef.current);
       if (identitasDebounceRef.current) clearTimeout(identitasDebounceRef.current);
       if (kenaikanDebounceRef.current) clearTimeout(kenaikanDebounceRef.current);
+      if (tanggalCetakDebounceRef.current) clearTimeout(tanggalCetakDebounceRef.current);
     };
   }, []);
 
@@ -1483,6 +1517,36 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
       setIdentitasMap(mergedIdentitas);
       kenaikanRef.current = loadedKenaikan;
       setKenaikanKelasMap(loadedKenaikan);
+
+      // 10. Load saved report print date (per school + semester + tahun ajaran)
+      const tanggalCetakKey = `sipjam_rapor_tanggal_cetak_${selectedSemester}_${selectedTahunAjaran}`;
+      let loadedTanggalCetak = '';
+      try {
+        let tq = supabase.from('pengaturan').select('value').eq('key', tanggalCetakKey);
+        if (sekolahId) tq = tq.eq('sekolah_id', sekolahId);
+        const { data: tDb } = await tq.maybeSingle();
+        if (tDb?.value && ISO_DATE_RE.test(String(tDb.value).trim())) {
+          loadedTanggalCetak = String(tDb.value).trim();
+          if (typeof window !== 'undefined') {
+            try { localStorage.setItem(tanggalCetakKey, loadedTanggalCetak); } catch {}
+          }
+        }
+      } catch (err) {
+        console.warn('[RaporView] Cloud tanggal cetak load error:', err);
+      }
+      if (!loadedTanggalCetak && typeof window !== 'undefined') {
+        try {
+          const localVal = localStorage.getItem(tanggalCetakKey);
+          if (localVal && ISO_DATE_RE.test(localVal.trim())) {
+            loadedTanggalCetak = localVal.trim();
+          }
+        } catch {
+          // ignore
+        }
+      }
+      const effectiveTanggalCetak = loadedTanggalCetak || getTodayWitaIso();
+      tanggalCetakRef.current = effectiveTanggalCetak;
+      setTanggalCetakRapor(effectiveTanggalCetak);
     } catch (err: any) {
       if (currentReqId === fetchClassRequestId.current) {
         console.error('Error fetching class data for rapor:', err);
@@ -1636,6 +1700,63 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
     [savePengaturanMap, selectedKelas, selectedSemester, selectedTahunAjaran]
   );
 
+  const saveTanggalCetakToSupabase = useCallback(
+    async (dateValue: string, options: { throwOnError?: boolean } = {}) => {
+      if (!canEditTanggalCetak) return false;
+      const cleanDate = ISO_DATE_RE.test(dateValue.trim()) ? dateValue.trim() : getTodayWitaIso();
+      const storageKey = `sipjam_rapor_tanggal_cetak_${selectedSemester}_${selectedTahunAjaran}`;
+      setIsSaving(true);
+      setSaveStatus('Menyimpan...');
+      if (typeof window !== 'undefined') {
+        try {
+          localStorage.setItem(storageKey, cleanDate);
+        } catch {
+          // ignore
+        }
+      }
+      try {
+        const payload: any = {
+          key: storageKey,
+          value: cleanDate
+        };
+        if (sekolahId) payload.sekolah_id = sekolahId;
+
+        const conflictTarget = sekolahId ? 'sekolah_id,key' : 'key';
+        const { error } = await supabase.from('pengaturan').upsert(payload, { onConflict: conflictTarget });
+        if (error) throw error;
+        setSaveStatus('Tersimpan di database');
+        return true;
+      } catch (err) {
+        console.error('Error saving tanggal cetak rapor to database:', err);
+        setSaveStatus('Tersimpan lokal');
+        if (options.throwOnError) throw err;
+        return false;
+      } finally {
+        setIsSaving(false);
+      }
+    },
+    [canEditTanggalCetak, selectedSemester, selectedTahunAjaran, sekolahId]
+  );
+
+  const handleTanggalCetakChange = (rawDate: string) => {
+    if (!canEditTanggalCetak) return;
+    const nextDate = ISO_DATE_RE.test(rawDate.trim()) ? rawDate.trim() : getTodayWitaIso();
+    tanggalCetakRef.current = nextDate;
+    setTanggalCetakRapor(nextDate);
+    const storageKey = `sipjam_rapor_tanggal_cetak_${selectedSemester}_${selectedTahunAjaran}`;
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem(storageKey, nextDate);
+      } catch {
+        // ignore
+      }
+    }
+    if (tanggalCetakDebounceRef.current) clearTimeout(tanggalCetakDebounceRef.current);
+    tanggalCetakDebounceRef.current = setTimeout(() => {
+      saveTanggalCetakToSupabase(nextDate);
+    }, 300);
+  };
+
   // Handle Catatan Change with Debounced Auto-save
   const handleCatatanChange = (nisn: string, text: string) => {
     const updated = { ...catatanRef.current, [nisn]: text };
@@ -1735,15 +1856,17 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
       if (ekskulDebounceRef.current) clearTimeout(ekskulDebounceRef.current);
       if (identitasDebounceRef.current) clearTimeout(identitasDebounceRef.current);
       if (kenaikanDebounceRef.current) clearTimeout(kenaikanDebounceRef.current);
+      if (tanggalCetakDebounceRef.current) clearTimeout(tanggalCetakDebounceRef.current);
       setIsSaving(true);
-      const [catatanOk, kokurikulerOk, ekskulOk, identitasOk, kenaikanOk] = await Promise.all([
+      const [catatanOk, kokurikulerOk, ekskulOk, identitasOk, kenaikanOk, tanggalOk] = await Promise.all([
         saveCatatanToSupabase(catatanRef.current, { throwOnError: true }),
         saveKokurikulerToSupabase(kokurikulerRef.current, { throwOnError: true }),
         saveEkskulToSupabase(ekskulRef.current, { throwOnError: true }),
         saveIdentitasToSupabase(identitasRef.current, { throwOnError: true }),
         saveKenaikanToSupabase(kenaikanRef.current, { throwOnError: true }),
+        canEditTanggalCetak ? saveTanggalCetakToSupabase(tanggalCetakRef.current, { throwOnError: true }) : Promise.resolve(true),
       ]);
-      if (catatanOk && kokurikulerOk && ekskulOk && identitasOk && kenaikanOk) {
+      if (catatanOk && kokurikulerOk && ekskulOk && identitasOk && kenaikanOk && tanggalOk) {
         showToast('Tersimpan', 'Identitas, catatan wali, kokurikuler, dan ekstrakurikuler berhasil disimpan ke database.', 'success');
       } else {
         showToast('Penyimpanan Lokal', 'Data disimpan di penyimpanan lokal.', 'info');
@@ -2027,6 +2150,7 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
       let schoolName: string | undefined = user?.sekolah_nama || undefined;
       let kepalaSekolahNama: string | undefined;
       let kepalaSekolahNip: string | undefined;
+      let kotaKabupaten: string | undefined = schoolProfile.kota_kabupaten || undefined;
       if (typeof window !== 'undefined') {
         try {
           const raw = localStorage.getItem('sipjam_config_sync');
@@ -2035,6 +2159,7 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
             schoolName = cfg.kop_sekolah || cfg.NAMA_SEKOLAH || schoolName;
             kepalaSekolahNama = cfg.nama_kepsek || cfg.KEPALA_SEKOLAH || undefined;
             kepalaSekolahNip = cfg.nip_kepsek || cfg.NIP_KEPALA_SEKOLAH || undefined;
+            kotaKabupaten = kotaKabupaten || cfg.kota_kabupaten || cfg.KOTA_KABUPATEN || cfg.kota_ttd || cfg.KOTA_TTD || undefined;
           }
         } catch {
           // ignore localStorage parse errors
@@ -2098,7 +2223,9 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
         waliNip: assignedWaliInfo?.nip ?? (!isAdmin && !isTataUsaha ? user?.nip : undefined),
         kepalaSekolahLabel: kepalaSekolahNama ? formatKepalaSekolahLabel(effectiveStatus) : undefined,
         kepalaSekolahNama,
-        kepalaSekolahNip
+        kepalaSekolahNip,
+        tanggalCetak: formatIndonesianPrintDate(tanggalCetakRapor),
+        kotaKabupaten
       };
 
       if (format === 'xlsx') {
@@ -2514,9 +2641,51 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
                     <span>Identitas Sekolah &amp; Siswa</span>
                   </label>
                 </div>
-                <span className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-[#0F766E]/10 text-[#0F766E] dark:text-[#14B8A6]">
-                  Kurikulum Merdeka • Fase {resolveKurikulumMerdekaFase(selectedKelas)}
-                </span>
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <div className="flex flex-wrap items-center gap-2 neu-inset px-3 py-1.5 rounded-xl text-xs min-h-[40px]">
+                    <label
+                      htmlFor="rapor-tanggal-cetak-input"
+                      className="font-semibold text-slate-600 dark:text-slate-300 shrink-0 inline-flex items-center gap-1.5"
+                    >
+                      <i className="fa-solid fa-calendar-days text-[#0F766E] dark:text-[#14B8A6]"></i>
+                      <span>Tanggal Cetak Rapor:</span>
+                    </label>
+                    {canEditTanggalCetak ? (
+                      <>
+                        <input
+                          id="rapor-tanggal-cetak-input"
+                          type="date"
+                          value={tanggalCetakRapor}
+                          onChange={(e) => handleTanggalCetakChange(e.target.value)}
+                          aria-label="Tanggal Cetak Rapor"
+                          className="neu-input font-num px-2.5 py-1 min-h-[34px] rounded-lg text-xs font-bold text-slate-900 dark:text-slate-100 cursor-pointer"
+                        />
+                        <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                          {formatIndonesianPrintDate(tanggalCetakRapor)}
+                        </span>
+                        {tanggalCetakRapor !== getTodayWitaIso() && (
+                          <button
+                            type="button"
+                            onClick={() => handleTanggalCetakChange(getTodayWitaIso())}
+                            className="neu-btn px-2.5 py-1 min-h-[30px] rounded-lg text-[11px] font-bold text-[#0F766E] dark:text-[#14B8A6] cursor-pointer"
+                            title="Kembalikan ke tanggal hari ini"
+                          >
+                            Hari Ini
+                          </button>
+                        )}
+                      </>
+                    ) : (
+                      <span className="font-bold text-slate-900 dark:text-slate-100">
+                        {formatIndonesianPrintDate(tanggalCetakRapor)}
+                      </span>
+                    )}
+                  </div>
+
+                  <span className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-[#0F766E]/10 text-[#0F766E] dark:text-[#14B8A6]">
+                    Kurikulum Merdeka • Fase {resolveKurikulumMerdekaFase(selectedKelas)}
+                  </span>
+                </div>
               </div>
 
               {/* HALAMAN 1: SAMPUL RESMI KURIKULUM MERDEKA */}
@@ -3006,6 +3175,7 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
                 user={user}
                 sekolahId={sekolahId || undefined}
                 statusKepalaSekolah={statusKepalaSekolah}
+                customDate={tanggalCetakRapor}
               />
 
               {/* QR CODE VERIFIKASI DOKUMEN RESMI */}

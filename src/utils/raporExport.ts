@@ -55,6 +55,8 @@ export interface RaporExportPayload {
   kepalaSekolahLabel?: string;
   kepalaSekolahNama?: string;
   kepalaSekolahNip?: string;
+  tanggalCetak?: string;
+  kotaKabupaten?: string;
 }
 
 const MIME_XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -281,6 +283,17 @@ export async function buildRaporXlsxBuffer(payload: RaporExportPayload): Promise
   }
 
   r++;
+  const titimangsaXlsx = payload.tanggalCetak
+    ? `${payload.kotaKabupaten ? `${payload.kotaKabupaten}, ` : ''}${payload.tanggalCetak}`
+    : '';
+  if (titimangsaXlsx) {
+    rows.push(buildXlsxRowXml(r++, [
+      { value: '', style: 0 },
+      { value: '', style: 0 },
+      { value: titimangsaXlsx, style: 0 },
+      { value: '', style: 0 }
+    ]));
+  }
   rows.push(buildXlsxRowXml(r++, [
     { value: 'Mengetahui, Orang Tua / Wali Murid', style: 2 },
     { value: '', style: 0 },
@@ -470,13 +483,17 @@ export async function buildRaporDocxBuffer(payload: RaporExportPayload): Promise
   }
 
   bodyParts.push(docxParagraph('', { spaceAfter: 200 }));
+  const titimangsaDocx = payload.tanggalCetak
+    ? `${payload.kotaKabupaten ? `${payload.kotaKabupaten}, ` : ''}${payload.tanggalCetak}`
+    : '';
+  const waliHeaderDocx = titimangsaDocx ? `${titimangsaDocx}\nWali Kelas ${payload.kelas}` : `Wali Kelas ${payload.kelas}`;
   const sigCols = payload.kepalaSekolahNama
     ? [
-        `<w:tr>${docxCell('Mengetahui,\nOrang Tua / Wali Murid', { width: 3212, align: 'center', noBorder: true })}${docxCell(`Wali Kelas ${payload.kelas}`, { width: 3213, align: 'center', noBorder: true })}${docxCell(payload.kepalaSekolahLabel || 'Kepala Sekolah', { width: 3213, align: 'center', noBorder: true })}</w:tr>`,
+        `<w:tr>${docxCell('Mengetahui,\nOrang Tua / Wali Murid', { width: 3212, align: 'center', noBorder: true })}${docxCell(waliHeaderDocx, { width: 3213, align: 'center', noBorder: true })}${docxCell(payload.kepalaSekolahLabel || 'Kepala Sekolah', { width: 3213, align: 'center', noBorder: true })}</w:tr>`,
         `<w:tr>${docxCell('\n\n...........................................', { width: 3212, align: 'center', noBorder: true })}${docxCell(`\n\n${payload.waliNama}${payload.waliNip ? `\nNIP. ${payload.waliNip}` : ''}`, { width: 3213, align: 'center', bold: true, noBorder: true })}${docxCell(`\n\n${payload.kepalaSekolahNama}${payload.kepalaSekolahNip ? `\nNIP. ${payload.kepalaSekolahNip}` : ''}`, { width: 3213, align: 'center', bold: true, noBorder: true })}</w:tr>`
       ]
     : [
-        `<w:tr>${docxCell('Mengetahui,\nOrang Tua / Wali Murid', { width: 4819, align: 'center', noBorder: true })}${docxCell(`Wali Kelas ${payload.kelas}`, { width: 4819, align: 'center', noBorder: true })}</w:tr>`,
+        `<w:tr>${docxCell('Mengetahui,\nOrang Tua / Wali Murid', { width: 4819, align: 'center', noBorder: true })}${docxCell(waliHeaderDocx, { width: 4819, align: 'center', noBorder: true })}</w:tr>`,
         `<w:tr>${docxCell('\n\n...........................................', { width: 4819, align: 'center', noBorder: true })}${docxCell(`\n\n${payload.waliNama}${payload.waliNip ? `\nNIP. ${payload.waliNip}` : ''}`, { width: 4819, align: 'center', bold: true, noBorder: true })}</w:tr>`
       ];
   bodyParts.push(docxTable(sigCols, false));

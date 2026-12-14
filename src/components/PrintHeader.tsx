@@ -178,6 +178,27 @@ export function PrintHeader({ sekolahId, user }: PrintHeaderProps = {}) {
   );
 }
 
+export const INDONESIAN_MONTHS = [
+  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+];
+
+export function formatIndonesianPrintDate(dateInput?: string | null): string {
+  if (!dateInput || typeof dateInput !== 'string') return '';
+  const trimmed = dateInput.trim();
+  if (!trimmed) return '';
+  const isoMatch = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (isoMatch) {
+    const year = parseInt(isoMatch[1], 10);
+    const monthIdx = parseInt(isoMatch[2], 10) - 1;
+    const day = parseInt(isoMatch[3], 10);
+    if (monthIdx >= 0 && monthIdx < 12 && day >= 1 && day <= 31) {
+      return `${day} ${INDONESIAN_MONTHS[monthIdx]} ${year}`;
+    }
+  }
+  return trimmed;
+}
+
 export interface PrintSignatureProps {
   leftTitle?: string;
   leftSubtitle?: string;
@@ -196,6 +217,7 @@ export interface PrintSignatureProps {
   sekolahId?: string;
   user?: any;
   statusKepalaSekolah?: string;
+  customDate?: string;
   gpsCoordinates?: {
     latitude: number;
     longitude: number;
@@ -222,6 +244,7 @@ export function PrintSignature({
   sekolahId,
   user,
   statusKepalaSekolah,
+  customDate,
   gpsCoordinates
 }: PrintSignatureProps = {}) {
   const [config, setConfig] = useState<any>(() => {
@@ -513,7 +536,7 @@ export function PrintSignature({
         {/* Right Signer: Kepala Sekolah with [Kabupaten/Kota], [Date] */}
         <div className={`text-center min-w-[180px] sm:min-w-[200px] text-black ${isSingleColumnLayout && !isPengawasActive ? 'w-64 ml-auto' : ''}`} data-testid="signature-right">
           <span className="block whitespace-nowrap text-xs sm:text-sm font-medium leading-normal">
-            {region ? `${region}, ` : ''}{dateStr}
+            {region ? `${region}, ` : ''}{formatIndonesianPrintDate(customDate) || dateStr}
           </span>
           <span className="block whitespace-nowrap text-xs sm:text-sm leading-normal">
             {displayRightTitle}
