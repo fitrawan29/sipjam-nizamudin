@@ -19,6 +19,7 @@ import {
   resolveNamaResmiMapel,
   isSameMapelScope,
 } from '@/lib/mapelResolver';
+import { finalizeRaporSubjectScores } from '@/lib/raporKelas10Aggregator';
 import { downloadRaporXlsx, downloadRaporDocx, RaporExportPayload, EkstrakurikulerItem } from '@/utils/raporExport';
 import { checkIsKepalaSekolah } from '@/hooks/useKepalaSekolah';
 import { isMatchingWaliGuru, enrichUserWithGuruRecord, findLastKbmJournal, resolveDailyStudentAttendance } from '@/lib/presensiIntervensi';
@@ -1887,7 +1888,7 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
       const eligibleMapels = activeMapels.filter(mapel => isStudentEligibleForSubject(student, mapel));
       const fsTotal = bobotFormatif + bobotSumatif;
 
-      return eligibleMapels.map(mapel => {
+      const rawSubjectScores = eligibleMapels.map(mapel => {
         const targetKode = resolveKodeMapel(mapel, selectedKelas, masterMapelList);
         const officialName = resolveNamaResmiMapel(mapel, targetKode, masterMapelList, selectedKelas);
         const normTargetMapel = officialName.trim().toLowerCase();
@@ -1984,11 +1985,10 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
 
         let nilaiAkhir: number | null = null;
         if (avgFormatifSubject !== null && avgSumatifSubject !== null) {
-          nilaiAkhir = parseFloat((
+          nilaiAkhir =
             kehadiranScore * (bobotKehadiran / 100) +
             avgFormatifSubject * (bobotFormatif / 100) +
-            avgSumatifSubject * (bobotSumatif / 100)
-          ).toFixed(1));
+            avgSumatifSubject * (bobotSumatif / 100);
         }
 
         let predikat = res.predikat;
@@ -2011,16 +2011,26 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
 
         return {
           namaMapel: officialName,
+          kodeMapel: targetKode,
           nilaiAkhir,
           predikat,
           predikatBadge,
-          deskripsiCapaian: res.deskripsiCapaian
+          deskripsiCapaian: res.deskripsiCapaian,
+          tpScores: tpScoresList,
         };
       })
-      .filter(item => typeof item.nilaiAkhir === 'number' && !isNaN(item.nilaiAkhir) && item.nilaiAkhir >= 0)
+      .filter((item): item is typeof item & { nilaiAkhir: number } => typeof item.nilaiAkhir === 'number' && !isNaN(item.nilaiAkhir) && item.nilaiAkhir >= 0)
       .filter((item, idx, arr) => {
         const key = item.namaMapel.trim().toLowerCase();
         return arr.findIndex(other => other.namaMapel.trim().toLowerCase() === key) === idx;
+      });
+
+      return finalizeRaporSubjectScores(rawSubjectScores, {
+        kelas: selectedKelas,
+        studentName: student.nama_siswa,
+        masterMapelList,
+        describeCombinedTps: (studentName, tps) =>
+          generateKurikulumMerdekaDeskripsi(studentName, tps).deskripsiCapaian,
       });
     },
     [activeMapels, tpList, columnsList, gradesMap, bobotKehadiran, bobotFormatif, bobotSumatif, mapelAttendanceRates, masterMapelList, selectedKelas]
