@@ -11,7 +11,7 @@ import { normalizeName, isForbiddenName, isDummyOrTestString } from '@/lib/dataI
 import { useTheme, UiPreset } from '@/context/ThemeContext';
 
 const UI_PRESET_OPTIONS: { id: UiPreset; label: string; desc: string; bgSwatch: string; accentSwatch: string }[] = [
-  { id: 'bento-clean', label: 'Crisp Bento', desc: 'Bersih, rapi & kontras', bgSwatch: '#F4F6F9', accentSwatch: '#0F766E' },
+  { id: 'bento-clean', label: 'Portal Biru', desc: 'Bersih, modern & institusional', bgSwatch: '#F8FAFC', accentSwatch: '#2563EB' },
   { id: 'warm-paper', label: 'Warm Paper', desc: 'Hangat & nyaman di mata', bgSwatch: '#F7F5F0', accentSwatch: '#B45309' },
   { id: 'glass-teal', label: 'Glass Teal', desc: 'Transparan lembut', bgSwatch: '#EDF2F7', accentSwatch: '#14B8A6' },
   { id: 'neu-classic', label: 'Neu Klasik', desc: 'Bayangan timbul klasik', bgSwatch: '#E6ECF2', accentSwatch: '#0F766E' },

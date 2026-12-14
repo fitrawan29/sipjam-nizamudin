@@ -1048,25 +1048,33 @@ html.dark[data-ui-preset="glass-teal"] .swal2-toast {
    Preserves :root & .dark base tokens for backward compatibility.
    ============================================================================ */
 
-/* 1. Crisp Bento / Clean Flat (Default) */
+/* 1. Portal Biru / Clean Institutional Flat (Default - Verval PTK Inspired) */
 html[data-ui-preset="bento-clean"] {
-  --background: #F4F6F9;
-  --neu-bg: #F4F6F9;
+  --background: #F8FAFC;
+  --foreground: #0F172A;
+  --neu-bg: #F8FAFC;
   --neu-surface: #FFFFFF;
   --neu-surface-alt: #F8FAFC;
-  --neu-inset: #EEF2F6;
-  --neu-edge: rgba(15, 23, 42, 0.08);
-  --neu-shadow-dark: rgba(15, 23, 42, 0.06);
-  --neu-shadow-light: rgba(255, 255, 255, 0.9);
+  --neu-inset: #F1F5F9;
+  --neu-edge: #E2E8F0;
+  --neu-accent: #2563EB;
+  --neu-accent-hover: #1D4ED8;
+  --neu-muted: #64748B;
+  --neu-shadow-dark: rgba(15, 23, 42, 0.05);
+  --neu-shadow-light: rgba(255, 255, 255, 0.95);
 }
 
 html.dark[data-ui-preset="bento-clean"] {
-  --background: #111620;
-  --neu-bg: #111620;
-  --neu-surface: #1A212E;
-  --neu-surface-alt: #212938;
-  --neu-inset: #131924;
-  --neu-edge: rgba(255, 255, 255, 0.08);
+  --background: #0F172A;
+  --foreground: #F1F5F9;
+  --neu-bg: #0F172A;
+  --neu-surface: #1E293B;
+  --neu-surface-alt: #162032;
+  --neu-inset: #0F172A;
+  --neu-edge: rgba(148, 163, 184, 0.16);
+  --neu-accent: #3B82F6;
+  --neu-accent-hover: #60A5FA;
+  --neu-muted: #94A3B8;
   --neu-shadow-dark: rgba(0, 0, 0, 0.45);
   --neu-shadow-light: rgba(255, 255, 255, 0.03);
 }
@@ -1128,11 +1136,94 @@ html:not([data-ui-preset="neu-classic"]) .glass-card {
 
 html[data-ui-preset="bento-clean"] .neu-card,
 html[data-ui-preset="bento-clean"] .clay-card,
-html[data-ui-preset="bento-clean"] .glass-card,
+html[data-ui-preset="bento-clean"] .glass-card {
+  border-color: var(--neu-edge);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
 html[data-ui-preset="warm-paper"] .neu-card,
 html[data-ui-preset="warm-paper"] .clay-card,
 html[data-ui-preset="warm-paper"] .glass-card {
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 18px -6px var(--neu-shadow-dark);
+}
+
+/* Portal Biru (bento-clean) crisp primary buttons, inputs, tabs & hero banner */
+html[data-ui-preset="bento-clean"] .neu-btn-primary,
+html[data-ui-preset="bento-clean"] .clay-btn-primary,
+html[data-ui-preset="bento-clean"] .neu-btn-teal {
+  background: linear-gradient(135deg, #1D4ED8 0%, #2563EB 100%);
+  border-color: rgba(37, 99, 235, 0.45);
+  box-shadow: 0 1px 2px rgba(29, 78, 216, 0.2), 0 4px 10px -3px rgba(37, 99, 235, 0.28);
+}
+html[data-ui-preset="bento-clean"] .neu-btn-primary:hover,
+html[data-ui-preset="bento-clean"] .clay-btn-primary:hover,
+html[data-ui-preset="bento-clean"] .neu-btn-teal:hover {
+  background: linear-gradient(135deg, #1E40AF 0%, #1D4ED8 100%);
+  box-shadow: 0 4px 12px -2px rgba(37, 99, 235, 0.35);
+}
+html[data-ui-preset="bento-clean"] .neu-card-primary {
+  background: linear-gradient(95deg, #1D4ED8 0%, #2563EB 55%, #1E75EB 100%);
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: 0 8px 24px -8px rgba(37, 99, 235, 0.35);
+}
+html[data-ui-preset="bento-clean"] .input-premium,
+html[data-ui-preset="bento-clean"] .neu-input {
+  background-color: var(--neu-surface);
+  border: 1px solid #CBD5E1;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+html.dark[data-ui-preset="bento-clean"] .input-premium,
+html.dark[data-ui-preset="bento-clean"] .neu-input {
+  background-color: #0F172A;
+  border-color: rgba(148, 163, 184, 0.24);
+}
+html[data-ui-preset="bento-clean"] .input-premium:focus,
+html[data-ui-preset="bento-clean"] .neu-input:focus {
+  border-color: var(--neu-accent);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
+}
+html[data-ui-preset="bento-clean"] [role="tab"][aria-selected="true"].clay-btn-mint,
+html[data-ui-preset="bento-clean"] [role="tab"][aria-selected="true"].neu-btn-mint,
+html[data-ui-preset="bento-clean"] .neu-tab-active {
+  background-color: rgba(37, 99, 235, 0.08);
+  color: #2563EB;
+  border-color: rgba(37, 99, 235, 0.24);
+  box-shadow: none;
+}
+html.dark[data-ui-preset="bento-clean"] [role="tab"][aria-selected="true"].clay-btn-mint,
+html.dark[data-ui-preset="bento-clean"] [role="tab"][aria-selected="true"].neu-btn-mint,
+html.dark[data-ui-preset="bento-clean"] .neu-tab-active {
+  background-color: rgba(59, 130, 246, 0.16);
+  color: #60A5FA;
+  border-color: rgba(59, 130, 246, 0.3);
+}
+html[data-ui-preset="bento-clean"] .clay-card-mint,
+html[data-ui-preset="bento-clean"] .clay-card-blue,
+html[data-ui-preset="bento-clean"] .clay-card-amber,
+html[data-ui-preset="bento-clean"] .clay-card-peach,
+html[data-ui-preset="bento-clean"] .clay-card-purple,
+html[data-ui-preset="bento-clean"] .clay-card-rose {
+  background-image: none;
+  border-color: var(--neu-edge);
+}
+
+/* Verval-style Blue Gradient Welcome Banner & Clean Institutional Card */
+.portal-hero-banner {
+  background: linear-gradient(95deg, #1D4ED8 0%, #2563EB 54%, #1C74E9 100%);
+  color: #FFFFFF;
+  border-radius: 1rem;
+  box-shadow: 0 10px 26px -10px rgba(37, 99, 235, 0.38);
+}
+.dark .portal-hero-banner {
+  background: linear-gradient(95deg, #1E3A8A 0%, #1D4ED8 55%, #2563EB 100%);
+  box-shadow: 0 10px 26px -10px rgba(0, 0, 0, 0.55);
+}
+.portal-card {
+  background-color: var(--neu-surface);
+  color: var(--foreground);
+  border: 1px solid var(--neu-edge);
+  border-radius: 1rem;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
 }
 
 html[data-ui-preset="glass-teal"] body {

@@ -175,7 +175,7 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
           onError={handleBgError}
           className="absolute inset-0 w-full h-full object-cover object-center scale-[1.01]"
         />
-        <div className="absolute inset-0 bg-gradient-to-br from-[#0B3B38]/92 via-[#0F766E]/82 to-[#0D4A46]/92" />
+        <div className="absolute inset-0 bg-gradient-to-br from-[#1E3A8A]/94 via-[#1D4ED8]/86 to-[#2563EB]/92" />
         <div
           aria-hidden="true"
           className="absolute inset-0 opacity-[0.07]"
@@ -195,7 +195,7 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
             </span>
           </div>
           {witaLabel && (
-            <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-black/20 border border-white/15 text-xs font-semibold text-teal-50">
+            <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-black/20 border border-white/15 text-xs font-semibold text-blue-50">
               <i className="fa-regular fa-calendar text-[#FBBF24] text-xs" />
               <span>{witaLabel}</span>
             </div>
@@ -210,7 +210,7 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
           <h2 className="text-3xl xl:text-4xl font-extrabold leading-tight tracking-tight text-white mb-4">
             Satu portal harian untuk seluruh aktivitas sekolah.
           </h2>
-          <p className="text-sm xl:text-base text-teal-50/90 leading-relaxed mb-8">
+          <p className="text-sm xl:text-base text-blue-50/90 leading-relaxed mb-8">
             Dirancang untuk ritme kerja warga sekolah — dari presensi gerbang pagi, pencatatan jurnal kelas, hingga koordinasi piket dan layanan siswa.
           </p>
 
@@ -225,7 +225,7 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
                 </div>
                 <div className="min-w-0">
                   <p className="text-sm font-bold text-white leading-snug">{item.title}</p>
-                  <p className="text-xs text-teal-50/85 leading-relaxed mt-0.5">{item.desc}</p>
+                  <p className="text-xs text-blue-50/85 leading-relaxed mt-0.5">{item.desc}</p>
                 </div>
               </div>
             ))}
@@ -233,7 +233,7 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
         </div>
 
         {/* Bottom Institutional Scope Line */}
-        <div className="relative z-10 pt-4 border-t border-white/15 flex items-center justify-between gap-4 text-xs text-teal-50/80">
+        <div className="relative z-10 pt-4 border-t border-white/15 flex items-center justify-between gap-4 text-xs text-blue-50/80">
           <span className="inline-flex items-center gap-2 font-medium">
             <i className="fa-solid fa-building-columns text-[#FBBF24]" />
             Kepala Sekolah · Guru · Wali Kelas · BK · Tata Usaha · Pengawas
@@ -250,7 +250,7 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
           onError={handleBgError}
           className="absolute inset-0 w-full h-full object-cover object-center"
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#0B3B38]/80 via-[#0F766E]/78 to-[#0D4A46]/92" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#1E3A8A]/85 via-[#1D4ED8]/82 to-[#2563EB]/92" />
         <div className="relative z-10 h-full flex flex-col justify-between px-5 pt-safe pb-12">
           <div className="pt-4 flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/20 text-[11px] font-bold text-white">
@@ -258,12 +258,12 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
               Portal Sekolah
             </span>
             {witaLabel && (
-              <span className="text-[11px] font-semibold text-teal-50/95 truncate max-w-[60%] text-right">
+              <span className="text-[11px] font-semibold text-blue-50/95 truncate max-w-[60%] text-right">
                 {witaLabel}
               </span>
             )}
           </div>
-          <p className="text-xs font-semibold text-teal-50/90 leading-snug max-w-xs">
+          <p className="text-xs font-semibold text-blue-50/90 leading-snug max-w-xs">
             Sistem Informasi Presensi &amp; Jurnal Mengajar Sekolah
           </p>
         </div>
@@ -273,7 +273,7 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
       <main className="flex-1 lg:col-span-5 flex flex-col items-center justify-start lg:justify-center px-4 sm:px-6 lg:px-10 xl:px-12 pb-6 pt-0 lg:py-10 pb-safe relative z-10">
         <div className="clay-card w-full max-w-md -mt-10 lg:mt-0 p-6 sm:p-8 lg:p-9 rounded-3xl text-center relative z-10 mx-auto">
           <div className="neu-card w-20 h-20 rounded-3xl flex items-center justify-center mx-auto mb-4 sm:mb-5 p-2">
-            <div className="w-full h-full rounded-2xl bg-gradient-to-br from-[#0F766E] to-[#115E59] flex items-center justify-center shadow-inner">
+            <div className="w-full h-full rounded-2xl bg-gradient-to-br from-[#1D4ED8] to-[#2563EB] flex items-center justify-center shadow-inner">
               <i className="fa-solid fa-graduation-cap text-3xl text-white"></i>
             </div>
           </div>
@@ -324,7 +324,7 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
                 <button
                   type="button"
                   onClick={() => setShowPassword(prev => !prev)}
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 z-30 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-500 hover:text-[#0F766E] dark:text-slate-400 dark:hover:text-teal-300 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] transition-colors cursor-pointer"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 z-30 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-500 hover:text-[#2563EB] dark:text-slate-400 dark:hover:text-blue-300 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] transition-colors cursor-pointer"
                   aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'}
                   title={showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'}
                 >
@@ -339,7 +339,7 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
                   type="checkbox"
                   checked={showPassword}
                   onChange={e => setShowPassword(e.target.checked)}
-                  className="w-4 h-4 rounded border-slate-400 text-[#0F766E] focus:ring-[#0F766E] dark:border-slate-600 dark:bg-slate-800 cursor-pointer accent-[#0F766E]"
+                  className="w-4 h-4 rounded border-slate-400 text-[#2563EB] focus:ring-[#2563EB] dark:border-slate-600 dark:bg-slate-800 cursor-pointer accent-[#2563EB]"
                 />
                 <span>Tampilkan Kata Sandi</span>
               </label>

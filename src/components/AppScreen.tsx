@@ -957,95 +957,77 @@ export default function AppScreen({
   );
 
   const activeMenuItem = consolidatedMenuItems.find((item) => item.id === currentView);
+  const activeBreadcrumbLabel = currentView === 'view-home' ? 'Beranda' : (activeMenuItem?.label || 'Beranda');
+  const currentRoleLabel = isSuperadmin
+    ? 'Superadmin'
+    : isDinas
+    ? 'Dinas Pendidikan'
+    : isAdmin
+    ? 'Administrator'
+    : isTataUsaha
+    ? 'Tata Usaha'
+    : isOrangTua
+    ? 'Orang Tua'
+    : isSiswa
+    ? 'Siswa'
+    : isBk
+    ? 'Guru BK'
+    : isKepalaSekolah
+    ? formatKepalaSekolahLabel(statusKepalaSekolah)
+    : isWaliKelas
+    ? 'Wali Kelas'
+    : 'Guru';
   const mobileBottomItems = consolidatedMenuItems.slice(0, 4);
 
   const renderSidebarInner = (isCollapsed = false, isMobileDrawer = false) => (
     <div className="flex flex-col h-full overflow-hidden">
-      <div className={`flex items-center pb-4 mb-3 border-b border-slate-300/60 dark:border-slate-700/60 ${isCollapsed ? 'justify-center' : 'justify-between'}`}>
+      {/* Brand Header */}
+      <div className={`flex items-center pb-4 mb-3 border-b border-slate-200/80 dark:border-slate-800 ${isCollapsed ? 'justify-center' : 'justify-between'}`}>
         <div className={`flex items-center gap-2.5 min-w-0 ${isCollapsed ? 'justify-center' : ''}`}>
-          <div className="w-9 h-9 bg-gradient-to-br from-[#0F766E] to-[#115E59] rounded-2xl flex items-center justify-center text-white border border-white/25 font-bold shrink-0">
-            <i className={`fa-solid ${isSuperadmin ? 'fa-crown' : isDinas ? 'fa-building-columns' : 'fa-graduation-cap'}`}></i>
+          <div className="w-9 h-9 bg-gradient-to-br from-[#1D4ED8] to-[#2563EB] rounded-xl flex items-center justify-center text-white shadow-xs font-bold shrink-0">
+            <i className={`fa-solid ${isSuperadmin ? 'fa-crown' : isDinas ? 'fa-building-columns' : 'fa-graduation-cap'} text-sm`}></i>
           </div>
           {!isCollapsed && (
             <div className="min-w-0">
-              <span className="font-extrabold text-sm text-[#0F172A] dark:text-[#F1F5F9] tracking-tight block truncate">
-                {isSuperadmin ? 'Portal Superadmin' : isDinas ? 'Dinas Pendidikan' : 'SIPJAM'}
+              <span className="font-extrabold text-[17px] text-[#2563EB] dark:text-blue-400 tracking-tight block leading-none truncate">
+                {isSuperadmin ? 'SIPJAM.' : isDinas ? 'SIPJAM.' : 'SIPJAM.'}
               </span>
-              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-400 block truncate max-w-[140px]">
-                {isDinas ? (user?.kota_kabupaten || 'Pengawas Wilayah') : (schoolData?.nama || 'Sekolah')}
+              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block truncate max-w-[155px] mt-1">
+                {isDinas ? (user?.kota_kabupaten || 'Pengawas Wilayah') : (schoolData?.nama || 'Portal Sekolah')}
               </span>
             </div>
           )}
         </div>
         {isMobileDrawer && (
-          <button type="button" onClick={toggleSidebar} aria-label="Tutup Menu" title="Tutup Menu" className="clay-btn w-11 h-11 rounded-full flex items-center justify-center text-slate-700 hover:text-slate-950 dark:text-slate-200 dark:hover:text-white shrink-0">
+          <button type="button" onClick={toggleSidebar} aria-label="Tutup Menu" title="Tutup Menu" className="w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 flex items-center justify-center text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white shrink-0 cursor-pointer">
             <i className="fa-solid fa-xmark text-sm"></i>
           </button>
         )}
       </div>
 
-      {/* User Identity Card */}
-      {!isCollapsed ? (
+      {/* Mobile Drawer Identity Card (preserves ClayCard contract) */}
+      {isMobileDrawer && (
         <ClayCard variant="mint" rounded="2xl" className="mb-3 p-3 flex items-center gap-3">
-          <div className="relative w-11 h-11 rounded-full neu-inset p-0.5 shrink-0 overflow-hidden flex items-center justify-center">
-            {renderUserAvatar(currentUser?.avatar || user?.avatar, 'w-10 h-10')}
-            <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-teal-500 border-2 border-[#E6ECF2] dark:border-[#1F242D]" title="Aktif"></span>
+          <div className="relative w-10 h-10 rounded-full bg-blue-50 dark:bg-blue-500/15 ring-1 ring-blue-200/80 dark:ring-blue-500/30 p-0.5 shrink-0 overflow-hidden flex items-center justify-center">
+            {renderUserAvatar(currentUser?.avatar || user?.avatar, 'w-9 h-9')}
+            <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-white dark:border-slate-900" title="Aktif"></span>
           </div>
           <div className="min-w-0 flex-1">
-            <h3 className="font-bold text-xs sm:text-sm text-[#0F172A] dark:text-[#F1F5F9] truncate" title={user?.nama || 'Pengguna SIPJAM'}>
+            <h3 className="font-bold text-xs text-slate-900 dark:text-slate-100 truncate" title={user?.nama || 'Pengguna SIPJAM'}>
               {user?.nama || 'Pengguna SIPJAM'}
             </h3>
-            <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
-              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
-                isSuperadmin
-                  ? 'neu-inset text-amber-800 dark:text-amber-300'
-                  : isDinas
-                  ? 'neu-inset text-sky-800 dark:text-sky-300'
-                  : isAdmin
-                  ? 'neu-inset text-blue-800 dark:text-blue-300'
-                  : isTataUsaha
-                  ? 'neu-inset text-teal-800 dark:text-teal-300'
-                  : isOrangTua
-                  ? 'neu-inset text-sky-800 dark:text-sky-300'
-                  : isSiswa
-                  ? 'neu-inset text-[#0F766E] dark:text-teal-300'
-                  : isBk
-                  ? 'neu-inset text-rose-800 dark:text-rose-300'
-                  : isKepalaSekolah
-                  ? 'neu-inset text-amber-900 dark:text-amber-300'
-                  : isWaliKelas
-                  ? 'neu-inset text-teal-800 dark:text-teal-300'
-                  : 'neu-inset text-[#0F766E] dark:text-teal-300'
-              }`}>
-                <i className={`fa-solid ${isSuperadmin ? 'fa-crown' : isDinas ? 'fa-building-columns' : isAdmin ? 'fa-user-shield' : isTataUsaha ? 'fa-id-card-clip' : isOrangTua ? 'fa-people-roof' : isSiswa ? 'fa-user-graduate' : isBk ? 'fa-heart-pulse' : isKepalaSekolah ? 'fa-user-tie' : 'fa-chalkboard-user'} text-[9px]`}></i>
-                {isSuperadmin ? 'Superadmin' : isDinas ? 'Dinas Pendidikan' : isAdmin ? 'Administrator' : isTataUsaha ? 'Tata Usaha' : isOrangTua ? 'Orang Tua' : isSiswa ? 'Siswa' : isBk ? 'Guru BK' : isKepalaSekolah ? formatKepalaSekolahLabel(statusKepalaSekolah) : isWaliKelas ? 'Guru (Wali Kelas)' : 'Guru'}
-              </span>
-              {(user?.username || user?.nip) && (
-                <span className="text-[10px] text-slate-600 dark:text-slate-400 font-mono truncate max-w-[85px]" title={user?.username || user?.nip}>
-                  {user?.username || user?.nip}
-                </span>
-              )}
-              {isDinas && user?.kota_kabupaten && (
-                <div className="w-full text-[10px] text-sky-700 dark:text-sky-300 font-semibold truncate mt-1 flex items-center gap-1">
-                  <i className="fa-solid fa-map-location-dot text-[10px] text-[#0F766E] dark:text-teal-400"></i>
-                  <span>Wilayah: {user.kota_kabupaten}</span>
-                </div>
-              )}
-            </div>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+              {currentRoleLabel}
+              {(user?.username || user?.nip) ? ` · ${user?.username || user?.nip}` : ''}
+            </p>
           </div>
         </ClayCard>
-      ) : (
-        <div className="mb-3 flex justify-center">
-          <div className="relative w-10 h-10 rounded-full neu-inset p-0.5 shrink-0 overflow-hidden flex items-center justify-center" title={user?.nama || 'Pengguna SIPJAM'}>
-            {renderUserAvatar(currentUser?.avatar || user?.avatar, 'w-9 h-9')}
-          </div>
-        </div>
       )}
 
       {(isSuperadmin || isDinas) && !isCollapsed && (
-        <div className="mb-3 p-2.5 rounded-2xl neu-inset">
-          <div className="text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1 flex items-center gap-1">
-            <i className="fa-solid fa-satellite-dish text-[#0F766E] dark:text-teal-400"></i> {isDinas ? 'Sekolah Binaan:' : 'Sekolah yang Dipantau:'}
+        <div className="mb-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80">
+          <div className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+            <i className="fa-solid fa-satellite-dish text-[#2563EB] dark:text-blue-400"></i> {isDinas ? 'Sekolah Binaan:' : 'Sekolah Dipantau:'}
           </div>
           <select
             aria-label="Ganti Sekolah yang Dipantau di Sidebar"
@@ -1063,7 +1045,7 @@ export default function AppScreen({
                 }
               }
             }}
-            className="w-full text-xs font-semibold py-1.5 px-2.5 rounded-xl neu-input cursor-pointer"
+            className="w-full text-xs font-semibold py-1.5 px-2.5 rounded-lg neu-input cursor-pointer"
           >
             <option value="">{isDinas ? '🌐 Ringkasan Wilayah' : '🌐 Master Platform (Semua)'}</option>
             {(isDinas
@@ -1082,7 +1064,13 @@ export default function AppScreen({
         </div>
       )}
 
-      <div className={`space-y-1.5 flex-1 min-h-0 overflow-y-auto py-1.5 custom-scroll ${isCollapsed ? 'px-1' : 'px-1'}`}>
+      {!isCollapsed && (
+        <p className="px-3 mb-1.5 text-[11px] font-semibold text-slate-400 dark:text-slate-500 tracking-wide">
+          Ruang kerja
+        </p>
+      )}
+
+      <div className={`space-y-1 flex-1 min-h-0 overflow-y-auto py-1 custom-scroll ${isCollapsed ? 'px-0.5' : 'px-0.5'}`}>
         {consolidatedMenuItems.map(item => {
           const isActive = currentView === item.id;
           return (
@@ -1094,24 +1082,24 @@ export default function AppScreen({
                 data-tour={(item as any).dataTour || item.id}
                 onClick={() => handleNavigation(item.id)}
                 title={isCollapsed ? item.label : undefined}
-                className={`w-full text-left ${isCollapsed ? 'px-2 justify-center' : 'px-3 justify-between'} py-2.5 min-h-[44px] text-xs font-bold rounded-2xl flex items-center gap-2.5 transition-all duration-150 select-none cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] dark:focus-visible:ring-teal-400 ${
+                className={`w-full text-left ${isCollapsed ? 'px-2 justify-center' : 'px-3 justify-between'} py-2.5 min-h-[42px] text-[13px] rounded-xl flex items-center gap-2.5 transition-colors duration-150 select-none cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] dark:focus-visible:ring-blue-400 ${
                   isActive
-                    ? 'neu-inset text-[#0F766E] dark:text-teal-300 ring-1 ring-[#0F766E]/35 dark:ring-teal-400/35'
-                    : 'text-slate-700 hover:bg-slate-900/5 dark:text-slate-200 dark:hover:bg-white/5 border border-transparent'
+                    ? 'bg-blue-50 text-[#2563EB] dark:bg-blue-500/15 dark:text-blue-400 font-semibold'
+                    : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/70 dark:hover:text-white font-medium'
                 }`}
               >
                 <span className={`flex items-center gap-2.5 min-w-0 ${isCollapsed ? 'justify-center' : 'truncate'}`}>
-                  <span className={`w-7 h-7 rounded-xl flex items-center justify-center shrink-0 ${
+                  <span className={`w-5 h-5 flex items-center justify-center shrink-0 ${
                     isActive
-                      ? 'bg-[#0F766E] text-white dark:bg-teal-500 dark:text-slate-950'
-                      : 'neu-card-sm text-slate-600 dark:text-slate-300'
+                      ? 'text-[#2563EB] dark:text-blue-400'
+                      : 'text-slate-400 dark:text-slate-400'
                   }`}>
-                    <i className={`fa-solid ${item.icon} text-xs`}></i>
+                    <i className={`fa-solid ${item.icon} text-[13px]`}></i>
                   </span>
                   {!isCollapsed && <span className="truncate">{item.label}</span>}
                 </span>
                 {!isCollapsed && item.badge !== undefined && item.badge !== null && item.badge !== '' && (
-                  <span className="px-2 py-0.5 text-[10px] font-extrabold rounded-full shrink-0 neu-inset text-[#0F766E] dark:text-teal-300">
+                  <span className="px-2 py-0.5 text-[10px] font-bold rounded-full shrink-0 bg-blue-100 text-[#2563EB] dark:bg-blue-500/20 dark:text-blue-300">
                     {typeof item.badge === 'number' && item.badge > 99 ? '99+' : item.badge}
                   </span>
                 )}
@@ -1120,48 +1108,75 @@ export default function AppScreen({
           );
         })}
 
-        <div className="pt-2 mt-2 border-t border-slate-300/50 dark:border-slate-700/50 space-y-1.5">
-          {!isTataUsaha && !isBk && !isOrangTua && !isSiswa && (
+        {!isTataUsaha && !isBk && !isOrangTua && !isSiswa && (
+          <div className="pt-2 mt-2 border-t border-slate-200/70 dark:border-slate-800 space-y-1">
             <button
               type="button"
               onClick={() => { setSidebarOpen(false); setIsAccountModalOpen(true); }}
               title={isCollapsed ? 'Pengaturan Akun' : undefined}
-              className={`w-full text-left ${isCollapsed ? 'px-2 justify-center' : 'px-3'} py-2.5 min-h-[44px] text-xs font-bold rounded-2xl flex items-center gap-2.5 text-slate-700 hover:bg-slate-900/5 dark:text-slate-200 dark:hover:bg-white/5 transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] dark:focus-visible:ring-teal-400`}
+              className={`w-full text-left ${isCollapsed ? 'px-2 justify-center' : 'px-3'} py-2.5 min-h-[42px] text-[13px] font-medium rounded-xl flex items-center gap-2.5 text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/70 dark:hover:text-white transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]`}
             >
-              <span className="w-7 h-7 rounded-xl neu-card-sm flex items-center justify-center text-sky-700 dark:text-sky-300 shrink-0">
-                <i className="fa-solid fa-user-gear text-xs"></i>
+              <span className="w-5 h-5 flex items-center justify-center text-slate-400 shrink-0">
+                <i className="fa-solid fa-user-gear text-[13px]"></i>
               </span>
               {!isCollapsed && <span>Pengaturan Akun</span>}
             </button>
-          )}
-          {!isTataUsaha && (
+            {!isSuperadmin && (
+              <button
+                type="button"
+                onClick={() => { setTourOpen(true); setSidebarOpen(false); }}
+                title={isCollapsed ? 'Lihat Tutorial Interaktif' : undefined}
+                className={`w-full text-left ${isCollapsed ? 'px-2 justify-center' : 'px-3'} py-2.5 min-h-[42px] text-[13px] font-medium rounded-xl flex items-center gap-2.5 text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/70 dark:hover:text-white transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]`}
+              >
+                <span className="w-5 h-5 flex items-center justify-center text-slate-400 shrink-0">
+                  <i className="fa-solid fa-compass text-[13px]"></i>
+                </span>
+                {!isCollapsed && <span className="truncate">Tur Interaktif</span>}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Bottom Anchored "Perlu panduan?" Card (Verval PTK Style) */}
+      {!isTataUsaha && (
+        <div className="pt-3 mt-2 border-t border-slate-200/70 dark:border-slate-800 shrink-0 space-y-2.5">
+          {!isCollapsed ? (
             <button
               type="button"
               onClick={() => { setTutorialModalOpen(true); setSidebarOpen(false); }}
-              className={`clay-btn clay-btn-mint w-full ${isCollapsed ? 'justify-center px-2' : 'justify-start px-3'} gap-2.5 py-2.5 min-h-[44px] rounded-2xl text-xs font-bold`}
+              className="w-full text-left rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800/50 hover:border-blue-300 dark:hover:border-blue-500/50 hover:bg-blue-50/30 dark:hover:bg-blue-500/10 p-3 flex items-center justify-between gap-2.5 transition-colors cursor-pointer group"
               title="Buka panduan & tutorial lengkap seluruh menu"
             >
-              <span className="w-7 h-7 rounded-xl neu-inset flex items-center justify-center text-[#0F766E] dark:text-teal-300 shrink-0">
-                <i className="fa-solid fa-book-bookmark text-xs"></i>
-              </span>
-              {!isCollapsed && <span className="truncate">Panduan & Tutorial</span>}
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 group-hover:bg-blue-50 group-hover:text-[#2563EB] flex items-center justify-center shrink-0 transition-colors">
+                  <i className="fa-solid fa-book-open text-xs"></i>
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-slate-800 dark:text-slate-100 leading-tight truncate">Perlu panduan?</p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight truncate mt-0.5">Pelajari alur layanan SIPJAM</p>
+                </div>
+              </div>
+              <i className="fa-solid fa-arrow-up rotate-45 text-[11px] text-slate-400 group-hover:text-[#2563EB] shrink-0 transition-colors"></i>
             </button>
-          )}
-          {!isSuperadmin && !isTataUsaha && (
+          ) : (
             <button
               type="button"
-              onClick={() => { setTourOpen(true); setSidebarOpen(false); }}
-              className={`clay-btn clay-btn-amber w-full ${isCollapsed ? 'justify-center px-2' : 'justify-start px-3'} gap-2.5 py-2.5 min-h-[44px] rounded-2xl text-xs font-semibold`}
-              title="Buka kembali panduan tutorial interaktif"
+              onClick={() => { setTutorialModalOpen(true); setSidebarOpen(false); }}
+              className="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-500 hover:text-[#2563EB] hover:border-blue-300 transition-colors cursor-pointer"
+              title="Perlu panduan? Buka tutorial lengkap"
+              aria-label="Panduan"
             >
-              <span className="w-7 h-7 rounded-xl neu-inset flex items-center justify-center text-amber-700 dark:text-amber-300 shrink-0">
-                <i className="fa-solid fa-graduation-cap text-xs"></i>
-              </span>
-              {!isCollapsed && <span className="truncate">Lihat Tutorial Lagi</span>}
+              <i className="fa-solid fa-book-open text-xs"></i>
             </button>
           )}
+          {!isCollapsed && (
+            <p className="px-1 text-[10px] leading-snug text-slate-400 dark:text-slate-500 truncate">
+              {schoolData?.nama || 'SIPJAM · Sistem Informasi Sekolah'}
+            </p>
+          )}
         </div>
-      </div>
+      )}
     </div>
   );
 
@@ -1170,17 +1185,17 @@ export default function AppScreen({
       {/* Desktop Persistent Sidebar (>= 1024px) */}
       <aside
         aria-label="Navigasi Utama Desktop"
-        className={`hidden lg:flex fixed top-0 left-0 bottom-0 z-40 flex-col neu-shell-surface border-r p-4 transition-all duration-200 print:hidden no-print ${
-          desktopSidebarCollapsed ? 'w-[78px]' : 'w-64'
+        className={`hidden lg:flex fixed top-0 left-0 bottom-0 z-40 flex-col neu-shell-surface border-r border-slate-200/90 dark:border-slate-800 p-4 transition-all duration-200 print:hidden no-print ${
+          desktopSidebarCollapsed ? 'w-[76px]' : 'w-64'
         }`}
       >
         {renderSidebarInner(desktopSidebarCollapsed, false)}
       </aside>
 
-      <header className={`neu-shell-surface px-3 sm:px-6 py-2.5 sm:py-3 flex justify-between items-center gap-2 shrink-0 z-30 fixed top-0 right-0 left-0 shadow-[0_2px_10px_rgba(15,23,42,0.06)] dark:shadow-[0_4px_14px_rgba(0,0,0,0.45)] border-b transition-all duration-200 print:hidden no-print ${
-        desktopSidebarCollapsed ? 'lg:left-[78px]' : 'lg:left-64'
+      <header className={`neu-shell-surface px-3 sm:px-6 h-16 flex justify-between items-center gap-2 shrink-0 z-30 fixed top-0 right-0 left-0 border-b border-slate-200/90 dark:border-slate-800 transition-all duration-200 print:hidden no-print ${
+        desktopSidebarCollapsed ? 'lg:left-[76px]' : 'lg:left-64'
       }`}>
-        <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
             <button
               type="button"
               data-tour="hamburger-btn"
@@ -1192,19 +1207,20 @@ export default function AppScreen({
                 }
               }}
               aria-label="Buka atau Lipat Menu Navigasi"
-              className="clay-btn btn-click w-10 h-11 sm:w-10 sm:h-10 rounded-2xl flex items-center justify-center text-[#0F172A] dark:text-[#F1F5F9] shrink-0"
+              className="w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-200 transition-colors cursor-pointer shrink-0"
             >
                 <i className="fa-solid fa-bars text-sm"></i>
             </button>
-            <button type="button" onClick={() => handleNavigation(defaultHomeView)} className="text-left min-w-0 truncate text-sm md:text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] cursor-pointer tracking-tight focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] dark:focus-visible:ring-teal-400 rounded-lg px-1">
-              <span className="lg:hidden">
-                SIPJAM <span className="text-[#0F766E] dark:text-teal-400 font-black">
-                  {isSuperadmin ? 'Superadmin' : isDinas ? 'Dinas Pendidikan' : (schoolData?.nama || 'Sekolah')}
-                </span>
+            <button type="button" onClick={() => handleNavigation(defaultHomeView)} className="text-left min-w-0 truncate text-sm font-semibold text-slate-900 dark:text-slate-100 cursor-pointer tracking-tight focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] rounded-lg px-1">
+              <span className="lg:hidden inline-flex items-center gap-1.5">
+                <span className="text-[#2563EB] dark:text-blue-400 font-extrabold">SIPJAM</span>
+                <span className="text-slate-300 dark:text-slate-600">/</span>
+                <span className="truncate font-bold text-slate-800 dark:text-slate-100">{activeBreadcrumbLabel}</span>
               </span>
-              <span className="hidden lg:inline-flex items-center gap-2">
-                <span className="text-[#0F766E] dark:text-teal-400 font-black">{activeMenuItem?.label || 'Dashboard'}</span>
-                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">&bull; {isSuperadmin ? 'Superadmin' : isDinas ? 'Dinas Pendidikan' : (schoolData?.nama || 'Sekolah')}</span>
+              <span className="hidden lg:inline-flex items-center gap-2 text-[13px]">
+                <span className="text-slate-500 dark:text-slate-400 font-medium">SIPJAM</span>
+                <i className="fa-solid fa-chevron-right text-[9px] text-slate-400"></i>
+                <span className="text-slate-900 dark:text-slate-100 font-bold">{activeBreadcrumbLabel}</span>
               </span>
             </button>
             {(isSuperadmin || isDinas) && (
@@ -1225,7 +1241,7 @@ export default function AppScreen({
                       }
                     }
                   }}
-                  className="neu-input text-[11px] font-semibold py-1.5 px-2.5 rounded-xl cursor-pointer max-w-[180px] truncate"
+                  className="neu-input text-[11px] font-semibold py-1.5 px-2.5 rounded-lg cursor-pointer max-w-[180px] truncate"
                   title="Ganti Sekolah yang Dipantau"
                 >
                   <option value="">{isDinas ? '🌐 Ringkasan Wilayah' : '🌐 Master Platform'}</option>
@@ -1246,18 +1262,27 @@ export default function AppScreen({
             )}
         </div>
 
-        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              title={theme === 'dark' ? 'Beralih ke Mode Terang' : 'Beralih ke Mode Gelap'}
+              aria-label={theme === 'dark' ? 'Beralih ke Mode Terang' : 'Beralih ke Mode Gelap'}
+              className="w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-200 transition-colors cursor-pointer"
+            >
+                <i className={`fa-solid ${theme === 'dark' ? 'fa-sun text-amber-400' : 'fa-sun text-slate-600'} text-sm`}></i>
+            </button>
             {/* Broadcast Bell with Shake Animation and Unread Count Badge */}
             <button
               type="button"
               onClick={() => setBroadcastModalOpen(true)}
-              className="clay-btn btn-click relative w-10 h-11 sm:w-10 sm:h-10 rounded-2xl flex items-center justify-center text-[#0F172A] dark:text-[#F1F5F9]"
+              className="relative w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-200 transition-colors cursor-pointer"
               title="Pengumuman Siaran"
               aria-label="Pengumuman Siaran"
             >
               <i
                 className={`fa-solid fa-bell text-sm ${
-                  unreadCount > 0 ? 'text-amber-600 dark:text-amber-400 animate-bell-shake' : 'text-slate-700 dark:text-slate-300'
+                  unreadCount > 0 ? 'text-amber-500 animate-bell-shake' : 'text-slate-600 dark:text-slate-300'
                 }`}
               ></i>
               {unreadCount > 0 && (
@@ -1266,28 +1291,36 @@ export default function AppScreen({
                 </span>
               )}
             </button>
+            {!isTataUsaha && (
+              <button
+                type="button"
+                onClick={() => setTutorialModalOpen(true)}
+                className="hidden sm:inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                title="Buka Panduan"
+              >
+                <i className="fa-regular fa-circle-question text-sm text-slate-500 dark:text-slate-400"></i>
+                <span>Panduan</span>
+              </button>
+            )}
+            <span className="hidden sm:block h-6 w-px bg-slate-200 dark:bg-slate-700 mx-0.5" aria-hidden="true" />
             <button
               type="button"
               onClick={() => setIsAccountModalOpen(true)}
-              className="clay-btn btn-click w-10 h-11 sm:w-10 sm:h-10 rounded-2xl flex items-center justify-center p-1"
+              className="flex items-center gap-2.5 pl-1 pr-2 py-1 rounded-xl hover:bg-slate-100/80 dark:hover:bg-slate-800/80 transition-colors cursor-pointer"
               title="Pengaturan Akun & Profil"
               aria-label="Pengaturan Akun & Profil"
             >
-              <span className="w-7 h-7 rounded-xl overflow-hidden flex items-center justify-center">
-                {renderUserAvatar(currentUser?.avatar, 'w-7 h-7')}
+              <span className="w-8 h-8 rounded-full bg-blue-50 dark:bg-blue-500/15 ring-1 ring-blue-100 dark:ring-blue-500/30 overflow-hidden flex items-center justify-center shrink-0">
+                {renderUserAvatar(currentUser?.avatar, 'w-8 h-8')}
               </span>
+              <span className="hidden md:flex flex-col text-left leading-tight max-w-[140px]">
+                <span className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">{user?.nama || 'Pengguna'}</span>
+                <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">{currentRoleLabel}</span>
+              </span>
+              <i className="hidden md:inline fa-solid fa-chevron-down text-[10px] text-slate-400"></i>
             </button>
-            <button
-              type="button"
-              onClick={toggleTheme}
-              title={theme === 'dark' ? 'Beralih ke Mode Terang' : 'Beralih ke Mode Gelap'}
-              aria-label={theme === 'dark' ? 'Beralih ke Mode Terang' : 'Beralih ke Mode Gelap'}
-              className="clay-btn btn-click w-10 h-11 sm:w-10 sm:h-10 rounded-2xl flex items-center justify-center text-[#0F172A] dark:text-[#F1F5F9]"
-            >
-                <i className={`fa-solid ${theme === 'dark' ? 'fa-sun text-amber-400' : 'fa-moon text-slate-700'} text-sm`}></i>
-            </button>
-            <ClayButton variant="rose" size="sm" onClick={onLogout} aria-label="Keluar" className="btn-click min-h-[44px] sm:min-h-[40px]" icon={<i className="fa-solid fa-power-off text-xs"></i>}>
-                <span className="hidden sm:inline">Keluar</span>
+            <ClayButton variant="rose" size="sm" onClick={onLogout} aria-label="Keluar" className="btn-click min-h-[36px] sm:min-h-[36px] !rounded-lg !px-2.5" icon={<i className="fa-solid fa-power-off text-xs"></i>}>
+                <span className="hidden xl:inline">Keluar</span>
             </ClayButton>
         </div>
       </header>
@@ -1320,10 +1353,10 @@ export default function AppScreen({
                 key={item.id}
                 type="button"
                 onClick={() => handleNavigation(item.id)}
-                className={`flex flex-col items-center justify-center gap-0.5 min-h-[50px] px-1 py-1 rounded-2xl transition-colors cursor-pointer ${
+                className={`flex flex-col items-center justify-center gap-0.5 min-h-[50px] px-1 py-1 rounded-xl transition-colors cursor-pointer ${
                   isActive
-                    ? 'bg-[#0F766E]/12 dark:bg-teal-400/15 text-[#0F766E] dark:text-teal-300 font-extrabold'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-slate-200 font-semibold'
+                    ? 'bg-blue-50 dark:bg-blue-500/15 text-[#2563EB] dark:text-blue-400 font-bold'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 font-medium'
                 }`}
               >
                 <i className={`fa-solid ${item.icon} text-sm`}></i>
@@ -1344,7 +1377,7 @@ export default function AppScreen({
       </nav>
 
       <main className={`flex-grow overflow-y-auto custom-scroll w-full relative pt-20 pb-24 lg:pb-8 px-3 sm:px-6 lg:px-8 z-10 transition-all duration-200 ${
-        desktopSidebarCollapsed ? 'lg:pl-[calc(78px+2rem)]' : 'lg:pl-[calc(16rem+2rem)]'
+        desktopSidebarCollapsed ? 'lg:pl-[calc(76px+2rem)]' : 'lg:pl-[calc(16rem+2rem)]'
       }`}>
         <div className="max-w-[1440px] mx-auto">
         {/* Active Target School Banner for Dinas Drilldown */}
