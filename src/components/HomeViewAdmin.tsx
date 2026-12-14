@@ -1534,8 +1534,8 @@ export default function HomeViewAdmin({
           <div className="clay-card p-4 sm:p-5 space-y-3 rounded-3xl">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-xs sm:text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
-                  <i className="fa-solid fa-table-cells text-[#0F766E] dark:text-teal-400"></i> Matriks Status Harian Guru
+                <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                  <i className="fa-solid fa-table-cells text-[#2563EB] dark:text-blue-400"></i> Matriks Status Harian Guru
                 </h3>
                 <span className="text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] neu-inset px-2.5 py-0.5 rounded-full whitespace-normal break-words">
                   {dashboardDateStr}

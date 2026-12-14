@@ -874,27 +874,27 @@ export default function HomeViewGuru({
 
           {/* Kartu Akses Cepat Presensi Siswa untuk Wali Kelas */}
           {isWaliKelas && (
-            <div className="glass-card clay-card-mint p-4 sm:p-5 rounded-3xl">
+            <div className="portal-card p-4 sm:p-5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-[#0F766E] text-white flex items-center justify-center text-lg shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-500/15 text-[#2563EB] dark:text-blue-400 flex items-center justify-center text-base shrink-0">
                     <i className="fa-solid fa-user-shield"></i>
                   </div>
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="text-xs sm:text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                      <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100">
                         Presensi Siswa Kelas {assignedKelas || ''}
                       </h3>
-                      <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold ${
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                         isWaliIntervensiExpired 
                            ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300' 
-                          : 'bg-teal-500/15 text-[#0F766E] dark:text-teal-300'
+                          : 'bg-blue-50 dark:bg-blue-500/15 text-[#2563EB] dark:text-blue-300'
                       }`}>
                         <i className={`fa-solid ${isWaliIntervensiExpired ? 'fa-lock' : 'fa-clock'} mr-1`}></i>
                         {waliStatus.label}
                       </span>
                     </div>
-                    <p className="text-[11px] text-[#475569] dark:text-[#CBD5E1] mt-0.5">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                       {waliStatus.pesan}
                     </p>
                   </div>
@@ -902,7 +902,7 @@ export default function HomeViewGuru({
                 <button
                   type="button"
                   onClick={() => setView('view-rekap-siswa')}
-                  className="clay-btn clay-btn-primary btn-click px-4 py-2.5 min-h-[44px] rounded-2xl text-xs font-bold flex items-center justify-center gap-2 transition shrink-0"
+                  className="clay-btn clay-btn-primary btn-click px-4 py-2.5 min-h-[42px] rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition shrink-0"
                 >
                   <i className="fa-solid fa-pen-to-square"></i>
                   <span>Input Presensi Siswa</span>
@@ -994,14 +994,14 @@ export default function HomeViewGuru({
           {/* Desktop 2-Column Workspace: Status Tugas (Left) + Jadwal Mengajar (Right) */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
           {/* Section 2: Workflow Status Tracker (Status Tugas Hari Ini) */}
-          <div className="clay-card p-4 sm:p-5 rounded-3xl lg:col-span-5">
-            <h3 className="text-xs sm:text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] mb-3 flex items-center gap-2">
-              <i className="fa-solid fa-list-check text-[#0F766E] dark:text-teal-400"></i> Status Tugas Hari Ini
+          <div className="portal-card p-4 sm:p-5 lg:col-span-5">
+            <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 mb-3 flex items-center gap-2">
+              <i className="fa-solid fa-list-check text-[#2563EB] dark:text-blue-400"></i> Status Tugas Hari Ini
             </h3>
 
             {loadingState && !dailyState ? (
-              <div className="flex items-center justify-center py-6 text-[#475569] dark:text-[#CBD5E1]">
-                <i className="fa-solid fa-circle-notch fa-spin text-lg mr-2 text-[#0F766E] dark:text-teal-400"></i>
+              <div className="flex items-center justify-center py-6 text-slate-500 dark:text-slate-400">
+                <i className="fa-solid fa-circle-notch fa-spin text-lg mr-2 text-[#2563EB] dark:text-blue-400"></i>
                 <span className="text-xs">Memeriksa status...</span>
               </div>
             ) : steps.length === 0 ? (
@@ -1110,17 +1110,17 @@ export default function HomeViewGuru({
           */}
 
           {/* Section 3: Jadwal Mengajar Hari Ini Widget */}
-          <div className="clay-card p-4 sm:p-5 rounded-3xl lg:col-span-7">
+          <div className="portal-card p-4 sm:p-5 lg:col-span-7">
             <div className="flex items-center justify-between gap-2 mb-3">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl neu-inset text-[#0F766E] dark:text-teal-400 flex items-center justify-center text-sm">
+                <div className="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-500/15 text-[#2563EB] dark:text-blue-400 flex items-center justify-center text-sm">
                   <i className="fa-solid fa-calendar-day"></i>
                 </div>
                 <div>
-                  <h3 className="text-xs sm:text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] leading-none">
+                  <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 leading-none">
                     Jadwal Mengajar Hari Ini
                   </h3>
-                  <p className="text-[10px] text-[#475569] dark:text-[#94A3B8] mt-1">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
                     {dashboardDateStr}
                   </p>
                 </div>
@@ -1143,7 +1143,7 @@ export default function HomeViewGuru({
                         <i className="fa-solid fa-layer-group text-[9px]"></i> Campuran
                       </span>
                     )}
-                    <span className="bg-teal-500/15 text-[#0F766E] dark:text-teal-300 text-[10px] font-bold px-2.5 py-0.5 rounded-full font-num">
+                    <span className="bg-blue-50 dark:bg-blue-500/15 text-[#2563EB] dark:text-blue-300 text-[10px] font-bold px-2.5 py-0.5 rounded-full font-num">
                       {dailyState.jadwalKBM.length} Kelas
                     </span>
                   </>

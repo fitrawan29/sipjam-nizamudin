@@ -1225,14 +1225,14 @@ export default function HomeViewTU({
       )}
 
       {/* Section 2: Status Tugas Hari Ini (Workflow Status Tracker) */}
-      <div className="clay-card p-4 sm:p-5 rounded-3xl">
-        <h3 className="text-xs sm:text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] mb-3 flex items-center gap-2">
-          <i className="fa-solid fa-list-check text-[#0F766E] dark:text-teal-400"></i> Status Tugas Hari Ini
+      <div className="portal-card p-4 sm:p-5">
+        <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 mb-3 flex items-center gap-2">
+          <i className="fa-solid fa-list-check text-[#2563EB] dark:text-blue-400"></i> Status Tugas Hari Ini
         </h3>
 
         {loadingState ? (
-          <div className="flex items-center justify-center py-6 text-[#475569] dark:text-[#CBD5E1]">
-            <i className="fa-solid fa-circle-notch fa-spin text-lg mr-2 text-[#0F766E] dark:text-teal-400"></i>
+          <div className="flex items-center justify-center py-6 text-slate-500 dark:text-slate-400">
+            <i className="fa-solid fa-circle-notch fa-spin text-lg mr-2 text-[#2563EB] dark:text-blue-400"></i>
             <span className="text-xs">Memeriksa status tugas administrasi...</span>
           </div>
         ) : steps.length === 0 ? (
