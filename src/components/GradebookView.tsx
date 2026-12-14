@@ -554,6 +554,7 @@ export default function GradebookView({
   const [tpList, setTpList] = useState<TujuanPembelajaran[]>([]);
   const [selectedTpId, setSelectedTpId] = useState<string | null>(null);
   const [columnsList, setColumnsList] = useState<AsesmenKolom[]>([]);
+  const [columnsLoadedForTp, setColumnsLoadedForTp] = useState<string | null>(null);
   const [allSemesterColumns, setAllSemesterColumns] = useState<Record<string, AsesmenKolom[]>>({});
   const [semesterSumatifCols, setSemesterSumatifCols] = useState<AsesmenKolom[]>([]);
 
@@ -2019,6 +2020,7 @@ export default function GradebookView({
       }
 
       setColumnsList(cols);
+      setColumnsLoadedForTp(activeTpId);
       // Immediately synchronize semester column cache for reactive grade recalculation
       setAllSemesterColumns(prev => ({ ...prev, [activeTpId]: cols }));
     } catch (err) {
@@ -2031,6 +2033,7 @@ export default function GradebookView({
       fetchColumnsForActiveTP(selectedTpId);
     } else {
       setColumnsList([]);
+      setColumnsLoadedForTp(null);
     }
   }, [selectedTpId, fetchColumnsForActiveTP]);
 
@@ -2202,33 +2205,66 @@ export default function GradebookView({
     if (isLoadingGrades || !selectedMapel || !selectedKelas) {
       return;
     }
+    if (selectedTpId && columnsLoadedForTp !== selectedTpId) {
+      return;
+    }
     const draftKey = getGradebookDraftKey(sekolahId, selectedMapel, selectedKelas, selectedTpId);
     const draftScores = loadGradebookDraft(draftKey);
 
     if (draftScores && Object.keys(draftScores).length > 0) {
-      setGradesMap(prev => {
-        const next = { ...prev };
-        for (const [nisn, cols] of Object.entries(draftScores)) {
-          next[nisn] = { ...(next[nisn] || {}), ...cols };
-        }
-        return next;
-      });
+      const validColIds = new Set<string>();
+      columnsList.forEach(c => validColIds.add(c.id));
+      Object.values(allSemesterColumns).flat().forEach(c => validColIds.add(c.id));
+      semesterSumatifCols.forEach(c => validColIds.add(c.id));
 
-      setDirtyGrades(prev => {
-        const next = { ...prev };
-        for (const [nisn, cols] of Object.entries(draftScores)) {
-          for (const colId of Object.keys(cols)) {
-            next[`${nisn}_${colId}`] = true;
+      const sanitizedDraft: Record<string, Record<string, number | null>> = {};
+      let prunedAny = false;
+      for (const [nisn, cols] of Object.entries(draftScores)) {
+        for (const [colId, val] of Object.entries(cols)) {
+          if (validColIds.has(colId)) {
+            if (!sanitizedDraft[nisn]) sanitizedDraft[nisn] = {};
+            sanitizedDraft[nisn][colId] = val;
+          } else {
+            prunedAny = true;
           }
         }
-        return next;
-      });
+      }
 
-      setHasLocalDraft(true);
+      if (prunedAny) {
+        if (Object.keys(sanitizedDraft).length > 0) {
+          saveGradebookDraft(draftKey, sanitizedDraft);
+        } else {
+          clearGradebookDraft(draftKey);
+        }
+      }
+
+      if (Object.keys(sanitizedDraft).length > 0) {
+        setGradesMap(prev => {
+          const next = { ...prev };
+          for (const [nisn, cols] of Object.entries(sanitizedDraft)) {
+            next[nisn] = { ...(next[nisn] || {}), ...cols };
+          }
+          return next;
+        });
+
+        setDirtyGrades(prev => {
+          const next = { ...prev };
+          for (const [nisn, cols] of Object.entries(sanitizedDraft)) {
+            for (const colId of Object.keys(cols)) {
+              next[`${nisn}_${colId}`] = true;
+            }
+          }
+          return next;
+        });
+
+        setHasLocalDraft(true);
+      } else {
+        setHasLocalDraft(false);
+      }
     } else {
       setHasLocalDraft(false);
     }
-  }, [selectedTpId, selectedMapel, selectedKelas, isLoadingGrades, sekolahId]);
+  }, [selectedTpId, selectedMapel, selectedKelas, isLoadingGrades, sekolahId, columnsLoadedForTp, columnsList, allSemesterColumns, semesterSumatifCols]);
 
   // Debounced auto-save of dirty scores to localStorage
   useEffect(() => {
@@ -2427,6 +2463,7 @@ export default function GradebookView({
       });
 
       const savedDirtyKeys: string[] = [];
+      const staleDirtyKeys: string[] = [];
 
       dirtyKeys.forEach(key => {
         const lastUnderscore = key.lastIndexOf('_');
@@ -2438,6 +2475,10 @@ export default function GradebookView({
         if (!student) return;
 
         const col = colMap.get(colId);
+        if (!col) {
+          staleDirtyKeys.push(key);
+          return;
+        }
         const isSemesterCol = col && col.tp_id === null;
         const targetTpId = isSemesterCol ? null : (col?.tp_id || selectedTpId || null);
         if (!isSemesterCol && !targetTpId) return;
@@ -2462,28 +2503,92 @@ export default function GradebookView({
         savedDirtyKeys.push(key);
       });
 
-      if (recordsToUpsert.length === 0) {
+      let validRecords = recordsToUpsert;
+      let validDirtyKeys = savedDirtyKeys;
+
+      if (recordsToUpsert.length > 0) {
+        const candidateAsesmenIds = Array.from(new Set(recordsToUpsert.map(r => r.asesmen_id)));
+        let verifyColQuery = supabase
+          .from('asesmen_kolom')
+          .select('id, tp_id')
+          .in('id', candidateAsesmenIds);
+        if (sekolahId) {
+          verifyColQuery = verifyColQuery.eq('sekolah_id', sekolahId);
+        }
+        const { data: existingCols, error: verifyColErr } = await verifyColQuery;
+        if (verifyColErr) throw verifyColErr;
+
+        const existingColMap = new Map<string, { id: string; tp_id: string | null }>(
+          (existingCols || []).map((c: any) => [c.id, { id: c.id, tp_id: c.tp_id ?? null }])
+        );
+
+        validRecords = [];
+        validDirtyKeys = [];
+        recordsToUpsert.forEach((rec, idx) => {
+          const liveCol = existingColMap.get(rec.asesmen_id);
+          if (!liveCol) {
+            staleDirtyKeys.push(savedDirtyKeys[idx]);
+            return;
+          }
+          validRecords.push({
+            ...rec,
+            tp_id: liveCol.tp_id,
+          });
+          validDirtyKeys.push(savedDirtyKeys[idx]);
+        });
+      }
+
+      const draftKey = getGradebookDraftKey(sekolahId, selectedMapel, selectedKelas, selectedTpId);
+
+      if (validRecords.length === 0) {
+        if (staleDirtyKeys.length > 0) {
+          setDirtyGrades(prev => {
+            const updated = { ...prev };
+            staleDirtyKeys.forEach(k => delete updated[k]);
+            return updated;
+          });
+          clearGradebookDraft(draftKey);
+          setHasLocalDraft(false);
+          if (selectedTpId) await fetchColumnsForActiveTP(selectedTpId);
+          await fetchSemesterSumatifColumns();
+          showToast(
+            'Kolom Asesmen Sudah Dihapus',
+            'Perubahan nilai pada kolom asesmen yang sudah dihapus telah dibersihkan.',
+            'warning'
+          );
+        }
         setIsSaving(false);
         return;
       }
 
       const { error } = await supabase
         .from('nilai_siswa')
-        .upsert(recordsToUpsert, { onConflict: 'sekolah_id,asesmen_id,nisn' });
+        .upsert(validRecords, { onConflict: 'sekolah_id,asesmen_id,nisn' });
 
       if (error) throw error;
 
       // Clear local draft upon confirmed successful Supabase upsert
-      const draftKey = getGradebookDraftKey(sekolahId, selectedMapel, selectedKelas, selectedTpId);
       clearGradebookDraft(draftKey);
       setHasLocalDraft(false);
 
       setDirtyGrades(prev => {
         const updated = { ...prev };
-        savedDirtyKeys.forEach(k => delete updated[k]);
+        validDirtyKeys.forEach(k => delete updated[k]);
+        staleDirtyKeys.forEach(k => delete updated[k]);
         return updated;
       });
-      showToast('Nilai Berhasil Disimpan', `${recordsToUpsert.length} entri nilai telah tersimpan di database.`, 'success');
+
+      if (staleDirtyKeys.length > 0) {
+        if (selectedTpId) await fetchColumnsForActiveTP(selectedTpId);
+        await fetchSemesterSumatifColumns();
+        showToast(
+          'Nilai Berhasil Disimpan',
+          `${validRecords.length} entri nilai tersimpan (${staleDirtyKeys.length} entri dari kolom yang sudah dihapus diabaikan).`,
+          'success'
+        );
+      } else {
+        showToast('Nilai Berhasil Disimpan', `${validRecords.length} entri nilai telah tersimpan di database.`, 'success');
+      }
     } catch (err: any) {
       console.error('Error saving grades:', err);
       showToast('Gagal Menyimpan', err.message || 'Terjadi kesalahan saat menyimpan nilai.', 'error');
@@ -2799,6 +2904,29 @@ export default function GradebookView({
 
       if (error) throw error;
 
+      const deletedColIds = new Set<string>([
+        ...(allSemesterColumns[tp.id] || []).map(c => c.id),
+        ...columnsList.filter(c => c.tp_id === tp.id).map(c => c.id),
+      ]);
+      clearGradebookDraft(getGradebookDraftKey(sekolahId, selectedMapel, selectedKelas, tp.id));
+      setAllSemesterColumns(prev => {
+        const next = { ...prev };
+        delete next[tp.id];
+        return next;
+      });
+      if (deletedColIds.size > 0) {
+        setDirtyGrades(prev => {
+          const next = { ...prev };
+          Object.keys(next).forEach(k => {
+            const sep = k.lastIndexOf('_');
+            if (sep !== -1 && deletedColIds.has(k.substring(sep + 1))) {
+              delete next[k];
+            }
+          });
+          return next;
+        });
+      }
+
       showToast('Terhapus', 'Tujuan Pembelajaran telah dihapus.', 'success');
       await fetchTPs();
     } catch (err: any) {
@@ -2954,6 +3082,42 @@ export default function GradebookView({
         .eq('id', col.id);
 
       if (error) throw error;
+
+      setDirtyGrades(prev => {
+        const next = { ...prev };
+        Object.keys(next).forEach(k => {
+          if (k.endsWith(`_${col.id}`)) delete next[k];
+        });
+        return next;
+      });
+      if (col.tp_id) {
+        setAllSemesterColumns(prev => ({
+          ...prev,
+          [col.tp_id!]: (prev[col.tp_id!] || []).filter(c => c.id !== col.id),
+        }));
+      }
+      const draftKeysToPrune = Array.from(new Set([
+        getGradebookDraftKey(sekolahId, selectedMapel, selectedKelas, selectedTpId),
+        ...(col.tp_id ? [getGradebookDraftKey(sekolahId, selectedMapel, selectedKelas, col.tp_id)] : []),
+      ]));
+      draftKeysToPrune.forEach(dKey => {
+        const existingDraft = loadGradebookDraft(dKey);
+        if (!existingDraft) return;
+        const cleaned: Record<string, Record<string, number | null>> = {};
+        for (const [nisn, cols] of Object.entries(existingDraft)) {
+          for (const [cid, val] of Object.entries(cols)) {
+            if (cid !== col.id) {
+              if (!cleaned[nisn]) cleaned[nisn] = {};
+              cleaned[nisn][cid] = val;
+            }
+          }
+        }
+        if (Object.keys(cleaned).length > 0) {
+          saveGradebookDraft(dKey, cleaned);
+        } else {
+          clearGradebookDraft(dKey);
+        }
+      });
 
       showToast('Terhapus', `Kolom "${col.nama}" berhasil dihapus.`, 'success');
       if (col.tp_id === null) {
