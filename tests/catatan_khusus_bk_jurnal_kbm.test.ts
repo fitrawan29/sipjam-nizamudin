@@ -125,7 +125,7 @@ for (const token of [
   'status_bk TEXT NOT NULL DEFAULT',
   'tindak_lanjut_bk TEXT',
   'ditangani_oleh TEXT',
-  'jurnal_bk_id UUID REFERENCES public.jurnal_bk(id)',
+  'jurnal_bk_id UUID',
   'ENABLE ROW LEVEL SECURITY',
   'GRANT ALL ON public.catatan_khusus_bk',
   "NOTIFY pgrst, 'reload schema'",

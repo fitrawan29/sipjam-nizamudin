@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS public.catatan_khusus_bk (
     status_bk TEXT NOT NULL DEFAULT 'Baru' CHECK (status_bk IN ('Baru', 'Diproses', 'Selesai')),
     tindak_lanjut_bk TEXT,
     ditangani_oleh TEXT,
-    jurnal_bk_id UUID REFERENCES public.jurnal_bk(id) ON DELETE SET NULL,
+    jurnal_bk_id UUID,
     created_at TIMESTAMPTZ DEFAULT now(),
     updated_at TIMESTAMPTZ DEFAULT now()
 );
