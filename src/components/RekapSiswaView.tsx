@@ -1238,7 +1238,7 @@ export default function RekapSiswaView({
                           type="button"
                           disabled={isIntervensiExpired || isReadOnly}
                           onClick={() => handleSetAllWaliStatus('Hadir')}
-                          className="btn-click px-2.5 py-1.5 min-h-[34px] rounded-lg text-[10px] font-bold bg-green-500/15 text-green-700 hover:bg-green-500/25 dark:bg-green-900/40 dark:text-green-300 transition disabled:opacity-40 disabled:cursor-not-allowed"
+                          className="btn-click px-2.5 py-1.5 min-h-[40px] sm:min-h-[36px] rounded-lg text-[10px] font-bold bg-green-500/15 text-green-700 hover:bg-green-500/25 dark:bg-green-900/40 dark:text-green-300 transition disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                           Semua Hadir
                         </button>
@@ -1246,7 +1246,7 @@ export default function RekapSiswaView({
                           type="button"
                           disabled={isIntervensiExpired || isReadOnly}
                           onClick={() => handleSetAllWaliStatus('Sakit')}
-                          className="btn-click px-2.5 py-1.5 min-h-[34px] rounded-lg text-[10px] font-bold bg-yellow-500/15 text-yellow-700 hover:bg-yellow-500/25 dark:bg-yellow-900/40 dark:text-yellow-300 transition disabled:opacity-40 disabled:cursor-not-allowed"
+                          className="btn-click px-2.5 py-1.5 min-h-[40px] sm:min-h-[36px] rounded-lg text-[10px] font-bold bg-yellow-500/15 text-yellow-700 hover:bg-yellow-500/25 dark:bg-yellow-900/40 dark:text-yellow-300 transition disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                           Semua Sakit
                         </button>
@@ -1254,7 +1254,7 @@ export default function RekapSiswaView({
                           type="button"
                           disabled={isIntervensiExpired || isReadOnly}
                           onClick={() => handleSetAllWaliStatus('Izin')}
-                          className="btn-click px-2.5 py-1.5 min-h-[34px] rounded-lg text-[10px] font-bold bg-orange-500/15 text-orange-700 hover:bg-orange-500/25 dark:bg-orange-900/40 dark:text-orange-300 transition disabled:opacity-40 disabled:cursor-not-allowed"
+                          className="btn-click px-2.5 py-1.5 min-h-[40px] sm:min-h-[36px] rounded-lg text-[10px] font-bold bg-orange-500/15 text-orange-700 hover:bg-orange-500/25 dark:bg-orange-900/40 dark:text-orange-300 transition disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                           Semua Izin
                         </button>
@@ -1262,7 +1262,7 @@ export default function RekapSiswaView({
                           type="button"
                           disabled={isIntervensiExpired || isReadOnly}
                           onClick={() => handleSetAllWaliStatus('Alpa')}
-                          className="btn-click px-2.5 py-1.5 min-h-[34px] rounded-lg text-[10px] font-bold bg-rose-500/15 text-rose-700 hover:bg-rose-500/25 dark:bg-rose-900/40 dark:text-rose-300 transition disabled:opacity-40 disabled:cursor-not-allowed"
+                          className="btn-click px-2.5 py-1.5 min-h-[40px] sm:min-h-[36px] rounded-lg text-[10px] font-bold bg-rose-500/15 text-rose-700 hover:bg-rose-500/25 dark:bg-rose-900/40 dark:text-rose-300 transition disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                           Semua Alpa
                         </button>
@@ -1333,7 +1333,7 @@ export default function RekapSiswaView({
                                         type="button"
                                         disabled={isIntervensiExpired || isReadOnly}
                                         onClick={() => handleSetWaliStatus(siswa.nisn, st)}
-                                        className={`px-3 py-1.5 min-h-[34px] rounded-xl text-[10px] font-bold transition ${colorClasses} ${(isIntervensiExpired || isReadOnly) ? 'opacity-40 cursor-not-allowed' : ''}`}
+                                        className={`px-3 py-1.5 min-h-[40px] sm:min-h-[36px] rounded-xl text-[10px] font-bold transition ${colorClasses} ${(isIntervensiExpired || isReadOnly) ? 'opacity-40 cursor-not-allowed' : ''}`}
                                       >
                                         {st}
                                       </button>
@@ -1797,7 +1797,7 @@ export default function RekapSiswaView({
             {rekapData ? (
               <div id="hasil-rekap-siswa" className="flex flex-col gap-4 fade-in">
                   {/* Summary Metric Cards */}
-                  <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2.5 no-print">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5 no-print">
                       <div className="neu-card-sm p-2.5 rounded-xl text-center">
                           <div className="text-xs font-bold text-[#334155] dark:text-[#CBD5E1]">Total Siswa</div>
                           <div className="text-lg font-black font-num text-[#0F766E] dark:text-teal-400">{totalSiswa}</div>
@@ -1873,7 +1873,7 @@ export default function RekapSiswaView({
                             <tr>
                               <th rowSpan={rekapDates.length > 0 ? 2 : 1} className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center w-10">No</th>
                               <th rowSpan={rekapDates.length > 0 ? 2 : 1} className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black w-28">NISN</th>
-                              <th rowSpan={rekapDates.length > 0 ? 2 : 1} className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black min-w-[160px]">Nama Siswa</th>
+                              <th rowSpan={rekapDates.length > 0 ? 2 : 1} className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black min-w-[160px] sticky left-0 z-10 bg-gray-100 dark:bg-gray-700 print:static">Nama Siswa</th>
                               {rekapDates.length > 0 && (
                                 <th colSpan={rekapDates.length} className="px-2 py-1 border border-gray-300 dark:border-gray-600 print:border-black text-center text-[11px] uppercase tracking-wider bg-teal-500/10 dark:bg-teal-500/20 text-[#0F766E] dark:text-teal-300 print:bg-gray-100 print:text-black">
                                   Tanggal Pembelajaran
@@ -1912,7 +1912,7 @@ export default function RekapSiswaView({
                               <tr key={i} className="border-b border-slate-200/70 dark:border-slate-700/70 print:border-black hover:bg-slate-500/5 dark:hover:bg-slate-700/20 text-[#0F172A] dark:text-[#F1F5F9]">
                                 <td className="px-2 py-1.5 border border-slate-200/70 dark:border-slate-700/70 print:border-black text-center font-num">{i + 1}</td>
                                 <td className="px-2 py-1.5 border border-slate-200/70 dark:border-slate-700/70 print:border-black font-mono text-[11px] print:text-[8pt]">{s.nisn || '-'}</td>
-                                <td className="px-2 py-1.5 border border-slate-200/70 dark:border-slate-700/70 print:border-black font-semibold whitespace-nowrap">{s.nama_siswa}</td>
+                                <td className="px-2 py-1.5 border border-slate-200/70 dark:border-slate-700/70 print:border-black font-semibold whitespace-nowrap sticky left-0 z-10 bg-[var(--neu-surface)] print:static">{s.nama_siswa}</td>
                                 {rekapDates.map(d => {
                                   const code = s.dailyStatuses?.[d];
                                   const badgeClass =

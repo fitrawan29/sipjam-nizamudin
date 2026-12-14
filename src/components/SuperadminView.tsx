@@ -1409,7 +1409,7 @@ export default function SuperadminView({
           </div>
 
           {/* Quick Actions & Recent Satellite Schools */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {/* Quick Actions Panel */}
             <div className="glass-card p-5 rounded-2xl space-y-3">
               <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
@@ -1503,7 +1503,7 @@ export default function SuperadminView({
                     const isCurrentlyActive = activeTargetSchool?.id === sch.id;
 
                     return (
-                      <div key={sch.id} className="py-3 flex items-center justify-between gap-3">
+                      <div key={sch.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                         <div className="flex items-center gap-3 min-w-0">
                           <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
                             isCurrentlyActive
@@ -1516,15 +1516,15 @@ export default function SuperadminView({
                             <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] truncate">
                               {sch.nama}
                             </div>
-                            <div className="text-[11px] text-[#475569] dark:text-[#94A3B8] flex items-center gap-2">
+                            <div className="text-[11px] text-[#475569] dark:text-[#94A3B8] flex items-center gap-1.5 flex-wrap">
                               <span>NPSN: {sch.npsn || '-'}</span>
                               <span>•</span>
-                              <span>{sch.kota_kabupaten || 'Sulawesi Utara'}</span>
+                              <span className="truncate">{sch.kota_kabupaten || 'Sulawesi Utara'}</span>
                             </div>
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-2 shrink-0">
+                        <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap shrink-0 pl-12 sm:pl-0">
                           <span className="text-[10px] bg-sky-500/15 text-sky-800 dark:text-sky-300 px-2 py-0.5 rounded-full font-bold font-num">
                             {metrics.guruCount} Guru
                           </span>

@@ -2998,7 +2998,7 @@ export default function RekapJurnalView({
                           Total: {editAbsensiCounts.total || (editAbsensiCounts.hadir + editAbsensiCounts.izin + editAbsensiCounts.sakit + editAbsensiCounts.alpa)} siswa
                         </span>
                       </div>
-                      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2">
                         <div>
                           <label className="block text-[10px] font-bold text-[#334155] dark:text-[#CBD5E1] mb-0.5 text-center">
                             Jumlah

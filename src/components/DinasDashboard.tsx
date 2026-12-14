@@ -594,7 +594,7 @@ export const DinasDashboard: React.FC<DinasDashboardProps> = ({
         </ClayCard>
 
         {/* Card 5: Sekolah Perlu Perhatian */}
-        <ClayCard variant="rose" rounded="2xl" className="p-4 flex flex-col justify-between">
+        <ClayCard variant="rose" rounded="2xl" className="p-4 flex flex-col justify-between sm:col-span-2 lg:col-span-1">
           <div className="flex justify-between items-start">
             <div>
               <p className="text-[11px] font-bold text-rose-700 dark:text-rose-300 uppercase tracking-wider">
@@ -647,7 +647,7 @@ export const DinasDashboard: React.FC<DinasDashboardProps> = ({
             <button
               type="button"
               onClick={() => setStatusFilter('semua')}
-              className={`neu-btn px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+              className={`neu-btn px-3 py-2 min-h-[40px] rounded-xl text-xs font-bold transition-all ${
                 statusFilter === 'semua'
                   ? 'neu-btn-primary text-white'
                   : 'text-[#334155] dark:text-[#CBD5E1]'
@@ -658,7 +658,7 @@ export const DinasDashboard: React.FC<DinasDashboardProps> = ({
             <button
               type="button"
               onClick={() => setStatusFilter('aktif')}
-              className={`neu-btn px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+              className={`neu-btn px-3 py-2 min-h-[40px] rounded-xl text-xs font-bold transition-all ${
                 statusFilter === 'aktif'
                   ? 'neu-btn-primary text-white'
                   : 'text-emerald-700 dark:text-emerald-300'
@@ -669,7 +669,7 @@ export const DinasDashboard: React.FC<DinasDashboardProps> = ({
             <button
               type="button"
               onClick={() => setStatusFilter('perhatian')}
-              className={`neu-btn px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+              className={`neu-btn px-3 py-2 min-h-[40px] rounded-xl text-xs font-bold transition-all ${
                 statusFilter === 'perhatian'
                   ? 'neu-tab-active text-rose-700 dark:text-rose-300 ring-1 ring-rose-500/40'
                   : 'text-rose-700 dark:text-rose-300'
@@ -681,7 +681,7 @@ export const DinasDashboard: React.FC<DinasDashboardProps> = ({
               <button
                 type="button"
                 onClick={() => setStatusFilter('nonaktif')}
-                className={`neu-btn px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                className={`neu-btn px-3 py-2 min-h-[40px] rounded-xl text-xs font-bold transition-all ${
                   statusFilter === 'nonaktif'
                     ? 'neu-tab-active text-[#0F766E] dark:text-teal-300'
                     : 'text-[#475569] dark:text-[#94A3B8]'

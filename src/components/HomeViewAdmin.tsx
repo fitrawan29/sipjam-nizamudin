@@ -1178,9 +1178,9 @@ export default function HomeViewAdmin({
 
         {/* Unified White KPI Strip Card (Verval PTK Style) */}
         <div className="portal-card overflow-hidden">
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 divide-y sm:divide-y-0 lg:divide-x divide-slate-100 dark:divide-slate-800">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-px bg-slate-100 dark:bg-slate-800">
             {/* Total Guru */}
-            <div className="p-4 sm:p-5 flex items-start gap-3">
+            <div className="p-4 sm:p-5 flex items-start gap-3 bg-[var(--neu-surface)]">
               <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-500/15 text-[#2563EB] dark:text-blue-400 flex items-center justify-center text-sm shrink-0 mt-0.5">
                 <i className="fa-solid fa-users"></i>
               </div>
@@ -1192,7 +1192,7 @@ export default function HomeViewAdmin({
             </div>
 
             {/* Presensi Datang */}
-            <div className="p-4 sm:p-5 flex items-start gap-3">
+            <div className="p-4 sm:p-5 flex items-start gap-3 bg-[var(--neu-surface)]">
               <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-sm shrink-0 mt-0.5">
                 <i className="fa-solid fa-right-to-bracket"></i>
               </div>
@@ -1206,7 +1206,7 @@ export default function HomeViewAdmin({
             </div>
 
             {/* Jurnal Lengkap */}
-            <div className="p-4 sm:p-5 flex items-start gap-3">
+            <div className="p-4 sm:p-5 flex items-start gap-3 bg-[var(--neu-surface)]">
               <div className="w-9 h-9 rounded-xl bg-sky-50 dark:bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center text-sm shrink-0 mt-0.5">
                 <i className="fa-solid fa-book-journal-whills"></i>
               </div>
@@ -1220,7 +1220,7 @@ export default function HomeViewAdmin({
             </div>
 
             {/* Piket Selesai */}
-            <div className="p-4 sm:p-5 flex items-start gap-3">
+            <div className="p-4 sm:p-5 flex items-start gap-3 bg-[var(--neu-surface)]">
               <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center text-sm shrink-0 mt-0.5">
                 <i className="fa-solid fa-shield-halved"></i>
               </div>
@@ -1234,7 +1234,7 @@ export default function HomeViewAdmin({
             </div>
 
             {/* Presensi Pulang */}
-            <div className="p-4 sm:p-5 flex items-start gap-3 col-span-2 sm:col-span-1">
+            <div className="p-4 sm:p-5 flex items-start gap-3 col-span-2 lg:col-span-1 bg-[var(--neu-surface)]">
               <div className="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center text-sm shrink-0 mt-0.5">
                 <i className="fa-solid fa-right-from-bracket"></i>
               </div>
@@ -1268,7 +1268,7 @@ export default function HomeViewAdmin({
                   onClick={() => setView('view-admin-rekap')}
                   aria-label="Buka Laporan & Rekap"
                   title="Buka Laporan & Rekap"
-                  className="w-8 h-8 rounded-lg border border-slate-200 dark:border-slate-700 hover:border-blue-300 hover:text-[#2563EB] flex items-center justify-center text-slate-500 dark:text-slate-400 transition-colors cursor-pointer shrink-0"
+                  className="w-10 h-10 rounded-lg border border-slate-200 dark:border-slate-700 hover:border-blue-300 hover:text-[#2563EB] flex items-center justify-center text-slate-500 dark:text-slate-400 transition-colors cursor-pointer shrink-0"
                 >
                   <i className="fa-solid fa-arrow-up rotate-45 text-[11px]"></i>
                 </button>
@@ -1363,7 +1363,7 @@ export default function HomeViewAdmin({
                     onClick={() => setView('view-admin-verif')}
                     aria-label="Buka Pusat Verifikasi"
                     title="Buka Pusat Verifikasi"
-                    className="w-8 h-8 rounded-lg border border-slate-200 dark:border-slate-700 hover:border-blue-300 hover:text-[#2563EB] flex items-center justify-center text-slate-500 dark:text-slate-400 transition-colors cursor-pointer shrink-0"
+                    className="w-10 h-10 rounded-lg border border-slate-200 dark:border-slate-700 hover:border-blue-300 hover:text-[#2563EB] flex items-center justify-center text-slate-500 dark:text-slate-400 transition-colors cursor-pointer shrink-0"
                   >
                     <i className="fa-solid fa-arrow-up rotate-45 text-[11px]"></i>
                   </button>
@@ -1636,7 +1636,7 @@ export default function HomeViewAdmin({
                   <table className="min-w-full divide-y divide-slate-300/60 dark:divide-slate-700/60 text-xs">
                     <thead>
                       <tr className="neu-inset text-[#475569] dark:text-[#CBD5E1] text-[10px] uppercase font-extrabold tracking-wider">
-                        <th scope="col" className="py-2.5 px-3 text-left rounded-l-xl">Guru & Mapel</th>
+                        <th scope="col" className="py-2.5 px-3 text-left rounded-l-xl sticky left-0 z-10 bg-[var(--neu-inset)] print:static">Guru & Mapel</th>
                         <th scope="col" className="py-2.5 px-3 text-center">1. Presensi Datang</th>
                         <th scope="col" className="py-2.5 px-3 text-center">2. Pengisian Jurnal</th>
                         <th scope="col" className="py-2.5 px-3 text-center">3. Laporan Piket</th>
@@ -1658,7 +1658,7 @@ export default function HomeViewAdmin({
                         return (
                           <tr key={row.id} className="hover:bg-white/25 dark:hover:bg-white/5 transition">
                             {/* Guru Info */}
-                            <td className="py-3 px-3 whitespace-nowrap">
+                            <td className="py-3 px-3 whitespace-nowrap sticky left-0 z-10 bg-[var(--neu-surface)] print:static">
                               <div className="flex items-center gap-2.5">
                                 <div className="w-8 h-8 rounded-full neu-inset text-[#0F766E] dark:text-teal-300 flex items-center justify-center font-bold text-xs shrink-0">
                                   {row.nama_guru.charAt(0)}

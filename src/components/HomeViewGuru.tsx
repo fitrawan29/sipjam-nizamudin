@@ -735,7 +735,7 @@ export default function HomeViewGuru({
 
       {/* Monthly Stats Summary (Compact Pill Strip) */}
       {teacherWarnings?.stats && (
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
           <div className="portal-card p-3.5 flex flex-col items-center text-center">
             <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Presensi</span>
             <span className="text-lg font-extrabold font-num text-slate-900 dark:text-slate-100 mt-0.5">
@@ -782,9 +782,9 @@ export default function HomeViewGuru({
         </div>
 
         <div className="portal-card overflow-hidden">
-          <div className="grid grid-cols-2 sm:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 dark:divide-slate-800">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-px bg-slate-100 dark:bg-slate-800">
             {/* Hadir (H) */}
-            <div className="p-4 flex items-start gap-3">
+            <div className="p-4 flex items-start gap-3 bg-[var(--neu-surface)]">
               <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-sm shrink-0 mt-0.5">
                 <i className="fa-solid fa-user-check"></i>
               </div>
@@ -796,7 +796,7 @@ export default function HomeViewGuru({
             </div>
 
             {/* Dinas Luar (DL) */}
-            <div className="p-4 flex items-start gap-3">
+            <div className="p-4 flex items-start gap-3 bg-[var(--neu-surface)]">
               <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-500/15 text-[#2563EB] dark:text-blue-400 flex items-center justify-center text-sm shrink-0 mt-0.5">
                 <i className="fa-solid fa-briefcase"></i>
               </div>
@@ -808,7 +808,7 @@ export default function HomeViewGuru({
             </div>
 
             {/* Izin */}
-            <div className="p-4 flex items-start gap-3">
+            <div className="p-4 flex items-start gap-3 bg-[var(--neu-surface)]">
               <div className="w-9 h-9 rounded-xl bg-sky-50 dark:bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center text-sm shrink-0 mt-0.5">
                 <i className="fa-solid fa-envelope-open-text"></i>
               </div>
@@ -820,7 +820,7 @@ export default function HomeViewGuru({
             </div>
 
             {/* Sakit */}
-            <div className="p-4 flex items-start gap-3">
+            <div className="p-4 flex items-start gap-3 bg-[var(--neu-surface)]">
               <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center text-sm shrink-0 mt-0.5">
                 <i className="fa-solid fa-heart-pulse"></i>
               </div>
@@ -832,7 +832,7 @@ export default function HomeViewGuru({
             </div>
 
             {/* Alpa (A) */}
-            <div className="p-4 flex items-start gap-3 col-span-2 sm:col-span-1">
+            <div className="p-4 flex items-start gap-3 col-span-2 lg:col-span-1 bg-[var(--neu-surface)]">
               <div className="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center text-sm shrink-0 mt-0.5">
                 <i className="fa-solid fa-user-xmark"></i>
               </div>
@@ -981,7 +981,7 @@ export default function HomeViewGuru({
                     <button
                       type="button"
                       onClick={() => setView(item.targetView)}
-                      className="neu-btn neu-btn-rose btn-click text-[11px] font-bold px-3.5 py-2 min-h-[38px] rounded-xl shrink-0 flex items-center gap-1.5 self-start sm:self-center"
+                      className="neu-btn neu-btn-rose btn-click text-[11px] font-bold px-3.5 py-2 min-h-[44px] rounded-xl shrink-0 flex items-center gap-1.5 self-start sm:self-center"
                     >
                       <i className="fa-solid fa-pen-to-square text-[10px]"></i> Perbaiki
                     </button>
@@ -1074,7 +1074,7 @@ export default function HomeViewGuru({
                                 e.stopPropagation();
                                 setView(targetView);
                               }}
-                              className="neu-btn neu-btn-amber btn-click text-[10px] font-bold px-3 py-1.5 min-h-[36px] rounded-xl flex items-center gap-1 shrink-0 transition"
+                              className="neu-btn neu-btn-amber btn-click text-[10px] font-bold px-3 py-1.5 min-h-[40px] rounded-xl flex items-center gap-1 shrink-0 transition"
                             >
                               Buka <i className="fa-solid fa-arrow-right text-[8px]"></i>
                             </button>

@@ -2820,7 +2820,7 @@ export default function GuruJurnal({
                               <i className="fa-solid fa-pen-to-square text-[10px]"></i> Kelola Absensi Per Siswa
                             </button>
                           </div>
-                          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5">
                             <div>
                               <label className="block text-[10px] font-bold text-[#334155] dark:text-[#CBD5E1] mb-1 text-center">
                                 Jumlah

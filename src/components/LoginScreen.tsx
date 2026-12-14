@@ -252,7 +252,19 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
           </aside>
 
           {/* RIGHT: Crisp White Login Card */}
-          <div className="lg:col-span-6 flex flex-col items-center lg:items-end justify-center w-full">
+          <div className="lg:col-span-6 flex flex-col items-center lg:items-end justify-center w-full gap-4">
+            {/* Compact Tablet Welcome Strip (768px-1023px) */}
+            <div className="hidden md:flex lg:hidden w-full max-w-md portal-hero-banner p-4 items-center gap-3.5 select-none">
+              <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center text-white shrink-0">
+                <i className="fa-solid fa-building-columns text-base"></i>
+              </div>
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold text-blue-100/90">Portal Lingkungan Sekolah</p>
+                <p className="text-sm font-extrabold text-white leading-snug">
+                  Presensi, Jurnal Mengajar, Piket, BK &amp; E-Rapor terpadu.
+                </p>
+              </div>
+            </div>
             <div className="clay-card w-full max-w-md p-6 sm:p-8 rounded-2xl relative z-10 mx-auto lg:mx-0">
               <div className="text-center mb-6">
                 <div className="neu-card w-20 h-20 rounded-2xl flex items-center justify-center mx-auto mb-4 p-2">
@@ -316,7 +328,7 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
                     <button
                       type="button"
                       onClick={() => setShowPassword(prev => !prev)}
-                      className="absolute right-1.5 top-1/2 -translate-y-1/2 z-30 min-w-[40px] min-h-[40px] flex items-center justify-center text-slate-400 hover:text-[#2563EB] dark:text-slate-400 dark:hover:text-blue-400 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] transition-colors cursor-pointer"
+                      className="absolute right-1 top-1/2 -translate-y-1/2 z-30 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-400 hover:text-[#2563EB] dark:text-slate-400 dark:hover:text-blue-400 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] transition-colors cursor-pointer"
                       aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'}
                       title={showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'}
                     >
@@ -326,7 +338,7 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
                 </div>
 
                 <div className="flex items-center justify-between pt-0.5">
-                  <label className="flex items-center gap-2 cursor-pointer select-none text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white min-h-[38px]">
+                  <label className="flex items-center gap-2 cursor-pointer select-none text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white min-h-[44px]">
                     <input
                       type="checkbox"
                       checked={showPassword}

@@ -1192,7 +1192,7 @@ export default function AppScreen({
         {renderSidebarInner(desktopSidebarCollapsed, false)}
       </aside>
 
-      <header className={`neu-shell-surface px-3 sm:px-6 h-16 flex justify-between items-center gap-2 shrink-0 z-30 fixed top-0 right-0 left-0 border-b border-slate-200/90 dark:border-slate-800 transition-all duration-200 print:hidden no-print ${
+      <header className={`neu-shell-surface px-3 sm:px-6 min-h-16 py-2 flex justify-between items-center gap-2 shrink-0 z-30 fixed top-0 right-0 left-0 border-b border-slate-200/90 dark:border-slate-800 transition-all duration-200 print:hidden no-print ${
         desktopSidebarCollapsed ? 'lg:left-[76px]' : 'lg:left-64'
       }`}>
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
@@ -1207,7 +1207,7 @@ export default function AppScreen({
                 }
               }}
               aria-label="Buka atau Lipat Menu Navigasi"
-              className="w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-200 transition-colors cursor-pointer shrink-0"
+              className="w-10 h-10 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-200 transition-colors cursor-pointer shrink-0"
             >
                 <i className="fa-solid fa-bars text-sm"></i>
             </button>
@@ -1268,7 +1268,7 @@ export default function AppScreen({
               onClick={toggleTheme}
               title={theme === 'dark' ? 'Beralih ke Mode Terang' : 'Beralih ke Mode Gelap'}
               aria-label={theme === 'dark' ? 'Beralih ke Mode Terang' : 'Beralih ke Mode Gelap'}
-              className="w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-200 transition-colors cursor-pointer"
+              className="w-10 h-10 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-200 transition-colors cursor-pointer"
             >
                 <i className={`fa-solid ${theme === 'dark' ? 'fa-sun text-amber-400' : 'fa-sun text-slate-600'} text-sm`}></i>
             </button>
@@ -1276,7 +1276,7 @@ export default function AppScreen({
             <button
               type="button"
               onClick={() => setBroadcastModalOpen(true)}
-              className="relative w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-200 transition-colors cursor-pointer"
+              className="relative w-10 h-10 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-200 transition-colors cursor-pointer"
               title="Pengumuman Siaran"
               aria-label="Pengumuman Siaran"
             >
@@ -1319,7 +1319,7 @@ export default function AppScreen({
               </span>
               <i className="hidden md:inline fa-solid fa-chevron-down text-[10px] text-slate-400"></i>
             </button>
-            <ClayButton variant="rose" size="sm" onClick={onLogout} aria-label="Keluar" className="btn-click min-h-[36px] sm:min-h-[36px] !rounded-lg !px-2.5" icon={<i className="fa-solid fa-power-off text-xs"></i>}>
+            <ClayButton variant="rose" size="sm" onClick={onLogout} aria-label="Keluar" className="btn-click min-h-[40px] min-w-[40px] !rounded-lg !px-2.5" icon={<i className="fa-solid fa-power-off text-xs"></i>}>
                 <span className="hidden xl:inline">Keluar</span>
             </ClayButton>
         </div>
@@ -1343,9 +1343,9 @@ export default function AppScreen({
       {/* Mobile Bottom Navigation Bar (< 1024px) */}
       <nav
         aria-label="Navigasi Cepat Mobile"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-40 neu-shell-surface border-t px-1.5 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom,0px))] shadow-[0_-4px_16px_rgba(15,23,42,0.08)] dark:shadow-[0_-4px_18px_rgba(0,0,0,0.5)] print:hidden no-print"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 neu-shell-surface border-t px-2 sm:px-4 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom,0px))] shadow-[0_-4px_16px_rgba(15,23,42,0.08)] dark:shadow-[0_-4px_18px_rgba(0,0,0,0.5)] print:hidden no-print"
       >
-        <div className="grid grid-cols-5 gap-1 max-w-md mx-auto">
+        <div className="flex items-center justify-around gap-1 sm:gap-2 max-w-lg md:max-w-2xl mx-auto">
           {mobileBottomItems.map((item) => {
             const isActive = currentView === item.id;
             return (
@@ -1353,25 +1353,25 @@ export default function AppScreen({
                 key={item.id}
                 type="button"
                 onClick={() => handleNavigation(item.id)}
-                className={`flex flex-col items-center justify-center gap-0.5 min-h-[50px] px-1 py-1 rounded-xl transition-colors cursor-pointer ${
+                className={`flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 min-h-[52px] px-1.5 py-1 rounded-xl transition-colors cursor-pointer ${
                   isActive
                     ? 'bg-blue-50 dark:bg-blue-500/15 text-[#2563EB] dark:text-blue-400 font-bold'
                     : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 font-medium'
                 }`}
               >
-                <i className={`fa-solid ${item.icon} text-sm`}></i>
-                <span className="text-[10px] leading-tight truncate max-w-full">{item.label.split(' ')[0]}</span>
+                <i className={`fa-solid ${item.icon} text-sm sm:text-base`}></i>
+                <span className="text-[10px] sm:text-[11px] leading-tight truncate max-w-full">{item.label.split(' ')[0]}</span>
               </button>
             );
           })}
           <button
             type="button"
             onClick={() => setSidebarOpen(true)}
-            className="flex flex-col items-center justify-center gap-0.5 min-h-[50px] px-1 py-1 rounded-2xl text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-slate-200 font-semibold transition-colors cursor-pointer"
+            className="flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 min-h-[52px] px-1.5 py-1 rounded-2xl text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-slate-200 font-semibold transition-colors cursor-pointer"
             aria-label="Menu Lengkap"
           >
-            <i className="fa-solid fa-border-all text-sm"></i>
-            <span className="text-[10px] leading-tight">Menu</span>
+            <i className="fa-solid fa-border-all text-sm sm:text-base"></i>
+            <span className="text-[10px] sm:text-[11px] leading-tight">Menu</span>
           </button>
         </div>
       </nav>
@@ -1635,7 +1635,7 @@ export default function AppScreen({
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 dark:bg-black/70 animate-in fade-in"
           onClick={() => setBroadcastModalOpen(false)}
         >
-          <ClayCard rounded="3xl" className="w-full max-w-lg overflow-hidden flex flex-col max-h-[85vh]" onClick={(e) => e.stopPropagation()}>
+          <ClayCard rounded="3xl" className="w-full max-w-lg overflow-hidden flex flex-col max-h-[85dvh]" onClick={(e) => e.stopPropagation()}>
             {/* Modal Header */}
             <div className="px-5 py-4 bg-gradient-to-r from-[#0F766E] to-[#115E59] text-white flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
@@ -1669,7 +1669,7 @@ export default function AppScreen({
                 <button
                   type="button"
                   onClick={handleMarkAllAsRead}
-                  className="btn-click text-[11px] font-bold text-[#0F766E] dark:text-teal-300 hover:underline flex items-center gap-1 min-h-[36px] px-2"
+                  className="btn-click text-[11px] font-bold text-[#0F766E] dark:text-teal-300 hover:underline flex items-center gap-1 min-h-[44px] px-2"
                 >
                   <i className="fa-solid fa-check-double text-xs"></i> Tandai Semua Dibaca
                 </button>
@@ -1738,7 +1738,7 @@ export default function AppScreen({
                           <button
                             type="button"
                             onClick={() => handleMarkAsRead(ann.id)}
-                            className="btn-click text-[11px] font-bold text-[#0F766E] dark:text-teal-300 hover:underline flex items-center gap-1 min-h-[36px] px-2"
+                            className="btn-click text-[11px] font-bold text-[#0F766E] dark:text-teal-300 hover:underline flex items-center gap-1 min-h-[44px] px-2"
                           >
                             <i className="fa-solid fa-check"></i> Tandai Dibaca
                           </button>

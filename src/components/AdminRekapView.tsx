@@ -957,7 +957,7 @@ export default function AdminRekapView({
                   {/* ================================================================= */}
                   <div className={`${activeTab === 'analitik' ? 'block' : 'hidden'} no-print space-y-5`}>
                       {/* KPI Summary Metric Cards */}
-                      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
                           <div className="clay-card clay-card-mint p-3.5 rounded-2xl text-center">
                               <div className="text-xs font-bold text-[#0F766E] dark:text-teal-300">Total Hadir</div>
                               <div className="text-xl font-black font-num text-[#0F172A] dark:text-[#F1F5F9]">{totalHadirSemua}</div>
@@ -1132,7 +1132,7 @@ export default function AdminRekapView({
                   {/* ================================================================= */}
                   <div className={`${activeTab === 'tabel' ? 'block' : 'hidden'} space-y-5`}>
                       {/* Summary Metric Badges */}
-                      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 no-print">
+                      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 no-print">
                           <div className="clay-card clay-card-blue p-3.5 rounded-2xl text-center">
                               <div className="text-xs font-bold text-sky-700 dark:text-sky-300">Total Guru</div>
                               <div className="text-xl font-black font-num text-[#0F172A] dark:text-[#F1F5F9]">{totalGuru}</div>
@@ -1194,7 +1194,7 @@ export default function AdminRekapView({
                           <thead>
                             <tr className="bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white border-b border-gray-300 dark:border-gray-700 print:bg-gray-100 print:text-black print:border-black">
                               <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold w-10">No</th>
-                              <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black font-bold">Nama Guru</th>
+                              <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black font-bold sticky left-0 z-10 bg-gray-100 dark:bg-gray-800 print:static whitespace-nowrap">Nama Guru</th>
                               <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold text-slate-700 dark:text-slate-300 print:text-black">Wajib</th>
                               <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold text-green-700 dark:text-green-400 print:text-black">Hadir</th>
                               <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold text-blue-700 dark:text-blue-400 print:text-black">Dinas Luar</th>
@@ -1215,7 +1215,7 @@ export default function AdminRekapView({
                               return (
                                 <tr key={idx} className="border-b border-gray-200 dark:border-gray-700 print:border-black hover:bg-gray-50 dark:hover:bg-gray-800/50">
                                   <td className="px-2 py-1.5 border border-gray-200 dark:border-gray-700 print:border-black text-center font-medium font-num">{idx + 1}</td>
-                                  <td className="px-2 py-1.5 border border-gray-200 dark:border-gray-700 print:border-black font-semibold text-gray-900 dark:text-white print:text-black">{r.nama}</td>
+                                  <td className="px-2 py-1.5 border border-gray-200 dark:border-gray-700 print:border-black font-semibold text-gray-900 dark:text-white print:text-black sticky left-0 z-10 bg-[var(--neu-surface)] print:static whitespace-nowrap">{r.nama}</td>
                                   <td className="px-2 py-1.5 border border-gray-200 dark:border-gray-700 print:border-black text-center font-bold font-num text-slate-700 dark:text-slate-300 print:text-black">{r.totalWajib ?? 0}</td>
                                   <td className="px-2 py-1.5 border border-gray-200 dark:border-gray-700 print:border-black text-center font-bold font-num text-green-700 dark:text-green-400 print:text-black">{r.hadir || 0}</td>
                                   <td className="px-2 py-1.5 border border-gray-200 dark:border-gray-700 print:border-black text-center font-num text-blue-700 dark:text-blue-400 print:text-black">{r.dinasLuar || 0}</td>
@@ -1287,7 +1287,7 @@ export default function AdminRekapView({
                             <thead>
                               <tr className="bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white border-b border-gray-300 dark:border-gray-700 print:bg-gray-100 print:text-black print:border-black">
                                 <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold w-10">No</th>
-                                <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black font-bold">Nama Staf TU</th>
+                                <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black font-bold sticky left-0 z-10 bg-gray-100 dark:bg-gray-800 print:static whitespace-nowrap">Nama Staf TU</th>
                                 <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold text-slate-700 dark:text-slate-300 print:text-black">Wajib</th>
                                 <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold text-green-700 dark:text-green-400 print:text-black">Hadir</th>
                                 <th className="px-2 py-1.5 border border-gray-300 dark:border-gray-600 print:border-black text-center font-bold text-blue-700 dark:text-blue-400 print:text-black">Dinas Luar</th>
@@ -1306,7 +1306,7 @@ export default function AdminRekapView({
                                 return (
                                   <tr key={idx} className="border-b border-gray-200 dark:border-gray-700 print:border-black hover:bg-gray-50 dark:hover:bg-gray-800/50">
                                     <td className="px-2 py-1.5 border border-gray-200 dark:border-gray-700 print:border-black text-center font-medium font-num">{idx + 1}</td>
-                                    <td className="px-2 py-1.5 border border-gray-200 dark:border-gray-700 print:border-black font-semibold text-gray-900 dark:text-white print:text-black">{r.nama}</td>
+                                    <td className="px-2 py-1.5 border border-gray-200 dark:border-gray-700 print:border-black font-semibold text-gray-900 dark:text-white print:text-black sticky left-0 z-10 bg-[var(--neu-surface)] print:static whitespace-nowrap">{r.nama}</td>
                                     <td className="px-2 py-1.5 border border-gray-200 dark:border-gray-700 print:border-black text-center font-bold font-num text-slate-700 dark:text-slate-300 print:text-black">{r.totalWajib ?? 0}</td>
                                     <td className="px-2 py-1.5 border border-gray-200 dark:border-gray-700 print:border-black text-center font-bold font-num text-green-700 dark:text-green-400 print:text-black">{r.hadir || 0}</td>
                                     <td className="px-2 py-1.5 border border-gray-200 dark:border-gray-700 print:border-black text-center font-num text-blue-700 dark:text-blue-400 print:text-black">{r.dinasLuar || 0}</td>

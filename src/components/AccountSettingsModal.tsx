@@ -290,7 +290,7 @@ export default function AccountSettingsModal({
             type="button"
             aria-label="Tutup pengaturan akun"
             onClick={onClose}
-            className="w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center justify-center text-slate-500 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white transition shrink-0 cursor-pointer"
+            className="w-11 h-11 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center justify-center text-slate-500 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white transition shrink-0 cursor-pointer"
           >
             <i className="fa-solid fa-xmark text-sm"></i>
           </button>
@@ -501,14 +501,14 @@ export default function AccountSettingsModal({
             <button
               type="button"
               onClick={onClose}
-              className="clay-btn clay-btn-secondary px-4 py-2 text-xs font-semibold rounded-xl transition"
+              className="clay-btn clay-btn-secondary px-4 py-2.5 min-h-[44px] text-xs font-semibold rounded-xl transition"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="clay-btn clay-btn-primary px-5 py-2 text-xs font-bold text-white rounded-xl transition flex items-center gap-1.5 disabled:opacity-50"
+              className="clay-btn clay-btn-primary px-5 py-2.5 min-h-[44px] text-xs font-bold text-white rounded-xl transition flex items-center gap-1.5 disabled:opacity-50"
             >
               {saving ? (
                 <>

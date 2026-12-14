@@ -603,7 +603,7 @@ body.fade-out {
 /* iOS Safe Area Padding for Fixed Header & Main Viewport Clearance */
 @supports (padding-top: env(safe-area-inset-top)) {
   header.fixed.top-0 {
-    padding-top: calc(0.75rem + env(safe-area-inset-top, 0px));
+    padding-top: env(safe-area-inset-top, 0px);
   }
   main.pt-20 {
     padding-top: calc(5rem + env(safe-area-inset-top, 0px));
