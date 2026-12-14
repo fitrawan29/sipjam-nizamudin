@@ -40,7 +40,7 @@ export default function PreLoginSplash({ onFinish, durationMs = 1800 }: PreLogin
     <div
       id="pre-login-splash"
       data-testid="pre-login-splash"
-      className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#E6ECF2] dark:bg-[#1F242D] text-[#0F172A] dark:text-[#F1F5F9] overflow-hidden select-none transition-opacity duration-300 ${
+      className={`fixed inset-0 z-50 min-h-dvh flex flex-col items-center justify-center splash-canvas overflow-hidden select-none transition-opacity duration-300 ${
         isFadingOut ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
       onClick={(e) => {
@@ -48,36 +48,41 @@ export default function PreLoginSplash({ onFinish, durationMs = 1800 }: PreLogin
         e.stopPropagation();
       }}
     >
-      <div className="relative z-10 flex flex-col items-center text-center px-6">
-        {/* Extruded Neumorphic Brand Emblem */}
-        <div className="relative mb-7">
-          <div className="neu-card w-24 h-24 rounded-3xl flex items-center justify-center">
-            <div className="neu-inset w-16 h-16 rounded-2xl flex items-center justify-center">
-              <i className="fa-solid fa-graduation-cap text-3xl text-[#0F766E] dark:text-teal-400"></i>
+      <div className="relative z-10 flex flex-col items-center text-center px-6 splash-enter">
+        {/* Theme-Synced Brand Emblem */}
+        <div className="relative mb-6 sm:mb-7">
+          <div className="neu-card w-22 h-22 sm:w-24 sm:h-24 rounded-3xl flex items-center justify-center p-2.5">
+            <div className="splash-emblem-core w-full h-full rounded-2xl flex items-center justify-center text-white">
+              <i className="fa-solid fa-graduation-cap text-3xl sm:text-[34px]"></i>
             </div>
           </div>
         </div>
 
         {/* Brand Title with Wide Tracking */}
-        <h1 className="text-4xl font-extrabold tracking-widest text-[#0F172A] dark:text-[#F1F5F9] mb-2 fade-in">
+        <h1 className="text-3xl sm:text-4xl font-extrabold tracking-widest text-[var(--foreground)] mb-2 fade-in">
           SIPJAM
         </h1>
 
         {/* Educational Domain Subtitle */}
-        <p className="text-xs uppercase font-bold tracking-wider text-slate-600 dark:text-slate-400 max-w-xs text-center fade-in">
-          Sistem Informasi Presensi &amp; Jurnal Mengajar
+        <p className="text-[11px] sm:text-xs uppercase font-bold tracking-wider text-[var(--neu-muted)] max-w-xs text-center fade-in">
+          {'Sistem Informasi Presensi & Jurnal Mengajar'}
         </p>
 
-        {/* Recessed Concave Neumorphic Progress Track */}
-        <div className="w-52 neu-inset rounded-full h-2.5 p-0.5 overflow-hidden mt-8">
+        {/* Theme-Synced Progress Track */}
+        <div className="w-48 sm:w-56 neu-inset rounded-full h-2 p-0.5 overflow-hidden mt-7 sm:mt-8">
           <div
-            className="bg-gradient-to-r from-[#0F766E] to-[#14B8A6] h-full rounded-full transition-all duration-300 ease-out"
+            className="splash-progress-fill h-full rounded-full transition-all duration-300 ease-out"
             style={{ width: `${progress}%` }}
           ></div>
         </div>
 
-        <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 tracking-widest uppercase mt-3">
-          Memuat Sistem...
+        <p className="inline-flex items-center gap-2 text-[10px] font-semibold text-[var(--neu-muted)] tracking-widest uppercase mt-3">
+          <span
+            className="w-1.5 h-1.5 rounded-full animate-pulse"
+            style={{ backgroundColor: 'var(--neu-accent)' }}
+            aria-hidden="true"
+          />
+          <span>Memuat Sistem...</span>
         </p>
       </div>
     </div>

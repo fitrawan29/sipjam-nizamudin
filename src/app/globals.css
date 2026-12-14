@@ -1036,6 +1036,7 @@ html.dark[data-ui-preset="glass-teal"] .swal2-toast {
   .animate-slideLeft,
   .animate-slideRight,
   .animate-bell-shake,
+  .splash-enter,
   .swal2-popup {
     animation: none !important;
     transition: background-color 0.15s ease, color 0.15s ease, opacity 0.15s ease !important;
@@ -1315,5 +1316,46 @@ html:not([data-ui-preset="neu-classic"]) .clay-card-rose {
 .card-tier-compact {
   box-shadow: none !important;
   background-color: var(--neu-surface-alt) !important;
+}
+
+/* ============================================================================
+   THEME-AWARE PRE-LOGIN SPLASH (0 DB Queries, Instant Preset Sync)
+   ============================================================================ */
+.splash-canvas {
+  background-color: var(--background);
+  color: var(--foreground);
+}
+html[data-ui-preset="bento-clean"] .splash-canvas {
+  background-image:
+    radial-gradient(at 50% 0%, rgba(37, 99, 235, 0.08) 0px, transparent 58%);
+}
+html.dark[data-ui-preset="bento-clean"] .splash-canvas {
+  background-image:
+    radial-gradient(at 50% 0%, rgba(59, 130, 246, 0.14) 0px, transparent 58%);
+}
+html[data-ui-preset="glass-teal"] .splash-canvas {
+  background-image:
+    radial-gradient(at 20% 10%, rgba(15, 118, 110, 0.1) 0px, transparent 52%),
+    radial-gradient(at 80% 90%, rgba(217, 119, 6, 0.07) 0px, transparent 48%);
+}
+.splash-emblem-core {
+  background: linear-gradient(135deg, var(--neu-accent) 0%, var(--neu-accent-hover) 100%);
+  box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.25);
+}
+.splash-progress-fill {
+  background: linear-gradient(90deg, var(--neu-accent) 0%, var(--neu-accent-hover) 100%);
+}
+@keyframes splash-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.splash-enter {
+  animation: splash-enter 0.45s var(--neu-ease) both;
 }
 
