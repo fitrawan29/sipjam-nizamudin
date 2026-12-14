@@ -36,6 +36,13 @@ export function useSessionSync(
         try {
           if (!activeUser?.id || !activeUser?.session_token) return;
 
+          // Purge legacy SW cache (v3) that erroneously cached /sb/* Supabase proxy responses
+          if (typeof window !== 'undefined' && 'caches' in window) {
+            try {
+              await window.caches.delete('sipjam-cache-v3');
+            } catch (_) {}
+          }
+
           const roleNorm = String(activeUser?.role || '').toLowerCase().replace(/[\s_-]+/g, '');
           const needsRegionCol = (roleNorm === 'dinaspendidikan' || roleNorm === 'superadmin') &&
             !isOptionalEntityUnavailable('col:users.kota_kabupaten');
@@ -103,8 +110,23 @@ export function useSessionSync(
             return;
           }
 
+          let latestStoredToken = activeUser.session_token;
+          try {
+            const rawStored = localStorage.getItem('sipjam_user');
+            if (rawStored) {
+              const parsedStored = JSON.parse(rawStored);
+              if (
+                parsedStored?.id === activeUser.id &&
+                typeof parsedStored?.session_token === 'string' &&
+                parsedStored.session_token.trim()
+              ) {
+                latestStoredToken = parsedStored.session_token;
+              }
+            }
+          } catch (_) {}
+
           // Only logout if database explicitly confirmed session token mismatch or revoked account
-          if (dbUser && dbUser.session_token !== activeUser.session_token) {
+          if (dbUser && dbUser.session_token !== activeUser.session_token && dbUser.session_token !== latestStoredToken) {
             console.warn('[AppScreen] Session invalidated or expired after idle. Logging out.');
             clearAllClientSessionState();
             onLogout();

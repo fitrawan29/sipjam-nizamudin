@@ -1,5 +1,5 @@
 // SIPJAM Native Service Worker for Offline Caching
-const CACHE_NAME = 'sipjam-cache-v3';
+const CACHE_NAME = 'sipjam-cache-v4';
 const STATIC_ASSETS = [
   '/',
   '/favicon.ico',
@@ -56,8 +56,13 @@ self.addEventListener('fetch', (event) => {
   let url;
   try {
     url = new URL(event.request.url);
-    // Bypass local API requests and all cross-origin requests (e.g. Supabase DB, external services)
-    if (url.pathname.startsWith('/api/') || url.origin !== self.location.origin) return;
+    // Bypass local API requests, same-origin Supabase proxy (/sb/*), and all cross-origin requests (e.g. Supabase DB, external services)
+    if (
+      url.pathname.startsWith('/api/') ||
+      url.pathname === '/sb' ||
+      url.pathname.startsWith('/sb/') ||
+      url.origin !== self.location.origin
+    ) return;
   } catch {
     return;
   }

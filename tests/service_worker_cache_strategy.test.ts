@@ -16,10 +16,10 @@ function runTests() {
   }
   const swContent = fs.readFileSync(swPath, 'utf8');
 
-  if (!swContent.includes('sipjam-cache-v3')) {
-    throw new Error('public/sw.js should have CACHE_NAME set to sipjam-cache-v3 or higher');
+  if (!/sipjam-cache-v([4-9]|\d{2,})/.test(swContent)) {
+    throw new Error('public/sw.js should have CACHE_NAME set to sipjam-cache-v4 or higher');
   }
-  console.log('  ✔ CACHE_NAME bumped to sipjam-cache-v3 for clean invalidation');
+  console.log('  ✔ CACHE_NAME bumped to sipjam-cache-v4+ for clean invalidation');
 
   if (!swContent.includes("event.data.type === 'SKIP_WAITING'")) {
     throw new Error('public/sw.js missing message handler for SKIP_WAITING');
@@ -36,10 +36,14 @@ function runTests() {
   }
   console.log('  ✔ Cache-First strategy for _next/static/ hashed chunks verified');
 
-  if (!swContent.includes("url.pathname.startsWith('/api/') || url.origin !== self.location.origin")) {
-    throw new Error('public/sw.js should bypass API and cross-origin (Supabase) requests');
+  if (
+    !swContent.includes("url.pathname.startsWith('/api/')") ||
+    !swContent.includes("url.pathname.startsWith('/sb/')") ||
+    !swContent.includes('url.origin !== self.location.origin')
+  ) {
+    throw new Error('public/sw.js should bypass API, same-origin /sb/* Supabase proxy, and cross-origin requests');
   }
-  console.log('  ✔ API and cross-origin Supabase bypass verified (0 database load)');
+  console.log('  ✔ API, same-origin /sb/* proxy, and cross-origin Supabase bypass verified (0 database load)');
 
   if (!swContent.includes("cacheNames.map((cacheName) => {")) {
     throw new Error('public/sw.js missing old cache cleanup during activate event');

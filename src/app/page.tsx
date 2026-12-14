@@ -23,6 +23,13 @@ function MainApp() {
   // ponytail: minimal session validator against live database to prevent stale state
   const validateSessionWithDb = async (storedUserObj: any) => {
     try {
+      // Purge legacy SW cache (v3) that erroneously cached /sb/* Supabase proxy responses
+      if (typeof window !== 'undefined' && 'caches' in window) {
+        try {
+          await window.caches.delete('sipjam-cache-v3');
+        } catch (_) {}
+      }
+
       const roleNorm = String(storedUserObj?.role || '').toLowerCase().replace(/[\s_-]+/g, '');
       const needsRegionCol = (roleNorm === 'dinaspendidikan' || roleNorm === 'superadmin') &&
         !isOptionalEntityUnavailable('col:users.kota_kabupaten');

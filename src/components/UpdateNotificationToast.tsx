@@ -20,6 +20,9 @@ export default function UpdateNotificationToast() {
 
     navigator.serviceWorker.ready
       .then((reg) => {
+        // Trigger an immediate background update check on load so clients pick up critical SW fixes
+        reg.update().catch(() => {});
+
         // 1. If an updated worker is already waiting in background
         if (reg.waiting && navigator.serviceWorker.controller) {
           setWaitingWorker(reg.waiting);

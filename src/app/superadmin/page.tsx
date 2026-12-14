@@ -33,6 +33,13 @@ export default function SuperadminPage() {
           return;
         }
 
+        // Purge legacy SW cache (v3) that erroneously cached /sb/* Supabase proxy responses
+        if (typeof window !== 'undefined' && 'caches' in window) {
+          try {
+            await window.caches.delete('sipjam-cache-v3');
+          } catch (_) {}
+        }
+
         // Validate session token with live database
         const { data: dbUser, error } = await masterSupabase
           .from('users')
