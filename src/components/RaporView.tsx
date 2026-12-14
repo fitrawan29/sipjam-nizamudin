@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { supabase, isSchemaCacheOrMissingTableError } from '@/lib/supabaseClient';
-import { isOptionalEntityUnavailable, markOptionalEntityUnavailable } from '@/lib/schoolDataCache';
+import { isOptionalEntityUnavailable, markOptionalEntityUnavailable, getCachedDataGuru } from '@/lib/schoolDataCache';
 import Swal from 'sweetalert2';
 import { showToast } from '@/lib/toast';
 import { PrintHeader, PrintSignature } from './PrintHeader';
@@ -21,7 +21,7 @@ import {
 } from '@/lib/mapelResolver';
 import { downloadRaporXlsx, downloadRaporDocx, RaporExportPayload, EkstrakurikulerItem } from '@/utils/raporExport';
 import { checkIsKepalaSekolah } from '@/hooks/useKepalaSekolah';
-import { isMatchingWaliGuru, findLastKbmJournal, resolveDailyStudentAttendance } from '@/lib/presensiIntervensi';
+import { isMatchingWaliGuru, enrichUserWithGuruRecord, findLastKbmJournal, resolveDailyStudentAttendance } from '@/lib/presensiIntervensi';
 import { buildRaporQrPayload, generateStudentQrDataUrl } from '@/lib/qrSiswa';
 import {
   RaporSampulPage,
@@ -314,7 +314,9 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
           if (noSchData) data = noSchData;
         }
         if (data && data.length > 0) {
-          const match = data.find((w: any) => isMatchingWaliGuru(user, w));
+          const guruRows = await getCachedDataGuru(sekolahId);
+          const enrichedUser = enrichUserWithGuruRecord(user, guruRows) || user;
+          const match = data.find((w: any) => isMatchingWaliGuru(enrichedUser, w));
           if (match?.kelas) {
             setSelectedKelas(prev => prev || match.kelas);
           }

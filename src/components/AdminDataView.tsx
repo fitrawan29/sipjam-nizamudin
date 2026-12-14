@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { supabase, isSchemaCacheOrMissingTableError } from '@/lib/supabaseClient';
+import { invalidateSchoolDataCache } from '@/lib/schoolDataCache';
 import Swal from 'sweetalert2';
 import { showToast } from '@/lib/toast';
 import NaikKelasModal from './NaikKelasModal';
@@ -1667,6 +1668,10 @@ export default function AdminDataView({ user, initialTab }: AdminDataViewProps) 
         if (error) {
           showToast('Gagal Menetapkan Wali Kelas', error.message, 'error');
         } else {
+          invalidateSchoolDataCache('wali_kelas');
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('sipjam:kelas-updated'));
+          }
           showToast('Berhasil', `Guru ${formValues.nama_guru} berhasil ditetapkan sebagai Wali Kelas ${formValues.kelas}!`, 'success');
           loadData();
         }
@@ -1760,6 +1765,10 @@ export default function AdminDataView({ user, initialTab }: AdminDataViewProps) 
         if (error) {
           showToast('Gagal Mengubah Data', error.message, 'error');
         } else {
+          invalidateSchoolDataCache('wali_kelas');
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('sipjam:kelas-updated'));
+          }
           showToast('Berhasil', `Wali Kelas ${formValues.kelas} berhasil diperbarui!`, 'success');
           loadData();
         }

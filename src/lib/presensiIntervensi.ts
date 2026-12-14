@@ -281,13 +281,88 @@ export interface WaliKelasIntervensiAuthCheck {
   teacherStatus?: string;
 }
 
+function normalizeNipIdentity(val: unknown): string {
+  const digits = String(val ?? '')
+    .trim()
+    .replace(/[\s.\-_\/]+/g, '');
+  if (!digits || digits.length < 5 || /^0+$/.test(digits)) return '';
+  return digits.toLowerCase();
+}
+
+function cleanTeacherNameIdentity(str: string): string {
+  const base = (str || '')
+    .split(',')[0]
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!base) return '';
+
+  // Strip Indonesian front academic/honorific prefixes (with or without space after dot)
+  let cleaned = base.replace(
+    /^(?:(?:prof|dr|dra|drs|ir|hj|h|kh|k\.h|ustadzah|ustadz|ust|bpk|bp|ibu|ny|tn)(?:\.\s*|\s+))+/i,
+    ''
+  );
+
+  // Strip repeated Indonesian trailing academic degrees written without comma
+  const suffixRe =
+    /(?:^|\s+)(?:s\.?pd\.?(?:i|sd|gr)?|m\.?pd\.?(?:i)?|s\.?kom|m\.?kom|s\.?ag|m\.?ag|s\.?si|m\.?si|s\.?e\.?(?:i)?|m\.?m|s\.?t\.?(?:p)?|m\.?t|s\.?h|m\.?h|s\.?sos|m\.?sos|s\.?psi|m\.?psi|s\.?or|m\.?or|s\.?sn|m\.?sn|s\.?hum|m\.?hum|s\.?fil|s\.?p|s\.?pt|s\.?kep|s\.?farm|a\.?md(?:\.\w+)?|a\.?ma(?:\.pd)?|ph\.?d|b\.?sc|m\.?sc|gr)\.?$/i;
+  let prev = '';
+  while (cleaned && cleaned !== prev) {
+    prev = cleaned;
+    cleaned = cleaned.replace(suffixRe, '').trim();
+  }
+
+  return cleaned
+    .replace(/\./g, ' ')
+    .replace(/\s+/g, ' ')
+    .toLowerCase()
+    .trim();
+}
+
+/**
+ * Enriches an authenticated user object with its linked `data_guru` identity
+ * (`data_guru_id`, `nip`, `data_guru_nama`) so `wali_kelas.guru_id` (FK to `data_guru.id`)
+ * matches deterministically even when `users.nama` differs from `data_guru.nama_guru`.
+ */
+export function enrichUserWithGuruRecord<T extends Record<string, any>>(
+  user: T | null | undefined,
+  guruRows: Array<{ id?: string; user_id?: string | null; nip?: string | null; nama_guru?: string | null; wali_kelas?: any }> | null | undefined
+): T | null | undefined {
+  if (!user || !Array.isArray(guruRows) || guruRows.length === 0) return user;
+
+  const uid = user.id ? String(user.id) : '';
+  const userNips = [user.nip, user.username].map(normalizeNipIdentity).filter(Boolean);
+  const cleanUserNama = cleanTeacherNameIdentity(user.nama || user.name || '');
+
+  const matched =
+    (uid && guruRows.find(g => g && (String(g.user_id || '') === uid || String(g.id || '') === uid))) ||
+    (userNips.length > 0 && guruRows.find(g => {
+      const gNip = normalizeNipIdentity(g?.nip);
+      return Boolean(gNip && userNips.includes(gNip));
+    })) ||
+    (cleanUserNama && guruRows.find(g => {
+      const gNama = cleanTeacherNameIdentity(g?.nama_guru || '');
+      return Boolean(gNama && (gNama === cleanUserNama || (gNama.length >= 4 && cleanUserNama.length >= 4 && (gNama.includes(cleanUserNama) || cleanUserNama.includes(gNama)))));
+    })) ||
+    null;
+
+  if (!matched) return user;
+
+  return {
+    ...user,
+    data_guru_id: user.data_guru_id || matched.id || undefined,
+    data_guru_nip: matched.nip || undefined,
+    data_guru_nama: matched.nama_guru || undefined,
+    nip: user.nip || matched.nip || undefined,
+  };
+}
+
 /**
  * Checks whether an authenticated user matches a wali_kelas database record.
  * Resilient against:
  * - Varied ID fields (user.id, user.data_guru_id, user.guru_id, user.user_id vs w.guru_id, w.user_id, w.data_guru_id)
- * - Single and compound academic titles / honorifics (Prof. Dr. Ir., Drs. H., KH., etc.)
- * - Trailing academic degrees with or without comma (S.Pd, M.Pd, S.Kom, etc.)
- * - NIP or username equality
+ * - Single and compound academic titles / honorifics (Prof. Dr. Ir., Drs. H., Hj.Siti, KH., etc.)
+ * - Trailing academic degrees with or without comma (S.Pd, S.Pd.I, S.Pd.Gr, M.Pd, S.Kom, etc.)
+ * - NIP or username equality (tolerating spaces/hyphens and ignoring '-' placeholders)
  */
 export function isMatchingWaliGuru(
   user: any,
@@ -295,32 +370,38 @@ export function isMatchingWaliGuru(
 ): boolean {
   if (!user || !w) return false;
 
-  const userIds = [user.id, user.data_guru_id, user.guru_id, user.user_id].filter(Boolean);
-  const wIds = [(w as any).guru_id, (w as any).user_id, (w as any).data_guru_id].filter(Boolean);
-  const matchId = userIds.length > 0 && wIds.length > 0 && userIds.some(uid => wIds.some(wid => wid === uid));
+  const userIds = [user.id, user.data_guru_id, user.guru_id, user.user_id]
+    .filter(Boolean)
+    .map(v => String(v).trim());
+  const wIds = [(w as any).guru_id, (w as any).user_id, (w as any).data_guru_id]
+    .filter(Boolean)
+    .map(v => String(v).trim());
+  const matchId = userIds.length > 0 && wIds.length > 0 && userIds.some(uid => wIds.includes(uid));
 
-  const cleanTitle = (str: string) => {
-    return (str || '')
-      .split(',')[0]
-      .replace(/^(?:(?:dr|dra|drs|ir|prof|h|hj|ust|ustadz|ustadzah|kh|k\.h)\.?\s+)+/i, '')
-      .replace(/\s+(?:s\.pd|m\.pd|s\.kom|m\.kom|s\.e|m\.m|s\.t|m\.t|s\.ag|m\.ag|s\.si|m\.si|ph\.d|b\.sc|m\.sc)\.?$/i, '')
-      .toLowerCase()
-      .trim();
-  };
+  const userNamesRaw = [user.nama, user.data_guru_nama, user.nama_guru]
+    .map(v => String(v || '').replace(/\s+/g, ' ').toLowerCase().trim())
+    .filter(Boolean);
+  const wNamesRaw = [(w as any).nama_guru, (w as any).nama]
+    .map(v => String(v || '').replace(/\s+/g, ' ').toLowerCase().trim())
+    .filter(Boolean);
 
-  const rawUserNama = (user.nama || '').toLowerCase().trim();
-  const rawWaliNama = ((w as any).nama_guru || (w as any).nama || '').toLowerCase().trim();
-  const cleanUserNama = cleanTitle(user.nama || '');
-  const cleanWaliNama = cleanTitle((w as any).nama_guru || (w as any).nama || '');
+  const userNamesClean = [user.nama, user.data_guru_nama, user.nama_guru]
+    .map(v => cleanTeacherNameIdentity(String(v || '')))
+    .filter(Boolean);
+  const wNamesClean = [(w as any).nama_guru, (w as any).nama]
+    .map(v => cleanTeacherNameIdentity(String(v || '')))
+    .filter(Boolean);
 
   const matchName = Boolean(
-    (rawUserNama && rawWaliNama && rawUserNama === rawWaliNama) ||
-    (cleanUserNama && cleanWaliNama && (cleanUserNama === cleanWaliNama || cleanUserNama.includes(cleanWaliNama) || cleanWaliNama.includes(cleanUserNama)))
+    userNamesRaw.some(un => wNamesRaw.includes(un)) ||
+    userNamesClean.some(un => wNamesClean.some(wn => wn === un || un.includes(wn) || wn.includes(un)))
   );
 
-  const userNip = String(user.nip || user.username || '').trim();
-  const wNip = String((w as any).nip || '').trim();
-  const matchNip = Boolean(userNip && wNip && userNip === wNip);
+  const userNips = [user.nip, user.data_guru_nip, user.username]
+    .map(normalizeNipIdentity)
+    .filter(Boolean);
+  const wNip = normalizeNipIdentity((w as any).nip);
+  const matchNip = Boolean(wNip && userNips.includes(wNip));
 
   return matchId || matchName || matchNip;
 }

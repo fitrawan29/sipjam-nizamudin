@@ -5,7 +5,8 @@ import { supabase } from '@/lib/supabaseClient';
 import Swal from 'sweetalert2';
 import { PrintHeader, PrintSignature, formatPeriodHeader } from './PrintHeader';
 import { triggerPrintWithGps } from '@/utils/printWithGps';
-import { isWaliKelasIntervensiAllowed, fetchJadwalIntervensiWali, JadwalIntervensiWali, findLastKbmJournal, resolveDailyStudentAttendance, resolveFullDayStudentAttendance, canWaliKelasIntervene, toCanonicalClass, isMatchingWaliGuru } from '@/lib/presensiIntervensi';
+import { isWaliKelasIntervensiAllowed, fetchJadwalIntervensiWali, JadwalIntervensiWali, findLastKbmJournal, resolveDailyStudentAttendance, resolveFullDayStudentAttendance, canWaliKelasIntervene, toCanonicalClass, isMatchingWaliGuru, enrichUserWithGuruRecord } from '@/lib/presensiIntervensi';
+import { getCachedDataGuru } from '@/lib/schoolDataCache';
 import { parseLegacyOrModernAttendance } from '@/lib/workflow';
 import { getWitaDateStr, formatPresensiTime } from '@/lib/wita';
 import { triggerParentWhatsApp } from '@/utils/whatsappUtils';
@@ -139,9 +140,11 @@ export default function RekapSiswaView({
         let resolvedWaliKelas = '';
         let userWalis: any[] = [];
         if (wData && wData.length > 0) {
+          const guruRows = (isAdmin || isKepalaSekolah || isReadOnly) ? [] : await getCachedDataGuru(user?.sekolah_id);
+          const enrichedUser = enrichUserWithGuruRecord(user, guruRows) || user;
           userWalis = (isAdmin || isKepalaSekolah || isReadOnly)
             ? wData
-            : wData.filter(w => isMatchingWaliGuru(user, w));
+            : wData.filter(w => isMatchingWaliGuru(enrichedUser, w));
           setWaliKelasList(userWalis);
           if (userWalis.length > 0) {
             setActiveWaliKelas(userWalis[0]);

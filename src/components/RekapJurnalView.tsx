@@ -32,6 +32,8 @@ import { triggerPrintWithGps } from '@/utils/printWithGps';
 const Swal = SwalModal;
 import { checkIsKepalaSekolah } from '@/hooks/useKepalaSekolah';
 import { formatKepalaSekolahLabel } from '@/utils/textUtils';
+import { isMatchingWaliGuru, enrichUserWithGuruRecord } from '@/lib/presensiIntervensi';
+import { getCachedDataGuru } from '@/lib/schoolDataCache';
 
 function addDaysToDateStr(dateStr: string, days: number): string {
   try {
@@ -421,11 +423,9 @@ export default function RekapJurnalView({
           });
           setWaliKelasMap(map);
 
-          const userWalis = wData.filter(w => 
-            (user?.id && w.guru_id === user.id) ||
-            (user?.nama && w.nama_guru && w.nama_guru.toLowerCase().trim() === user.nama.toLowerCase().trim()) ||
-            (user?.username && w.nip && w.nip === user.username)
-          );
+          const guruRows = await getCachedDataGuru(user?.sekolah_id);
+          const enrichedUser = enrichUserWithGuruRecord(user, guruRows) || user;
+          const userWalis = wData.filter(w => isMatchingWaliGuru(enrichedUser, w));
           userWalis.forEach(w => {
             if (w.kelas && !assignedWalis.includes(w.kelas)) assignedWalis.push(w.kelas);
           });

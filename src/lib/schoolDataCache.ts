@@ -387,23 +387,34 @@ export async function getCachedWaliKelas(
   options?: { forceFresh?: boolean }
 ): Promise<any[]> {
   const sid = sekolahId || 'global';
-  return fetchWithCache(
-    `wali_kelas:${sid}`,
-    TTL_10M,
-    async () => {
-      let query = supabase.from('wali_kelas').select('id, kelas, nama_guru, user_id, guru_id, sekolah_id');
-      if (sekolahId) {
-        query = query.eq('sekolah_id', sekolahId);
-      }
-      const { data, error } = await query;
-      if (error && isSchemaCacheOrMissingTableError(error)) {
-        let fb = supabase.from('wali_kelas').select('*');
-        if (sekolahId) fb = fb.eq('sekolah_id', sekolahId);
-        const fbRes = await fb;
-        return fbRes.data || [];
-      }
-      return data || [];
-    },
-    options
-  );
+  try {
+    return await fetchWithCache(
+      `wali_kelas:${sid}`,
+      TTL_10M,
+      async () => {
+        let query = supabase
+          .from('wali_kelas')
+          .select('id, kelas, nama_guru, guru_id, nip, tahun_ajaran, sekolah_id');
+        if (sekolahId) {
+          query = query.eq('sekolah_id', sekolahId);
+        }
+        const { data, error } = await query;
+        if (error) {
+          if (isSchemaCacheOrMissingTableError(error)) {
+            let fb = supabase.from('wali_kelas').select('*');
+            if (sekolahId) fb = fb.eq('sekolah_id', sekolahId);
+            const fbRes = await fb;
+            if (fbRes.error) throw fbRes.error;
+            return fbRes.data || [];
+          }
+          throw error;
+        }
+        return data || [];
+      },
+      options
+    );
+  } catch (err) {
+    console.warn('[schoolDataCache] Failed fetching wali_kelas (not cached):', err);
+    return [];
+  }
 }
