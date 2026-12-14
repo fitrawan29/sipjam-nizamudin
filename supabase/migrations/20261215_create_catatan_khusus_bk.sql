@@ -9,7 +9,7 @@
 CREATE TABLE IF NOT EXISTS public.catatan_khusus_bk (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     sekolah_id UUID NOT NULL REFERENCES public.sekolah(id) ON DELETE CASCADE,
-    jurnal_id UUID REFERENCES public.jurnal_pembelajaran(id) ON DELETE CASCADE,
+    jurnal_id TEXT,
     guru_id UUID REFERENCES public.users(id) ON DELETE SET NULL,
     nama_guru TEXT NOT NULL,
     tanggal DATE NOT NULL DEFAULT CURRENT_DATE,

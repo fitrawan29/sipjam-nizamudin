@@ -120,7 +120,7 @@ const migrationSql = readProjectFile('supabase/migrations/20261215_create_catata
 for (const token of [
   'CREATE TABLE IF NOT EXISTS public.catatan_khusus_bk',
   'sekolah_id UUID NOT NULL',
-  'jurnal_id UUID REFERENCES public.jurnal_pembelajaran(id)',
+  'jurnal_id TEXT',
   'peserta_didik JSONB NOT NULL',
   'status_bk TEXT NOT NULL DEFAULT',
   'tindak_lanjut_bk TEXT',
