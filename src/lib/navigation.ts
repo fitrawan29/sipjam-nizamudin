@@ -156,8 +156,7 @@ export function getConsolidatedMenuItems(params: {
       { id: 'view-rekap-siswa', icon: 'fa-users', label: 'Monitoring Kesiswaan' },
       { id: 'view-guru-presensi', icon: 'fa-clock', label: 'Presensi Guru', dataTour: 'view-guru-presensi view-history' },
       { id: 'view-guru-jurnal', icon: 'fa-book-open', label: 'Jurnal Pembelajaran', dataTour: 'view-guru-jurnal view-guru-rekap-jurnal view-jurnal-kelas' },
-      { id: 'view-gradebook', icon: 'fa-graduation-cap', label: 'Asesmen', dataTour: 'view-gradebook' },
-      { id: 'view-rapor', icon: 'fa-file-lines', label: 'Rapor', dataTour: 'view-rapor' },
+      { id: 'view-gradebook', icon: 'fa-graduation-cap', label: 'Asesmen & Rapor', dataTour: 'view-gradebook view-rapor' },
       { id: 'view-kolaborasi', icon: 'fa-comments', label: 'Ruang Kolaborasi', dataTour: 'view-kolaborasi' },
       { id: 'view-informasi', icon: 'fa-bullhorn', label: 'Informasi' }
     ];

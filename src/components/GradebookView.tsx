@@ -356,7 +356,7 @@ export default function GradebookView({
 
   const tabItems: TabItem[] = [
     { id: 'gradebook', label: 'Buku Nilai Mapel', icon: 'fa-graduation-cap' },
-    ...(canAccessRapor ? [{ id: 'rapor', label: 'Rapor Kelas Binaan', icon: 'fa-file-lines' }] : [])
+    ...(canAccessRapor ? [{ id: 'rapor', label: isKepalaSekolah ? 'Rapor Siswa' : 'Rapor Kelas Binaan', icon: 'fa-file-lines' }] : [])
   ];
 
   const [sekolahId, setSekolahId] = useState<string | null>(user?.sekolah_id || null);
@@ -3599,7 +3599,9 @@ export default function GradebookView({
             <span>Asesmen &amp; Rapor Siswa</span>
           </h1>
           <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
-            Pusat penilaian capaian kompetensi Kurikulum Merdeka dan penerbitan rapor semester siswa binaan
+            {isKepalaSekolah
+              ? 'Pusat pemantauan penilaian capaian kompetensi Kurikulum Merdeka dan rapor seluruh kelas'
+              : 'Pusat penilaian capaian kompetensi Kurikulum Merdeka dan penerbitan rapor semester siswa binaan'}
           </p>
         </div>
         {canAccessRapor && (
@@ -3607,6 +3609,7 @@ export default function GradebookView({
             items={tabItems}
             activeTab={activeTab}
             onTabChange={handleTabChange}
+            ariaLabel="Navigasi Asesmen dan Rapor"
           />
         )}
       </div>

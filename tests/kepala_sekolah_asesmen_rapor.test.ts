@@ -48,25 +48,30 @@ async function runTests() {
 
   // Test 1.1: role: 'kepalasekolah' with isKepalaSekolah: true
   const kepsekMenus1 = getConsolidatedMenuItems({ role: 'kepalasekolah', isKepalaSekolah: true });
-  const hasAsesmen1 = kepsekMenus1.some(m => m.id === 'view-gradebook' && m.label === 'Asesmen');
-  const hasRapor1 = kepsekMenus1.some(m => m.id === 'view-rapor' && m.label === 'Rapor');
-  check('1.1: role "kepalasekolah" includes menu "Asesmen" (view-gradebook)', hasAsesmen1);
-  check('1.2: role "kepalasekolah" includes menu "Rapor" (view-rapor)', hasRapor1);
+  const mergedMenu1 = kepsekMenus1.find(m => m.id === 'view-gradebook');
+  const hasSeparateRapor1 = kepsekMenus1.some(m => m.id === 'view-rapor');
+  check('1.1: role "kepalasekolah" merges Asesmen & Rapor into single menu "Asesmen & Rapor" (view-gradebook)',
+    Boolean(mergedMenu1 && mergedMenu1.label === 'Asesmen & Rapor' && mergedMenu1.dataTour === 'view-gradebook view-rapor'));
+  check('1.2: role "kepalasekolah" has no separate standalone "view-rapor" menu item', !hasSeparateRapor1);
 
   // Test 1.3: Teacher account assigned as Kepala Sekolah (role: 'guru', isKepalaSekolah: true)
   const kepsekMenus2 = getConsolidatedMenuItems({ role: 'guru', isKepalaSekolah: true });
-  const hasAsesmen2 = kepsekMenus2.some(m => m.id === 'view-gradebook' && m.label === 'Asesmen');
-  const hasRapor2 = kepsekMenus2.some(m => m.id === 'view-rapor' && m.label === 'Rapor');
-  check('1.3: Teacher assigned as Kepala Sekolah (isKepalaSekolah: true) includes menu "Asesmen"', hasAsesmen2);
-  check('1.4: Teacher assigned as Kepala Sekolah (isKepalaSekolah: true) includes menu "Rapor"', hasRapor2);
+  const mergedMenu2 = kepsekMenus2.find(m => m.id === 'view-gradebook');
+  const hasSeparateRapor2 = kepsekMenus2.some(m => m.id === 'view-rapor');
+  check('1.3: Teacher assigned as Kepala Sekolah (isKepalaSekolah: true) includes merged "Asesmen & Rapor"',
+    Boolean(mergedMenu2 && mergedMenu2.label === 'Asesmen & Rapor'));
+  check('1.4: Teacher assigned as Kepala Sekolah (isKepalaSekolah: true) has no separate "view-rapor" item', !hasSeparateRapor2);
 
   // Test 1.5: Role variations (Plt and Plh Kepala Sekolah)
   const pltMenus = getConsolidatedMenuItems({ role: 'pltkepalasekolah' });
   const plhMenus = getConsolidatedMenuItems({ role: 'plhkepalasekolah' });
   const kepsekShorthandMenus = getConsolidatedMenuItems({ role: 'kepsek' });
-  check('1.5: Plt Kepala Sekolah includes Asesmen and Rapor', pltMenus.some(m => m.id === 'view-gradebook') && pltMenus.some(m => m.id === 'view-rapor'));
-  check('1.6: Plh Kepala Sekolah includes Asesmen and Rapor', plhMenus.some(m => m.id === 'view-gradebook') && plhMenus.some(m => m.id === 'view-rapor'));
-  check('1.7: Shorthand role "kepsek" includes Asesmen and Rapor', kepsekShorthandMenus.some(m => m.id === 'view-gradebook') && kepsekShorthandMenus.some(m => m.id === 'view-rapor'));
+  check('1.5: Plt Kepala Sekolah includes merged Asesmen & Rapor without separate view-rapor',
+    pltMenus.some(m => m.id === 'view-gradebook' && m.label === 'Asesmen & Rapor') && !pltMenus.some(m => m.id === 'view-rapor'));
+  check('1.6: Plh Kepala Sekolah includes merged Asesmen & Rapor without separate view-rapor',
+    plhMenus.some(m => m.id === 'view-gradebook' && m.label === 'Asesmen & Rapor') && !plhMenus.some(m => m.id === 'view-rapor'));
+  check('1.7: Shorthand role "kepsek" includes merged Asesmen & Rapor without separate view-rapor',
+    kepsekShorthandMenus.some(m => m.id === 'view-gradebook' && m.label === 'Asesmen & Rapor') && !kepsekShorthandMenus.some(m => m.id === 'view-rapor'));
 
   // --------------------------------------------------------------------------
   // Suite 2: Route & Sub-Tab RBAC Permissions (R2)

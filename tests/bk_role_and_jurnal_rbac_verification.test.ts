@@ -406,9 +406,9 @@ async function runTests() {
 
   // Kepala Sekolah
   const kepsekMenus = getConsolidatedMenuItems({ role: 'kepalasekolah', isKepalaSekolah: true });
-  recordAssert(kepsekMenus.length === 10, 'T9.6', 'Kepala Sekolah menus contain 10 items including Asesmen, Rapor, & Kolaborasi');
-  recordAssert(kepsekMenus.some(m => m.id === 'view-gradebook'), 'T9.6.asesmen', 'Kepala Sekolah retains Asesmen');
-  recordAssert(kepsekMenus.some(m => m.id === 'view-rapor'), 'T9.6.rapor', 'Kepala Sekolah retains Rapor');
+  recordAssert(kepsekMenus.length === 9, 'T9.6', 'Kepala Sekolah menus contain 9 items with merged Asesmen & Rapor + Kolaborasi');
+  recordAssert(kepsekMenus.some(m => m.id === 'view-gradebook' && m.label === 'Asesmen & Rapor'), 'T9.6.asesmen_rapor', 'Kepala Sekolah has merged Asesmen & Rapor menu');
+  recordAssert(!kepsekMenus.some(m => m.id === 'view-rapor'), 'T9.6.no_split_rapor', 'Kepala Sekolah does not have separate standalone Rapor menu');
 
   // Preserved GuruJurnal.tsx and workflow.ts
   const guruJurnalContent = fs.readFileSync(path.join(process.cwd(), 'src/components/GuruJurnal.tsx'), 'utf-8');
