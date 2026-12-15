@@ -1082,19 +1082,19 @@ export default function AppScreen({
                 data-tour={(item as any).dataTour || item.id}
                 onClick={() => handleNavigation(item.id)}
                 title={isCollapsed ? item.label : undefined}
-                className={`w-full text-left ${isCollapsed ? 'px-2 justify-center' : 'px-3 justify-between'} py-2.5 min-h-[42px] text-[13px] rounded-xl flex items-center gap-2.5 transition-colors duration-150 select-none cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] dark:focus-visible:ring-blue-400 ${
+                className={`w-full text-left ${isCollapsed ? 'px-2 justify-center' : 'px-2.5 sm:px-3 justify-between'} py-2 sm:py-2.5 min-h-[38px] sm:min-h-[42px] text-xs sm:text-[13px] rounded-xl flex items-center gap-2 sm:gap-2.5 transition-colors duration-150 select-none cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] dark:focus-visible:ring-blue-400 ${
                   isActive
                     ? 'bg-blue-50 text-[#2563EB] dark:bg-blue-500/15 dark:text-blue-400 font-semibold'
                     : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/70 dark:hover:text-white font-medium'
                 }`}
               >
-                <span className={`flex items-center gap-2.5 min-w-0 ${isCollapsed ? 'justify-center' : 'truncate'}`}>
+                <span className={`flex items-center gap-2 sm:gap-2.5 min-w-0 ${isCollapsed ? 'justify-center' : 'truncate'}`}>
                   <span className={`w-5 h-5 flex items-center justify-center shrink-0 ${
                     isActive
                       ? 'text-[#2563EB] dark:text-blue-400'
                       : 'text-slate-400 dark:text-slate-400'
                   }`}>
-                    <i className={`fa-solid ${item.icon} text-[13px]`}></i>
+                    <i className={`fa-solid ${item.icon} text-xs sm:text-[13px]`}></i>
                   </span>
                   {!isCollapsed && <span className="truncate">{item.label}</span>}
                 </span>
@@ -1114,10 +1114,10 @@ export default function AppScreen({
               type="button"
               onClick={() => { setSidebarOpen(false); setIsAccountModalOpen(true); }}
               title={isCollapsed ? 'Pengaturan Akun' : undefined}
-              className={`w-full text-left ${isCollapsed ? 'px-2 justify-center' : 'px-3'} py-2.5 min-h-[42px] text-[13px] font-medium rounded-xl flex items-center gap-2.5 text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/70 dark:hover:text-white transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]`}
+              className={`w-full text-left ${isCollapsed ? 'px-2 justify-center' : 'px-2.5 sm:px-3'} py-2 sm:py-2.5 min-h-[38px] sm:min-h-[42px] text-xs sm:text-[13px] font-medium rounded-xl flex items-center gap-2 sm:gap-2.5 text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/70 dark:hover:text-white transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]`}
             >
               <span className="w-5 h-5 flex items-center justify-center text-slate-400 shrink-0">
-                <i className="fa-solid fa-user-gear text-[13px]"></i>
+                <i className="fa-solid fa-user-gear text-xs sm:text-[13px]"></i>
               </span>
               {!isCollapsed && <span>Pengaturan Akun</span>}
             </button>
@@ -1126,10 +1126,10 @@ export default function AppScreen({
                 type="button"
                 onClick={() => { setTourOpen(true); setSidebarOpen(false); }}
                 title={isCollapsed ? 'Lihat Tutorial Interaktif' : undefined}
-                className={`w-full text-left ${isCollapsed ? 'px-2 justify-center' : 'px-3'} py-2.5 min-h-[42px] text-[13px] font-medium rounded-xl flex items-center gap-2.5 text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/70 dark:hover:text-white transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]`}
+                className={`w-full text-left ${isCollapsed ? 'px-2 justify-center' : 'px-2.5 sm:px-3'} py-2 sm:py-2.5 min-h-[38px] sm:min-h-[42px] text-xs sm:text-[13px] font-medium rounded-xl flex items-center gap-2 sm:gap-2.5 text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/70 dark:hover:text-white transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]`}
               >
                 <span className="w-5 h-5 flex items-center justify-center text-slate-400 shrink-0">
-                  <i className="fa-solid fa-compass text-[13px]"></i>
+                  <i className="fa-solid fa-compass text-xs sm:text-[13px]"></i>
                 </span>
                 {!isCollapsed && <span className="truncate">Tur Interaktif</span>}
               </button>
@@ -1145,7 +1145,7 @@ export default function AppScreen({
             <button
               type="button"
               onClick={() => { setTutorialModalOpen(true); setSidebarOpen(false); }}
-              className="w-full text-left rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800/50 hover:border-blue-300 dark:hover:border-blue-500/50 hover:bg-blue-50/30 dark:hover:bg-blue-500/10 p-3 flex items-center justify-between gap-2.5 transition-colors cursor-pointer group"
+              className="w-full text-left rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800/50 hover:border-blue-300 dark:hover:border-blue-500/50 hover:bg-blue-50/30 dark:hover:bg-blue-500/10 p-2.5 sm:p-3 flex items-center justify-between gap-2 sm:gap-2.5 transition-colors cursor-pointer group"
               title="Buka panduan & tutorial lengkap seluruh menu"
             >
               <div className="flex items-center gap-2.5 min-w-0">
@@ -1192,10 +1192,10 @@ export default function AppScreen({
         {renderSidebarInner(desktopSidebarCollapsed, false)}
       </aside>
 
-      <header className={`neu-shell-surface px-3 sm:px-6 min-h-16 py-2 flex justify-between items-center gap-2 shrink-0 z-30 fixed top-0 right-0 left-0 border-b border-slate-200/90 dark:border-slate-800 transition-all duration-200 print:hidden no-print ${
+      <header className={`neu-shell-surface px-2.5 sm:px-6 min-h-[56px] sm:min-h-16 py-1.5 sm:py-2 flex justify-between items-center gap-2 shrink-0 z-30 fixed top-0 right-0 left-0 border-b border-slate-200/90 dark:border-slate-800 transition-all duration-200 print:hidden no-print ${
         desktopSidebarCollapsed ? 'lg:left-[76px]' : 'lg:left-64'
       }`}>
-        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
             <button
               type="button"
               data-tour="hamburger-btn"
@@ -1207,11 +1207,11 @@ export default function AppScreen({
                 }
               }}
               aria-label="Buka atau Lipat Menu Navigasi"
-              className="w-10 h-10 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-200 transition-colors cursor-pointer shrink-0"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-200 transition-colors cursor-pointer shrink-0"
             >
-                <i className="fa-solid fa-bars text-sm"></i>
+                <i className="fa-solid fa-bars text-xs sm:text-sm"></i>
             </button>
-            <button type="button" onClick={() => handleNavigation(defaultHomeView)} className="text-left min-w-0 truncate text-sm font-semibold text-slate-900 dark:text-slate-100 cursor-pointer tracking-tight focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] rounded-lg px-1">
+            <button type="button" onClick={() => handleNavigation(defaultHomeView)} className="text-left min-w-0 truncate text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 cursor-pointer tracking-tight focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] rounded-lg px-1">
               <span className="lg:hidden inline-flex items-center gap-1.5">
                 <span className="text-[#2563EB] dark:text-blue-400 font-extrabold">SIPJAM</span>
                 <span className="text-slate-300 dark:text-slate-600">/</span>
@@ -1268,20 +1268,20 @@ export default function AppScreen({
               onClick={toggleTheme}
               title={theme === 'dark' ? 'Beralih ke Mode Terang' : 'Beralih ke Mode Gelap'}
               aria-label={theme === 'dark' ? 'Beralih ke Mode Terang' : 'Beralih ke Mode Gelap'}
-              className="w-10 h-10 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-200 transition-colors cursor-pointer"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-200 transition-colors cursor-pointer"
             >
-                <i className={`fa-solid ${theme === 'dark' ? 'fa-sun text-amber-400' : 'fa-sun text-slate-600'} text-sm`}></i>
+                <i className={`fa-solid ${theme === 'dark' ? 'fa-sun text-amber-400' : 'fa-sun text-slate-600'} text-xs sm:text-sm`}></i>
             </button>
             {/* Broadcast Bell with Shake Animation and Unread Count Badge */}
             <button
               type="button"
               onClick={() => setBroadcastModalOpen(true)}
-              className="relative w-10 h-10 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-200 transition-colors cursor-pointer"
+              className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-200 transition-colors cursor-pointer"
               title="Pengumuman Siaran"
               aria-label="Pengumuman Siaran"
             >
               <i
-                className={`fa-solid fa-bell text-sm ${
+                className={`fa-solid fa-bell text-xs sm:text-sm ${
                   unreadCount > 0 ? 'text-amber-500 animate-bell-shake' : 'text-slate-600 dark:text-slate-300'
                 }`}
               ></i>
@@ -1319,7 +1319,7 @@ export default function AppScreen({
               </span>
               <i className="hidden md:inline fa-solid fa-chevron-down text-[10px] text-slate-400"></i>
             </button>
-            <ClayButton variant="rose" size="sm" onClick={onLogout} aria-label="Keluar" className="btn-click min-h-[40px] min-w-[40px] !rounded-lg !px-2.5" icon={<i className="fa-solid fa-power-off text-xs"></i>}>
+            <ClayButton variant="rose" size="sm" onClick={onLogout} aria-label="Keluar" className="btn-click min-h-[36px] min-w-[36px] sm:min-h-[40px] sm:min-w-[40px] !rounded-lg !px-2 sm:!px-2.5" icon={<i className="fa-solid fa-power-off text-xs"></i>}>
                 <span className="hidden xl:inline">Keluar</span>
             </ClayButton>
         </div>
@@ -1334,7 +1334,7 @@ export default function AppScreen({
           className="lg:hidden fixed inset-0 bg-slate-900/45 dark:bg-black/65 z-50 transition-opacity animate-in fade-in duration-200"
           onClick={toggleSidebar}
         >
-          <div className="w-80 max-w-[88%] neu-shell-surface border-r h-full shadow-[12px_0_28px_rgba(163,177,198,0.45)] dark:shadow-[12px_0_30px_rgba(0,0,0,0.72)] p-4 sm:p-5 flex flex-col justify-between transform transition-transform" onClick={e => e.stopPropagation()}>
+          <div className="w-72 sm:w-80 max-w-[85%] neu-shell-surface border-r h-full shadow-[12px_0_28px_rgba(163,177,198,0.45)] dark:shadow-[12px_0_30px_rgba(0,0,0,0.72)] p-3 sm:p-5 flex flex-col justify-between transform transition-transform" onClick={e => e.stopPropagation()}>
             {renderSidebarInner(false, true)}
           </div>
         </div>
@@ -1353,13 +1353,13 @@ export default function AppScreen({
                 key={item.id}
                 type="button"
                 onClick={() => handleNavigation(item.id)}
-                className={`flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 min-h-[52px] px-1.5 py-1 rounded-xl transition-colors cursor-pointer ${
+                className={`flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 min-h-[46px] sm:min-h-[52px] px-1 sm:px-1.5 py-1 rounded-xl transition-colors cursor-pointer ${
                   isActive
                     ? 'bg-blue-50 dark:bg-blue-500/15 text-[#2563EB] dark:text-blue-400 font-bold'
                     : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 font-medium'
                 }`}
               >
-                <i className={`fa-solid ${item.icon} text-sm sm:text-base`}></i>
+                <i className={`fa-solid ${item.icon} text-[13px] sm:text-base`}></i>
                 <span className="text-[10px] sm:text-[11px] leading-tight truncate max-w-full">{item.label.split(' ')[0]}</span>
               </button>
             );
@@ -1367,16 +1367,16 @@ export default function AppScreen({
           <button
             type="button"
             onClick={() => setSidebarOpen(true)}
-            className="flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 min-h-[52px] px-1.5 py-1 rounded-2xl text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-slate-200 font-semibold transition-colors cursor-pointer"
+            className="flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 min-h-[46px] sm:min-h-[52px] px-1 sm:px-1.5 py-1 rounded-xl sm:rounded-2xl text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-slate-200 font-semibold transition-colors cursor-pointer"
             aria-label="Menu Lengkap"
           >
-            <i className="fa-solid fa-border-all text-sm sm:text-base"></i>
+            <i className="fa-solid fa-border-all text-[13px] sm:text-base"></i>
             <span className="text-[10px] sm:text-[11px] leading-tight">Menu</span>
           </button>
         </div>
       </nav>
 
-      <main className={`flex-grow overflow-y-auto custom-scroll w-full relative pt-20 pb-24 lg:pb-8 px-3 sm:px-6 lg:px-8 z-10 transition-all duration-200 ${
+      <main className={`flex-grow overflow-y-auto custom-scroll w-full relative pt-20 pb-20 sm:pb-24 lg:pb-8 px-2.5 sm:px-6 lg:px-8 z-10 transition-all duration-200 ${
         desktopSidebarCollapsed ? 'lg:pl-[calc(76px+2rem)]' : 'lg:pl-[calc(16rem+2rem)]'
       }`}>
         <div className="max-w-[1440px] mx-auto">
@@ -1637,7 +1637,7 @@ export default function AppScreen({
         >
           <ClayCard rounded="3xl" className="w-full max-w-lg overflow-hidden flex flex-col max-h-[85dvh]" onClick={(e) => e.stopPropagation()}>
             {/* Modal Header */}
-            <div className="px-5 py-4 bg-gradient-to-r from-[#0F766E] to-[#115E59] text-white flex items-center justify-between gap-2">
+            <div className="px-3.5 py-3 sm:px-5 sm:py-4 bg-gradient-to-r from-[#0F766E] to-[#115E59] text-white flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center text-white text-sm shrink-0">
                   <i className="fa-solid fa-bullhorn"></i>

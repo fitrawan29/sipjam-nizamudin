@@ -272,16 +272,16 @@ export default function AccountSettingsModal({
         className="clay-card neu-card bg-[#E6ECF2] dark:bg-[#1F242D] rounded-2xl w-full max-w-2xl overflow-hidden my-auto max-h-[92dvh] flex flex-col"
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-700/80">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-11 h-11 rounded-full bg-blue-50 dark:bg-blue-500/15 ring-2 ring-blue-100 dark:ring-blue-500/30 p-0.5 shrink-0">
+        <div className="flex items-center justify-between px-3.5 py-3 sm:px-5 sm:py-4 border-b border-slate-200 dark:border-slate-700/80">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-blue-50 dark:bg-blue-500/15 ring-2 ring-blue-100 dark:ring-blue-500/30 p-0.5 shrink-0">
               {renderUserAvatar(selectedAvatar, 'w-full h-full')}
             </div>
             <div className="min-w-0">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
+              <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
                 Pengaturan Akun &amp; Profil
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+              <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate">
                 {user?.nama || 'Pengguna'} &middot; {user?.role || 'Guru'}
               </p>
             </div>
@@ -290,14 +290,14 @@ export default function AccountSettingsModal({
             type="button"
             aria-label="Tutup pengaturan akun"
             onClick={onClose}
-            className="w-11 h-11 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center justify-center text-slate-500 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white transition shrink-0 cursor-pointer"
+            className="w-9 h-9 sm:w-11 sm:h-11 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center justify-center text-slate-500 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white transition shrink-0 cursor-pointer"
           >
-            <i className="fa-solid fa-xmark text-sm"></i>
+            <i className="fa-solid fa-xmark text-xs sm:text-sm"></i>
           </button>
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSave} className="p-5 space-y-5 overflow-y-auto flex-1 custom-scroll">
+        <form onSubmit={handleSave} className="p-3.5 sm:p-5 space-y-3.5 sm:space-y-5 overflow-y-auto flex-1 custom-scroll">
           {/* Section 1: 50 Teacher Character Avatars */}
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">

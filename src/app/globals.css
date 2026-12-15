@@ -618,9 +618,55 @@ body.fade-out {
 
 /* iOS Safari 16px Minimum Font Size to Prevent Unwanted Auto-Zoom */
 @media screen and (max-width: 768px) {
+  @supports (-webkit-touch-callout: none) {
+    input, select, textarea {
+      font-size: 16px !important;
+      min-width: 0;
+    }
+  }
+}
+
+/* Mobile Compact Readable Typography & Anti-Overflow Layer (< 640px, screen only) */
+@media screen and (max-width: 639px) {
   input, select, textarea {
-    font-size: 16px !important;
+    font-size: 0.8125rem;
     min-width: 0;
+    max-width: 100%;
+  }
+
+  main {
+    overflow-x: clip;
+  }
+
+  main h1 {
+    font-size: clamp(1rem, 4.2vw, 1.125rem);
+    line-height: 1.3;
+  }
+
+  main h2 {
+    font-size: clamp(0.875rem, 3.8vw, 1rem);
+    line-height: 1.35;
+  }
+
+  main h3 {
+    font-size: 0.8125rem;
+    line-height: 1.35;
+  }
+
+  main p,
+  main li,
+  main dd {
+    overflow-wrap: break-word;
+  }
+
+  main table th {
+    font-size: 0.6875rem;
+    padding: 0.45rem 0.5rem;
+  }
+
+  main table td {
+    font-size: 0.75rem;
+    padding: 0.45rem 0.5rem;
   }
 }
 
