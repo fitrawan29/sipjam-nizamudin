@@ -29,6 +29,7 @@ import {
   isKelasInAngkatan
 } from '@/lib/workflow';
 import { isInvalidMapel } from '@/lib/dataIntegrityGuard';
+import { resolveCalendarDayStatus, isCalendarRowForSchool, isCalendarRowCoveringDate } from '@/lib/kalenderHoliday';
 import { supabase, isSchemaCacheOrMissingTableError } from '@/lib/supabaseClient';
 import {
   getCachedDataGuru,
@@ -373,31 +374,11 @@ export default function HomeViewAdmin({
       const assignedPiketTeachers = penugasanPiketRes.data || [];
       const activeBloks = (blokRes.data || []).map(parseBlokItem);
       const activeBlok = (activeBloks && activeBloks[0]) || null;
-      setActiveBlokToday(activeBlok);
 
-      // Check holidays & weekend (mendukung single date, tanggal_mulai only, maupun tanggal_mulai..tanggal_selesai)
-      const relevantCal = (kalenderRes.data || []).filter((c: any) => {
-        const matchSchool = !c.sekolah_id || !user?.sekolah_id || c.sekolah_id === user.sekolah_id || c.sekolah_id === '00000000-0000-0000-0000-000000000000';
-        if (!matchSchool) return false;
-        const start = (c.tanggal_mulai || '').slice(0, 10);
-        const end = (c.tanggal_selesai || '').slice(0, 10);
-        const single = (c.tanggal || '').slice(0, 10);
-        if (start && end) return todayStr >= start && todayStr <= end;
-        if (start && !end && start === todayStr) return true;
-        return single === todayStr;
-      });
-      const isExplicitMasuk = relevantCal.some((c: any) => {
-        if (c.tipe === 'Masuk' || c.tipe === 'Efektif') return true;
-        const t = (c.tipe || '').trim().toLowerCase();
-        return t === 'masuk' || t === 'efektif';
-      });
-      const liburEntry = !isExplicitMasuk
-        ? relevantCal.find((c: any) => {
-            const t = (c.tipe || '').trim().toLowerCase();
-            return t === 'libur' || t.includes('libur');
-          })
-        : null;
-      const isLiburKalender = Boolean(liburEntry);
+      // Check holidays & weekend (berlaku seharian penuh 00:00-23:59 WITA)
+      const calStatus = resolveCalendarDayStatus(kalenderRes.data || [], todayStr, user?.sekolah_id);
+      const isExplicitMasuk = calStatus.isExplicitMasuk || (kalenderRes.data || []).some((c: any) => (c.tipe === 'Masuk' || c.tipe === 'Efektif') && isCalendarRowForSchool(c, user?.sekolah_id) && isCalendarRowCoveringDate(c, todayStr));
+      const isLiburKalender = !isExplicitMasuk && calStatus.isHoliday;
       const hariSekolahRow = (pengaturanRes.data || []).find((p: any) => (p.key || '').toLowerCase() === 'hari_sekolah');
       const hariSekolahVal = hariSekolahRow?.value || '6';
       const hariSekolah = parseInt(hariSekolahVal, 10) || 6;
@@ -413,26 +394,18 @@ export default function HomeViewAdmin({
       );
 
       const isSchoolDayOff = isLiburKalender || isWeekendOff || isOutsideEffectiveSemester;
+      setActiveBlokToday(isSchoolDayOff ? null : activeBlok);
       const holidayKeterangan = isSchoolDayOff
         ? (dayName === 'Minggu'
             ? 'Hari Minggu (Libur Akhir Pekan)'
             : (hariSekolah === 5 && dayName === 'Sabtu')
               ? 'Hari Sabtu (Libur Sekolah 5 Hari)'
-              : (liburEntry?.keterangan || (isOutsideEffectiveSemester ? 'Di Luar Waktu Efektif KBM Semester' : 'Libur Kalender Pendidikan')))
+              : (calStatus.keterangan || (isOutsideEffectiveSemester ? 'Di Luar Waktu Efektif KBM Semester' : 'Libur Kalender Pendidikan')))
         : undefined;
-      const calKegiatanEntry = relevantCal.find((c: any) => {
-        const t = (c.tipe || '').trim().toLowerCase();
-        return t && !t.includes('libur') && t !== 'masuk' && t !== 'efektif';
-      });
       setDayMeta({
         hariSekolah: hariSekolah === 5 ? 5 : 6,
         isOutsideEffectiveSemester,
-        kalenderKegiatan: calKegiatanEntry
-          ? {
-              tipe: String(calKegiatanEntry.tipe || 'Kegiatan'),
-              keterangan: String(calKegiatanEntry.keterangan || calKegiatanEntry.tipe || 'Kegiatan Sekolah'),
-            }
-          : null,
+        kalenderKegiatan: isSchoolDayOff ? null : calStatus.kegiatan,
       });
 
       if (isSchoolDayOff && holidayKeterangan) {

@@ -21,6 +21,7 @@ import {
 } from '@/lib/workflow';
 import { getWitaYesterdayStr } from '@/lib/attendanceAlpa';
 import { isInvalidMapel } from '@/lib/dataIntegrityGuard';
+import { isCalendarLiburTipe, isCalendarMasukTipe, normalizeCalendarDateStr } from '@/lib/kalenderHoliday';
 import { AppUser } from '@/types/user';
 
 export interface PersonalAttendanceCounts {
@@ -93,27 +94,33 @@ export function buildHolidaySet(kalenderRows: any[] = []): Set<string> {
   const explicitMasukDates = new Set<string>();
 
   for (const row of kalenderRows || []) {
-    const tipe = String(row?.tipe || '').trim().toLowerCase();
-    const isLibur = tipe === 'libur';
-    const isMasuk = tipe === 'masuk' || tipe === 'efektif';
+    const isLibur = isCalendarLiburTipe(row?.tipe);
+    const isMasuk = isCalendarMasukTipe(row?.tipe);
     if (!isLibur && !isMasuk) continue;
 
     const targetSet = isMasuk ? explicitMasukDates : liburDates;
 
-    if (row.tanggal_mulai && row.tanggal_selesai) {
-      const startStr = extractWitaDateStr(row.tanggal_mulai) || String(row.tanggal_mulai).trim().substring(0, 10);
-      const endStr = extractWitaDateStr(row.tanggal_selesai) || String(row.tanggal_selesai).trim().substring(0, 10);
-      const cur = new Date(`${startStr}T12:00:00+08:00`);
-      const end = new Date(`${endStr}T12:00:00+08:00`);
+    const startStr = normalizeCalendarDateStr(row.tanggal_mulai);
+    const endStr = normalizeCalendarDateStr(row.tanggal_selesai);
+    const singleStr = normalizeCalendarDateStr(row.tanggal);
+
+    if (startStr && endStr) {
+      const low = startStr <= endStr ? startStr : endStr;
+      const high = startStr <= endStr ? endStr : startStr;
+      const cur = new Date(`${low}T12:00:00+08:00`);
+      const end = new Date(`${high}T12:00:00+08:00`);
       if (!isNaN(cur.getTime()) && !isNaN(end.getTime())) {
         while (cur <= end) {
           targetSet.add(getWitaDateStr(cur));
           cur.setDate(cur.getDate() + 1);
         }
       }
-    } else if (row.tanggal) {
-      const dStr = extractWitaDateStr(row.tanggal) || String(row.tanggal).trim().substring(0, 10);
-      if (dStr) targetSet.add(dStr);
+    } else if (startStr) {
+      targetSet.add(startStr);
+    }
+
+    if (singleStr) {
+      targetSet.add(singleStr);
     }
   }
 

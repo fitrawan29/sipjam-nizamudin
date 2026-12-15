@@ -512,6 +512,14 @@ export default function GuruPresensi({
   const handlePresensiSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    if (dailyState?.isLibur) {
+      return showToast(
+        'Hari Libur (Seharian Penuh)',
+        dailyState.lockedReason || 'Hari ini libur kalender akademik (berlaku seharian penuh 00:00–23:59 WITA). Presensi tidak dibuka.',
+        'info'
+      );
+    }
+
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
       return showToast(
         'Koneksi Internet Diperlukan',
@@ -1074,7 +1082,7 @@ export default function GuruPresensi({
               </div>
             )}
 
-            {dailyState?.jamOverrideInfo && (
+            {!dailyState?.isLibur && dailyState?.jamOverrideInfo && (
               <div className="neu-inset border border-sky-500/30 rounded-xl p-3 sm:p-3.5 mb-3 sm:mb-4 space-y-1">
                 <div className="flex items-center gap-2 text-sky-800 dark:text-sky-300 font-bold text-xs sm:text-sm">
                   <i className="fa-solid fa-clock-rotate-left text-sky-600 dark:text-sky-400 shrink-0"></i>

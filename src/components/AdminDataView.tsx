@@ -933,6 +933,13 @@ export default function AdminDataView({ user, initialTab }: AdminDataViewProps) 
         }
       );
 
+      if (targetTab === 'Kalender_Pendidikan') {
+        invalidateSchoolDataCache('kalender');
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('sipjam:kalender_updated'));
+        }
+      }
+
       // If class data was uploaded, sync to localStorage for immediate AdminKelasView hydration
       if (targetTab === 'Data_Kelas' && Array.isArray(rows) && rows.length > 0) {
         const schoolId = user?.sekolah_id || 'a0000000-0000-0000-0000-000000000001';
@@ -1388,9 +1395,15 @@ export default function AdminDataView({ user, initialTab }: AdminDataViewProps) 
         title: 'Tambah Agenda Kalender',
         html: `
           <div class="text-left space-y-2 text-xs">
-            <div>
-              <label class="font-bold text-gray-700 block mb-1">Tanggal *</label>
-              <input id="swal-tgl" type="date" class="swal2-input !mt-0 !w-full text-xs">
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="font-bold text-gray-700 block mb-1">Tanggal Mulai *</label>
+                <input id="swal-tgl" type="date" class="swal2-input !mt-0 !w-full text-xs">
+              </div>
+              <div>
+                <label class="font-bold text-gray-700 block mb-1">Tanggal Selesai</label>
+                <input id="swal-tgl-selesai" type="date" class="swal2-input !mt-0 !w-full text-xs">
+              </div>
             </div>
             <div>
               <label class="font-bold text-gray-700 block mb-1">Keterangan Agenda *</label>
@@ -1413,17 +1426,20 @@ export default function AdminDataView({ user, initialTab }: AdminDataViewProps) 
         cancelButtonText: 'Batal',
         preConfirm: () => {
           const tanggal = (document.getElementById('swal-tgl') as HTMLInputElement)?.value?.trim();
+          const tanggal_selesai = (document.getElementById('swal-tgl-selesai') as HTMLInputElement)?.value?.trim() || tanggal;
           const keterangan = (document.getElementById('swal-ket') as HTMLInputElement)?.value?.trim();
           const tipe = (document.getElementById('swal-tipe') as HTMLSelectElement)?.value || 'Libur';
 
           if (!tanggal || !keterangan) {
-            Swal.showValidationMessage('Tanggal dan Keterangan wajib diisi!');
+            Swal.showValidationMessage('Tanggal Mulai dan Keterangan wajib diisi!');
             return null;
           }
           return {
             id: crypto.randomUUID(),
             sekolah_id: user?.sekolah_id || 'a0000000-0000-0000-0000-000000000001',
             tanggal,
+            tanggal_mulai: tanggal,
+            tanggal_selesai,
             keterangan,
             tipe
           };
@@ -1432,11 +1448,20 @@ export default function AdminDataView({ user, initialTab }: AdminDataViewProps) 
 
       if (formValues) {
         setLoading(true);
-        const { error } = await supabase.from('kalender_pendidikan').insert([formValues]);
+        let { error } = await supabase.from('kalender_pendidikan').insert([formValues]);
+        if (error && isSchemaCacheOrMissingTableError(error)) {
+          const { tanggal_mulai: _tm, tanggal_selesai: _ts, ...fallbackPayload } = formValues;
+          const retry = await supabase.from('kalender_pendidikan').insert([fallbackPayload]);
+          error = retry.error;
+        }
         setLoading(false);
         if (error) {
           showToast('Gagal Menambah Agenda', error.message, 'error');
         } else {
+          invalidateSchoolDataCache('kalender');
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('sipjam:kalender_updated'));
+          }
           showToast('Berhasil', 'Agenda kalender berhasil disimpan!', 'success');
           loadData();
         }
@@ -2337,6 +2362,10 @@ export default function AdminDataView({ user, initialTab }: AdminDataViewProps) 
         if (error) {
           showToast('Gagal Mengubah Agenda', error.message, 'error');
         } else {
+          invalidateSchoolDataCache('kalender');
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('sipjam:kalender_updated'));
+          }
           showToast('Berhasil', 'Agenda kalender berhasil diperbarui!', 'success');
           loadData();
         }
@@ -2567,6 +2596,12 @@ export default function AdminDataView({ user, initialTab }: AdminDataViewProps) 
       if (error) {
         showToast('Gagal Menghapus', error.message, 'error');
       } else {
+        if (tabObj.table === 'kalender_pendidikan') {
+          invalidateSchoolDataCache('kalender');
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('sipjam:kalender_updated'));
+          }
+        }
         showToast('Terhapus', 'Data berhasil dihapus dari database.', 'success');
         loadData();
       }

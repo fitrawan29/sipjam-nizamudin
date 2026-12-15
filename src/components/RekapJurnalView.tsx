@@ -22,6 +22,8 @@ import {
 import { isInvalidMapel } from '@/lib/dataIntegrityGuard';
 import { resolveKodeMapel, formatMapelOperationalLabel } from '@/lib/mapelResolver';
 import { isTeacherScheduleMatch, isTeacherJournalMatch } from '@/lib/attendanceAlpa';
+import { buildHolidaySet } from '@/lib/personalAttendanceStats';
+import { UNIVERSAL_SCHOOL_ID } from '@/lib/kalenderHoliday';
 import { transformGoogleDriveUrl, getGoogleDriveThumbnailUrl } from '@/lib/imageUrl';
 import { PrintHeader, PrintSignature, formatPeriodHeader } from './PrintHeader';
 import { showToast } from '@/lib/toast';
@@ -700,31 +702,17 @@ export default function RekapJurnalView({
           if (hsRow?.value) hariSekolah = parseInt(hsRow.value, 10) || 5;
         } catch (_) {}
 
-        // Load educational calendar holidays covering the period
-        const liburDates = new Set<string>();
+        // Load educational calendar holidays covering the period (full-day 00:00-23:59 WITA)
+        let liburDates = new Set<string>();
         try {
           let calQ = supabase
             .from('kalender_pendidikan')
-            .select('tanggal, keterangan, tipe, tanggal_mulai, tanggal_selesai')
-            .eq('tipe', 'Libur');
+            .select('tanggal, keterangan, tipe, tanggal_mulai, tanggal_selesai, sekolah_id');
           if (user?.sekolah_id) {
-            calQ = calQ.or(`sekolah_id.eq."${user.sekolah_id}",sekolah_id.is.null`);
+            calQ = calQ.or(`sekolah_id.eq."${user.sekolah_id}",sekolah_id.is.null,sekolah_id.eq.${UNIVERSAL_SCHOOL_ID}`);
           }
           const { data: calRows } = await calQ;
-          (calRows || []).forEach((c: any) => {
-            if (c.tanggal_mulai && c.tanggal_selesai) {
-              const cStart = new Date(c.tanggal_mulai + 'T12:00:00+08:00');
-              const cEnd = new Date(c.tanggal_selesai + 'T12:00:00+08:00');
-              const curCal = new Date(cStart);
-              while (curCal <= cEnd) {
-                const dStr = curCal.toLocaleDateString('en-CA', { timeZone: 'Asia/Makassar' });
-                liburDates.add(dStr);
-                curCal.setDate(curCal.getDate() + 1);
-              }
-            } else if (c.tanggal) {
-              liburDates.add(c.tanggal);
-            }
-          });
+          liburDates = buildHolidaySet(calRows || []);
         } catch (_) {}
 
         // R2: Fetch presensi_guru for this period to detect teachers with Sakit, Izin, or Dinas Luar (including multi-day spans)

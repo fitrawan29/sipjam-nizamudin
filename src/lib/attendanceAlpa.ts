@@ -25,6 +25,7 @@ import {
   parseBlokItem
 } from '@/lib/workflow';
 import { isInvalidMapel } from '@/lib/dataIntegrityGuard';
+import { resolveCalendarDayStatus, isCalendarRowCoveringDate, UNIVERSAL_SCHOOL_ID } from '@/lib/kalenderHoliday';
 
 export interface AutoAlpaResult {
   affectedCount: number;
@@ -114,6 +115,47 @@ export async function evaluateAndApplyAutoAlpa(
       evaluatedDate,
       reason: `Auto-alpa menunggu pergantian hari (00:00 WITA) untuk tanggal ${evaluatedDate}.`
     };
+  }
+
+  // 2. Guard hari libur seharian penuh (Minggu & Kalender Pendidikan) sebelum mutasi Alpa apa pun
+  const hariEvaluasi = getDayNameFromDate(evaluatedDate);
+  if (hariEvaluasi === 'Minggu') {
+    return { affectedCount: 0, details: [], cutoffTime, evaluatedDate, reason: `Hari Minggu (${evaluatedDate}) adalah hari libur seharian penuh.` };
+  }
+
+  let kalenderQuery = supabase
+    .from('kalender_pendidikan')
+    .select('id, sekolah_id, tanggal, tanggal_mulai, tanggal_selesai, tipe, keterangan');
+  if (sekolahId) {
+    kalenderQuery = kalenderQuery.or(`sekolah_id.eq.${sekolahId},sekolah_id.is.null,sekolah_id.eq.${UNIVERSAL_SCHOOL_ID}`);
+  }
+  const { data: kalenderRows } = await kalenderQuery;
+
+  if (sekolahId) {
+    const calStatus = resolveCalendarDayStatus(kalenderRows || [], evaluatedDate, sekolahId);
+    if (calStatus.isHoliday) {
+      return {
+        affectedCount: 0,
+        details: [],
+        cutoffTime,
+        evaluatedDate,
+        reason: `Hari libur kalender akademik (${calStatus.keterangan || 'Libur'}) berlaku seharian penuh pada ${evaluatedDate}.`
+      };
+    }
+  } else {
+    const universalRows = (kalenderRows || []).filter((c: any) =>
+      !c.sekolah_id || c.sekolah_id === UNIVERSAL_SCHOOL_ID
+    );
+    const universalStatus = resolveCalendarDayStatus(universalRows, evaluatedDate);
+    if (universalStatus.isHoliday) {
+      return {
+        affectedCount: 0,
+        details: [],
+        cutoffTime,
+        evaluatedDate,
+        reason: `Hari libur nasional (${universalStatus.keterangan || 'Libur'}) berlaku seharian penuh pada ${evaluatedDate}.`
+      };
+    }
   }
 
   // 3. Query all presensi_guru records for the evaluated date
@@ -242,45 +284,6 @@ export async function evaluateAndApplyAutoAlpa(
   }
 
   // 5. INSERT Alpa untuk guru yang tidak punya record sama sekali hari ini
-  const hariEvaluasi = getDayNameFromDate(evaluatedDate);
-
-  // Guard: skip Minggu
-  if (hariEvaluasi === 'Minggu') {
-    return { affectedCount: details.length, details, cutoffTime, evaluatedDate };
-  }
-
-  // Guard: cek hari libur dari kalender_pendidikan
-  let kalenderQuery = supabase
-    .from('kalender_pendidikan')
-    .select('id, sekolah_id, tipe, keterangan')
-    .eq('tanggal', evaluatedDate);
-  if (sekolahId) {
-    kalenderQuery = kalenderQuery.or(`sekolah_id.eq.${sekolahId},sekolah_id.is.null,sekolah_id.eq.00000000-0000-0000-0000-000000000000`);
-  }
-  const { data: kalenderRows } = await kalenderQuery;
-
-  // Jika evaluasi untuk satu sekolah spesifik, cek apakah hari ini libur bagi sekolah tersebut
-  if (sekolahId) {
-    const relevantCal = (kalenderRows || []).filter((c: any) =>
-      !c.sekolah_id || c.sekolah_id === sekolahId || c.sekolah_id === '00000000-0000-0000-0000-000000000000'
-    );
-    const isExplicitMasuk = relevantCal.some((c: any) => c.tipe === 'Masuk' || c.tipe === 'Efektif');
-    const isHoliday = !isExplicitMasuk && relevantCal.some((c: any) => c.tipe === 'Libur');
-    if (isHoliday) {
-      return { affectedCount: details.length, details, cutoffTime, evaluatedDate };
-    }
-  } else {
-    // Jika evaluasi batch semua sekolah, cek apakah hari ini Libur Nasional universal
-    const universalCal = (kalenderRows || []).filter((c: any) =>
-      !c.sekolah_id || c.sekolah_id === '00000000-0000-0000-0000-000000000000'
-    );
-    const isExplicitMasuk = universalCal.some((c: any) => c.tipe === 'Masuk' || c.tipe === 'Efektif');
-    const isUniversalHoliday = !isExplicitMasuk && universalCal.some((c: any) => c.tipe === 'Libur');
-    if (isUniversalHoliday) {
-      return { affectedCount: details.length, details, cutoffTime, evaluatedDate };
-    }
-  }
-
   // Guard: skip Sabtu jika sekolah 5 hari kerja, dan load daftar kebijakan perorangan guru
   let pengaturanQuery = supabase
     .from('pengaturan')
@@ -402,10 +405,10 @@ export async function evaluateAndApplyAutoAlpa(
 
     // Per-school holiday check if batch evaluating across schools
     const guruCal = (kalenderRows || []).filter((c: any) =>
-      !c.sekolah_id || !guru.sekolah_id || c.sekolah_id === guru.sekolah_id || c.sekolah_id === '00000000-0000-0000-0000-000000000000'
+      !c.sekolah_id || !guru.sekolah_id || c.sekolah_id === guru.sekolah_id || c.sekolah_id === UNIVERSAL_SCHOOL_ID
     );
-    const isGuruExplicitMasuk = guruCal.some((c: any) => c.tipe === 'Masuk' || c.tipe === 'Efektif');
-    const isGuruSchoolHoliday = !isGuruExplicitMasuk && guruCal.some((c: any) => c.tipe === 'Libur');
+    const isGuruExplicitMasuk = guruCal.some((c: any) => (c.tipe === 'Masuk' || c.tipe === 'Efektif') && isCalendarRowCoveringDate(c, evaluatedDate));
+    const isGuruSchoolHoliday = !isGuruExplicitMasuk && resolveCalendarDayStatus(guruCal, evaluatedDate, guru.sekolah_id).isHoliday;
     if (isGuruSchoolHoliday) {
       continue;
     }
@@ -936,6 +939,56 @@ export async function evaluateAndApplyAutoCheckout(
     }
   }
 
+  // 2b. Full-day holiday guard (Minggu & Kalender Pendidikan)
+  const hariEvaluasiCheckout = getDayNameFromDate(evaluatedDate);
+  if (hariEvaluasiCheckout === 'Minggu') {
+    return {
+      affectedCount: 0,
+      details: [],
+      cutoffTime,
+      evaluatedDate,
+      reason: `Hari Minggu (${evaluatedDate}) adalah hari libur seharian penuh.`
+    };
+  }
+
+  let checkoutCalRows: any[] = [];
+  try {
+    let calQ: any = client
+      .from('kalender_pendidikan')
+      .select('id, sekolah_id, tanggal, tanggal_mulai, tanggal_selesai, tipe, keterangan');
+    if (sekolahId && typeof calQ?.or === 'function') {
+      calQ = calQ.or(`sekolah_id.eq.${sekolahId},sekolah_id.is.null,sekolah_id.eq.${UNIVERSAL_SCHOOL_ID}`);
+    }
+    const calRes = await calQ;
+    checkoutCalRows = calRes?.data || [];
+    if (sekolahId) {
+      const calStatus = resolveCalendarDayStatus(checkoutCalRows, evaluatedDate, sekolahId);
+      if (calStatus.isHoliday) {
+        return {
+          affectedCount: 0,
+          details: [],
+          cutoffTime,
+          evaluatedDate,
+          reason: `Hari libur kalender akademik (${calStatus.keterangan || 'Libur'}) berlaku seharian penuh pada ${evaluatedDate}.`
+        };
+      }
+    } else {
+      const universalRows = checkoutCalRows.filter((c: any) => !c.sekolah_id || c.sekolah_id === UNIVERSAL_SCHOOL_ID);
+      const universalStatus = resolveCalendarDayStatus(universalRows, evaluatedDate);
+      if (universalStatus.isHoliday) {
+        return {
+          affectedCount: 0,
+          details: [],
+          cutoffTime,
+          evaluatedDate,
+          reason: `Hari libur nasional (${universalStatus.keterangan || 'Libur'}) berlaku seharian penuh pada ${evaluatedDate}.`
+        };
+      }
+    }
+  } catch (calErr) {
+    console.warn('[attendanceAlpa] Failed checking kalender_pendidikan in auto-checkout:', calErr);
+  }
+
   // 3. Query all presensi_guru records for the evaluated date
   const startOfDay = getWitaStartOfDay(evaluatedDate);
   const endOfDay = getWitaEndOfDay(evaluatedDate);
@@ -1057,6 +1110,12 @@ export async function evaluateAndApplyAutoCheckout(
       (r: any) => r.tipe_absen === 'Datang' && r.status_verifikasi !== 'Ditolak' && r.status_verifikasi !== 'Alpa'
     );
     if (!validDatang) continue;
+
+    // Per-school holiday guard for batch auto-checkout
+    if (!sekolahId && checkoutCalRows.length > 0 && validDatang.sekolah_id) {
+      const recCalStatus = resolveCalendarDayStatus(checkoutCalRows, evaluatedDate, validDatang.sekolah_id);
+      if (recCalStatus.isHoliday) continue;
+    }
 
     // Skip employees on full-day leave (Izin / Sakit / Cuti, excluding Izin Terlambat)
     if (isFullDayLeaveRecord(validDatang)) continue;

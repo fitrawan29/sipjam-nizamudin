@@ -28,6 +28,7 @@ import {
   isTeacherRecordMatch
 } from '@/lib/workflow';
 import { isInvalidMapel, normalizeScheduleMapel } from '@/lib/dataIntegrityGuard';
+import { resolveCalendarDayStatus } from '@/lib/kalenderHoliday';
 import DokumenView from './DokumenView';
 import NeuTabs, { TabItem } from '@/components/neu/NeuTabs';
 
@@ -765,35 +766,17 @@ export default function AdminVerifView({
       return { isHoliday: true, keterangan: 'Hari Sabtu (Libur Sekolah 5 Hari)' };
     }
 
-    // 3. Kalender Pendidikan events with tipe Libur
-    const calMatch = kalenderEvents.find((evt: any) => {
-      const tipe = (evt.tipe || '').toLowerCase();
-      const isLibur = tipe === 'libur' || tipe.includes('libur');
-      if (!isLibur) return false;
-
-      // Exact single day
-      if (evt.tanggal && evt.tanggal === effectiveDate) return true;
-
-      // Date range [tanggal_mulai, tanggal_selesai]
-      if (evt.tanggal_mulai && evt.tanggal_selesai) {
-        return effectiveDate >= evt.tanggal_mulai && effectiveDate <= evt.tanggal_selesai;
-      }
-      if (evt.tanggal_mulai && !evt.tanggal_selesai && evt.tanggal_mulai === effectiveDate) {
-        return true;
-      }
-
-      return false;
-    });
-
-    if (calMatch) {
+    // 3. Kalender Pendidikan events with tipe Libur (seharian penuh 00:00-23:59 WITA, menghormati override Masuk/Efektif)
+    const calStatus = resolveCalendarDayStatus(kalenderEvents, effectiveDate, user?.sekolah_id);
+    if (calStatus.isHoliday) {
       return {
         isHoliday: true,
-        keterangan: calMatch.keterangan || 'Libur Kalender Pendidikan'
+        keterangan: calStatus.keterangan || 'Libur Kalender Pendidikan'
       };
     }
 
     return null;
-  }, [effectiveDate, effectiveDayName, hariSekolah, kalenderEvents]);
+  }, [effectiveDate, effectiveDayName, hariSekolah, kalenderEvents, user?.sekolah_id]);
 
   // Compute Unsubmitted Teachers per Tab
   const unsubmittedPresensi = useMemo(() => {

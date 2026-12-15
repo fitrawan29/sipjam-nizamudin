@@ -13,6 +13,7 @@ import {
 } from './schoolDataCache';
 import { getWitaDateStr, getWitaDayName, extractWitaDateStr, getWitaTimeStr } from './wita';
 import { isInvalidMapel } from './dataIntegrityGuard';
+import { resolveCalendarDayStatus, isCalendarRowForSchool, isCalendarRowCoveringDate, UNIVERSAL_SCHOOL_ID } from './kalenderHoliday';
 import type { SistemBlok } from '@/types/database';
 
 /**
@@ -2421,43 +2422,53 @@ async function computeGuruDailyState(namaGuru: string, username?: string, userId
       typeof window !== 'undefined' &&
       !(typeof process !== 'undefined' && Boolean((process as any).versions?.node));
 
-    // 1. Cek Hari Libur dari kalender_pendidikan
+    // 1. Cek Hari Libur dari kalender_pendidikan (berlaku seharian penuh 00:00-23:59 WITA)
     let cal: any[] | null = null;
     if (isBrowserRuntime) {
       cal = await getCachedKalenderToday(todayStr, sekolahId);
     } else {
-      let calQuery = supabase.from('kalender_pendidikan').select('id, tanggal, tipe, keterangan, sekolah_id').eq('tanggal', todayStr);
+      let calQuery = supabase
+        .from('kalender_pendidikan')
+        .select('id, tanggal, tanggal_mulai, tanggal_selesai, tipe, keterangan, sekolah_id');
       if (sekolahId) {
-        calQuery = calQuery.or(`sekolah_id.eq.${sekolahId},sekolah_id.is.null,sekolah_id.eq.00000000-0000-0000-0000-000000000000`);
+        calQuery = calQuery.or(`sekolah_id.eq.${sekolahId},sekolah_id.is.null,sekolah_id.eq.${UNIVERSAL_SCHOOL_ID}`);
       }
-      const { data } = await calQuery;
-      cal = data;
+      const { data, error } = await calQuery;
+      if (error && isSchemaCacheOrMissingTableError(error)) {
+        let fbCalQuery = supabase
+          .from('kalender_pendidikan')
+          .select('id, tanggal, tipe, keterangan, sekolah_id');
+        if (sekolahId) {
+          fbCalQuery = fbCalQuery.or(`sekolah_id.eq.${sekolahId},sekolah_id.is.null,sekolah_id.eq.${UNIVERSAL_SCHOOL_ID}`);
+        }
+        const fbRes = await fbCalQuery;
+        cal = fbRes.data;
+      } else {
+        cal = data;
+      }
     }
     if (cal && cal.length > 0) {
-      const relevantCal = cal.filter((c: any) =>
-        !c.sekolah_id || !sekolahId || c.sekolah_id === sekolahId || c.sekolah_id === '00000000-0000-0000-0000-000000000000'
-      );
-      const isExplicitMasuk = relevantCal.some((c: any) => c.tipe === 'Masuk' || c.tipe === 'Efektif');
-      if (!isExplicitMasuk) {
-        const libur = relevantCal.find((c: any) => c.tipe === 'Libur');
-        if (libur) {
-          state.isLibur = true;
-          state.bebasAlpa = true;
-          state.isAlpa = false;
-          state.keteranganLibur = libur.keterangan || 'Hari Libur';
-          state.lockedReason = `Hari ini Libur: ${libur.keterangan || 'Hari Libur'}`;
-          return state;
-        }
+      const calStatus = resolveCalendarDayStatus(cal, todayStr, sekolahId);
+      const isExplicitMasuk = calStatus.isExplicitMasuk || cal.some((c: any) => (c.tipe === 'Masuk' || c.tipe === 'Efektif') && isCalendarRowForSchool(c, sekolahId) && isCalendarRowCoveringDate(c, todayStr));
+      if (!isExplicitMasuk && calStatus.isHoliday) {
+        state.isLibur = true;
+        state.bebasAlpa = true;
+        state.isAlpa = false;
+        state.isBlok = false;
+        state.blokInfo = null;
+        state.activeBloks = [];
+        state.kalenderKegiatan = null;
+        state.jamPresensi = undefined;
+        state.jamOverrideInfo = null;
+        state.canOpenPiket = false;
+        state.canOpenJurnal = false;
+        state.canPresensiPulang = false;
+        state.keteranganLibur = calStatus.keterangan || 'Hari Libur';
+        state.lockedReason = `Hari ini Libur: ${state.keteranganLibur} (berlaku seharian penuh 00:00–23:59 WITA). Presensi, Jurnal, dan Piket tidak dibuka.`;
+        return state;
       }
-      const calKegiatan = relevantCal.find((c: any) => {
-        const t = String(c.tipe || '').trim().toLowerCase();
-        return t && !t.includes('libur') && t !== 'masuk' && t !== 'efektif';
-      });
-      if (calKegiatan) {
-        state.kalenderKegiatan = {
-          tipe: String(calKegiatan.tipe || 'Kegiatan'),
-          keterangan: String(calKegiatan.keterangan || calKegiatan.tipe || 'Kegiatan Sekolah'),
-        };
+      if (calStatus.kegiatan) {
+        state.kalenderKegiatan = calStatus.kegiatan;
       }
     }
 
@@ -2711,8 +2722,13 @@ async function computeGuruDailyState(namaGuru: string, username?: string, userId
       state.isLibur = true;
       state.bebasAlpa = true;
       state.isAlpa = false;
+      state.isBlok = false;
+      state.blokInfo = null;
+      state.activeBloks = [];
+      state.jamPresensi = undefined;
+      state.jamOverrideInfo = null;
       state.keteranganLibur = 'Hari Minggu - Hari Libur Mingguan';
-      state.lockedReason = 'Hari Minggu adalah hari libur. Presensi, Jurnal, dan Piket tidak dibuka.';
+      state.lockedReason = 'Hari Minggu adalah hari libur (berlaku seharian penuh 00:00–23:59 WITA). Presensi, Jurnal, dan Piket tidak dibuka.';
       return state;
     }
 
@@ -2720,8 +2736,13 @@ async function computeGuruDailyState(namaGuru: string, username?: string, userId
       state.isLibur = true;
       state.bebasAlpa = true;
       state.isAlpa = false;
+      state.isBlok = false;
+      state.blokInfo = null;
+      state.activeBloks = [];
+      state.jamPresensi = undefined;
+      state.jamOverrideInfo = null;
       state.keteranganLibur = 'Hari Sabtu - Libur (Sekolah 5 Hari Kerja)';
-      state.lockedReason = 'Hari Sabtu adalah hari libur karena sekolah menerapkan 5 hari kerja. Presensi, Jurnal, dan Piket tidak dibuka.';
+      state.lockedReason = 'Hari Sabtu adalah hari libur karena sekolah menerapkan 5 hari kerja (berlaku seharian penuh 00:00–23:59 WITA). Presensi, Jurnal, dan Piket tidak dibuka.';
       return state;
     }
 

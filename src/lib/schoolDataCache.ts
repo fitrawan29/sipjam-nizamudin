@@ -1,4 +1,5 @@
 import { supabase, isSchemaCacheOrMissingTableError } from './supabaseClient';
+import { isCalendarRowCoveringDate, UNIVERSAL_SCHOOL_ID } from './kalenderHoliday';
 
 interface CacheEntry<T> {
   data: T;
@@ -153,6 +154,9 @@ if (typeof window !== 'undefined') {
     invalidateSchoolDataCache('wali_kelas');
     invalidateSchoolDataCache('jadwal_pelajaran');
   });
+  window.addEventListener('sipjam:kalender_updated', () => {
+    invalidateSchoolDataCache('kalender');
+  });
 }
 
 const TTL_5M = 15 * 60 * 1000;
@@ -283,15 +287,26 @@ export async function getCachedKalenderToday(
     async () => {
       let query = supabase
         .from('kalender_pendidikan')
-        .select('id, tanggal, tipe, keterangan, sekolah_id')
-        .eq('tanggal', todayStr);
+        .select('id, tanggal, tanggal_mulai, tanggal_selesai, tipe, keterangan, sekolah_id');
       if (sekolahId) {
         query = query.or(
-          `sekolah_id.eq.${sekolahId},sekolah_id.is.null,sekolah_id.eq.00000000-0000-0000-0000-000000000000`
+          `sekolah_id.eq.${sekolahId},sekolah_id.is.null,sekolah_id.eq.${UNIVERSAL_SCHOOL_ID}`
         );
       }
-      const { data } = await query;
-      return data || [];
+      const { data, error } = await query;
+      if (error && isSchemaCacheOrMissingTableError(error)) {
+        let fbQuery = supabase
+          .from('kalender_pendidikan')
+          .select('id, tanggal, tipe, keterangan, sekolah_id');
+        if (sekolahId) {
+          fbQuery = fbQuery.or(
+            `sekolah_id.eq.${sekolahId},sekolah_id.is.null,sekolah_id.eq.${UNIVERSAL_SCHOOL_ID}`
+          );
+        }
+        const { data: fbData } = await fbQuery;
+        return (fbData || []).filter((row: any) => isCalendarRowCoveringDate(row, todayStr));
+      }
+      return (data || []).filter((row: any) => isCalendarRowCoveringDate(row, todayStr));
     },
     options
   );

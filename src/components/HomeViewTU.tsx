@@ -22,6 +22,7 @@ import { renderUserAvatar } from '@/lib/avatars';
 import { AppUser } from '@/types/user';
 import { fetchUserRejectedItemsWithin7Days, RejectedRepairItem, getVerifStatusBadgeMeta, isTeacherRecordMatch, getActiveSistemBloks, resolveEffectiveJamPresensi } from '@/lib/workflow';
 import { fetchPersonalAttendanceStats } from '@/lib/personalAttendanceStats';
+import { resolveCalendarDayStatus } from '@/lib/kalenderHoliday';
 import { resolveDashboardDayTheme } from '@/lib/dashboardDayTheme';
 import { DashboardDayBackdrop, DashboardDayBadge, DashboardDayCharacterScene, DashboardDayIcon } from './DashboardDayAtmosphere';
 
@@ -292,25 +293,19 @@ export default function HomeViewTU({
       if (!isLibur) {
         const cal = await getCachedKalenderToday(todayStr, user?.sekolah_id);
         if (cal && cal.length > 0) {
-          const relevant = cal.filter((c: any) =>
-            !c.sekolah_id || !user?.sekolah_id || c.sekolah_id === user.sekolah_id || c.sekolah_id === '00000000-0000-0000-0000-000000000000'
-          );
-          const liburItem = relevant.find((c: any) => c.tipe === 'Libur');
-          if (liburItem) {
+          const calStatus = resolveCalendarDayStatus(cal, todayStr, user?.sekolah_id);
+          if (calStatus.isHoliday) {
             isLibur = true;
-            keteranganLibur = liburItem.keterangan || 'Hari Libur Kalender Pendidikan';
-          }
-          const kegItem = relevant.find((c: any) => {
-            const t = String(c.tipe || '').trim().toLowerCase();
-            return t && !t.includes('libur') && t !== 'masuk' && t !== 'efektif';
-          });
-          if (kegItem) {
-            kalenderKegiatan = {
-              tipe: String(kegItem.tipe || 'Kegiatan'),
-              keterangan: String(kegItem.keterangan || kegItem.tipe || 'Kegiatan Sekolah'),
-            };
+            keteranganLibur = calStatus.keterangan || 'Hari Libur Kalender Pendidikan';
+          } else if (calStatus.kegiatan) {
+            kalenderKegiatan = calStatus.kegiatan;
           }
         }
+      }
+
+      if (isLibur) {
+        activeKegiatanName = null;
+        kalenderKegiatan = null;
       }
 
       // 1.5 Resolve data_guru profile & identity filters for TU (shared cache)
