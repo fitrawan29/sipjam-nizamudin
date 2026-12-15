@@ -116,7 +116,7 @@ console.log('━━━ SUITE 1: TP COUNT VARIATIONS (1, 2, 5, 20 TPs) ━━━'
       res.lowestTp?.kode === 'TP 2' &&
       res.deskripsiCapaian.includes('analisis data statistik') &&
       res.deskripsiCapaian.includes('penyajian diagram lingkaran') &&
-      res.deskripsiCapaian.includes('namun perlu bimbingan'),
+      res.deskripsiCapaian.includes('memerlukan bimbingan dan peningkatan'),
     'Expected 2 TPs mixed narrative',
     res
   );
@@ -321,7 +321,7 @@ console.log('\n━━━ SUITE 3: ALL SCORES >= 85 (COMPREHENSIVE MASTERY) ━�
     'All >= 85',
     'All TP scores >= 85 generates comprehensive mastery narrative mentioning highest TP',
     res.deskripsiCapaian ===
-      'Menunjukkan penguasaan yang sangat baik dalam seluruh capaian pembelajaran, terutama dalam merancang basis data relasional.',
+      'Menunjukkan penguasaan yang sangat baik dalam seluruh capaian pembelajaran, terutama dalam merancang basis data relasional. Capaian pada kompetensi lainnya, termasuk mengoptimasi indeks database, juga telah dikuasai secara konsisten dengan hasil sangat baik. Diharapkan siswa terus mempertahankan semangat belajar serta mengembangkan potensinya melalui tantangan dan pengayaan secara mandiri.',
     'Verifying exact comprehensive mastery template',
     res
   );
@@ -342,7 +342,7 @@ console.log('\n━━━ SUITE 4: ALL SCORES < 70 (REMEDIAL GUIDANCE) ━━━'
     'All < 70',
     'All TP scores < 70 generates remedial guidance narrative mentioning lowest TP',
     res.deskripsiCapaian ===
-      'Perlu bimbingan dan pendampingan lebih lanjut dalam menguasai seluruh capaian pembelajaran, khususnya dalam debugging kode rekursif.',
+      'Perlu bimbingan dan pendampingan lebih lanjut dalam menguasai seluruh capaian pembelajaran, khususnya dalam debugging kode rekursif. Sebagian besar tujuan pembelajaran pada semester ini masih membutuhkan penguatan konsep dasar secara bertahap. Sangat disarankan adanya komunikasi aktif antara orang tua dan guru serta pendampingan belajar rutin di rumah agar siswa dapat mengejar ketertinggalan.',
     'Verifying exact remedial guidance template',
     res
   );
@@ -378,7 +378,7 @@ console.log('\n━━━ SUITE 5: MIXED SCORES (SINGLE HIGHEST, SINGLE LOWEST) �
     'Mixed Scores',
     'Mixed scores synthesizes both highest mastery and lowest improvement areas',
     res.deskripsiCapaian ===
-      'Menunjukkan penguasaan yang baik dalam menganalisis teks eksplanasi, namun perlu bimbingan dan peningkatan dalam menyunting kaidah ejaan.',
+      'Menunjukkan penguasaan yang sangat baik dalam menganalisis teks eksplanasi. Namun, siswa masih memerlukan bimbingan dan peningkatan lebih lanjut dalam menyunting kaidah ejaan agar pemahamannya semakin merata. Disarankan untuk memperbanyak latihan terarah pada materi tersebut bersama guru dan dukungan pendampingan belajar di rumah.',
     'Verifying exact mixed description synthesis',
     res
   );
@@ -549,11 +549,11 @@ console.log('\n━━━ SUITE 8: INDONESIAN FORMATTING & COHESION ━━━');
   const startsWithCapital = /^[A-Z]/.test(text);
   const endsWithPeriod = text.endsWith('.');
   const noDoubleSpaces = !text.includes('  ');
-  const validIndonesianConjunction = text.includes(', namun ');
+  const validIndonesianConjunction = text.includes('Namun, siswa masih memerlukan bimbingan');
 
   check(
     'Cohesion: Grammar & Punctuation',
-    'Sentence starts with capital, ends with period, has no double spaces, uses valid ", namun "',
+    'Sentence starts with capital, ends with period, has no double spaces, uses valid "Namun, " transition',
     startsWithCapital && endsWithPeriod && noDoubleSpaces && validIndonesianConjunction,
     `Text: "${text}"`,
     { startsWithCapital, endsWithPeriod, noDoubleSpaces, validIndonesianConjunction }

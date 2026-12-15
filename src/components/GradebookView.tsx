@@ -101,11 +101,22 @@ export function generateKurikulumMerdekaDeskripsi(
   const lowest = sorted[sorted.length - 1];
 
   const sanitizeDeskripsi = (item: { kode: string; deskripsi: string }): string => {
-    const d = item.deskripsi?.trim();
-    if (d && d.length > 0) return d;
-    const k = item.kode?.trim();
-    if (k && k.length > 0) return k;
+    const clean = (raw?: string) =>
+      (raw || '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .replace(/[.!?;,\s]+$/g, '');
+    const d = clean(item.deskripsi);
+    if (d.length > 0) return d;
+    const k = clean(item.kode);
+    if (k.length > 0) return k;
     return 'capaian pembelajaran';
+  };
+
+  const resolveMasteryLevel = (score: number): string => {
+    if (score >= 85) return 'sangat baik';
+    if (score >= 75) return 'baik';
+    return 'cukup baik';
   };
 
   const highestDesc = sanitizeDeskripsi(highest);
@@ -116,13 +127,42 @@ export function generateKurikulumMerdekaDeskripsi(
   const isAllHigh = lowest.score >= 85 || (lowest.score >= 84.95 && finalScore >= 85);
 
   if (isAllLow) {
-    deskripsi = `Perlu bimbingan dan pendampingan lebih lanjut dalam menguasai seluruh capaian pembelajaran, khususnya dalam ${lowestDesc}.`;
-  } else if (isAllHigh || sorted.length === 1) {
-    deskripsi = `Menunjukkan penguasaan yang sangat baik dalam seluruh capaian pembelajaran, terutama dalam ${highestDesc}.`;
+    deskripsi = [
+      `Perlu bimbingan dan pendampingan lebih lanjut dalam menguasai seluruh capaian pembelajaran, khususnya dalam ${lowestDesc}.`,
+      'Sebagian besar tujuan pembelajaran pada semester ini masih membutuhkan penguatan konsep dasar secara bertahap.',
+      'Sangat disarankan adanya komunikasi aktif antara orang tua dan guru serta pendampingan belajar rutin di rumah agar siswa dapat mengejar ketertinggalan.'
+    ].join(' ');
+  } else if (isAllHigh) {
+    const secondSentence =
+      sorted.length > 1 && highestDesc !== lowestDesc
+        ? `Capaian pada kompetensi lainnya, termasuk ${lowestDesc}, juga telah dikuasai secara konsisten dengan hasil sangat baik.`
+        : 'Pemahaman dan penerapan materi telah tercapai secara optimal sesuai target pembelajaran semester ini.';
+    deskripsi = [
+      `Menunjukkan penguasaan yang sangat baik dalam seluruh capaian pembelajaran, terutama dalam ${highestDesc}.`,
+      secondSentence,
+      'Diharapkan siswa terus mempertahankan semangat belajar serta mengembangkan potensinya melalui tantangan dan pengayaan secara mandiri.'
+    ].join(' ');
+  } else if (sorted.length === 1) {
+    const level = resolveMasteryLevel(highest.score);
+    deskripsi = [
+      `Menunjukkan penguasaan yang ${level} dalam capaian pembelajaran ${highestDesc}.`,
+      'Siswa telah memahami konsep dasar materi dengan cukup terarah dan masih memiliki ruang untuk memperdalam penerapannya.',
+      'Diharapkan siswa terus berlatih secara rutin dan berdiskusi dengan guru maupun orang tua agar penguasaannya semakin matang.'
+    ].join(' ');
   } else if (highest.score === lowest.score || highestDesc === lowestDesc) {
-    deskripsi = `Menunjukkan penguasaan yang baik dan merata dalam seluruh capaian pembelajaran, terutama dalam ${highestDesc}.`;
+    const level = resolveMasteryLevel(finalScore);
+    deskripsi = [
+      `Menunjukkan penguasaan yang ${level} dan merata dalam seluruh capaian pembelajaran, terutama dalam ${highestDesc}.`,
+      'Perkembangan belajar siswa pada setiap tujuan pembelajaran yang dinilai sudah berjalan stabil dan seimbang.',
+      'Dengan latihan yang konsisten serta pendampingan rutin di rumah, capaian siswa berpotensi meningkat ke tingkat yang lebih optimal.'
+    ].join(' ');
   } else {
-    deskripsi = `Menunjukkan penguasaan yang baik dalam ${highestDesc}, namun perlu bimbingan dan peningkatan dalam ${lowestDesc}.`;
+    const level = resolveMasteryLevel(highest.score);
+    deskripsi = [
+      `Menunjukkan penguasaan yang ${level} dalam ${highestDesc}.`,
+      `Namun, siswa masih memerlukan bimbingan dan peningkatan lebih lanjut dalam ${lowestDesc} agar pemahamannya semakin merata.`,
+      'Disarankan untuk memperbanyak latihan terarah pada materi tersebut bersama guru dan dukungan pendampingan belajar di rumah.'
+    ].join(' ');
   }
 
   return {

@@ -125,7 +125,7 @@ console.log('\n━━━ SUITE B: SINGLE TP ACROSS ALL PREDIKAT TIERS ━━━'
     'B2: Score 80 yields Baik (B) with single-TP mastery narrative',
     res.nilaiRapor === 80 &&
       res.predikat === 'Baik (B)' &&
-      res.deskripsiCapaian.includes('Menunjukkan penguasaan yang sangat baik') &&
+      res.deskripsiCapaian.includes('Menunjukkan penguasaan yang baik') &&
       res.deskripsiCapaian.includes('Materi B2'),
     `Got: ${JSON.stringify(res)}`
   );
@@ -141,7 +141,7 @@ console.log('\n━━━ SUITE B: SINGLE TP ACROSS ALL PREDIKAT TIERS ━━━'
     'B3: Score 70 yields Cukup (C) with single-TP mastery narrative',
     res.nilaiRapor === 70 &&
       res.predikat === 'Cukup (C)' &&
-      res.deskripsiCapaian.includes('Menunjukkan penguasaan yang sangat baik') &&
+      res.deskripsiCapaian.includes('Menunjukkan penguasaan yang cukup baik') &&
       res.deskripsiCapaian.includes('Materi B3'),
     `Got: ${JSON.stringify(res)}`
   );

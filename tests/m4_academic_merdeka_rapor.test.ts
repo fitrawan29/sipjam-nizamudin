@@ -76,7 +76,7 @@ async function main() {
     assert.strictEqual(res.lowestTp?.kode, 'TP 3');
     assert.strictEqual(
       res.deskripsiCapaian,
-      'Menunjukkan penguasaan yang sangat baik dalam seluruh capaian pembelajaran, terutama dalam menganalisis struktur teks argumentasi.'
+      'Menunjukkan penguasaan yang sangat baik dalam seluruh capaian pembelajaran, terutama dalam menganalisis struktur teks argumentasi. Capaian pada kompetensi lainnya, termasuk menyampaikan pidato secara persuasif, juga telah dikuasai secara konsisten dengan hasil sangat baik. Diharapkan siswa terus mempertahankan semangat belajar serta mengembangkan potensinya melalui tantangan dan pengayaan secara mandiri.'
     );
   });
 
@@ -89,7 +89,7 @@ async function main() {
     assert.strictEqual(res.predikat, 'Baik (B)');
     assert.strictEqual(
       res.deskripsiCapaian,
-      'Menunjukkan penguasaan yang sangat baik dalam seluruh capaian pembelajaran, terutama dalam memahami operasi vektor dua dimensi.'
+      'Menunjukkan penguasaan yang baik dalam capaian pembelajaran memahami operasi vektor dua dimensi. Siswa telah memahami konsep dasar materi dengan cukup terarah dan masih memiliki ruang untuk memperdalam penerapannya. Diharapkan siswa terus berlatih secara rutin dan berdiskusi dengan guru maupun orang tua agar penguasaannya semakin matang.'
     );
   });
 
@@ -107,7 +107,7 @@ async function main() {
     assert.strictEqual(res.lowestTp?.kode, 'TP 3');
     assert.strictEqual(
       res.deskripsiCapaian,
-      'Perlu bimbingan dan pendampingan lebih lanjut dalam menguasai seluruh capaian pembelajaran, khususnya dalam merancang percobaan titrasi sederhana.'
+      'Perlu bimbingan dan pendampingan lebih lanjut dalam menguasai seluruh capaian pembelajaran, khususnya dalam merancang percobaan titrasi sederhana. Sebagian besar tujuan pembelajaran pada semester ini masih membutuhkan penguatan konsep dasar secara bertahap. Sangat disarankan adanya komunikasi aktif antara orang tua dan guru serta pendampingan belajar rutin di rumah agar siswa dapat mengejar ketertinggalan.'
     );
   });
 
@@ -125,7 +125,7 @@ async function main() {
     assert.strictEqual(res.lowestTp?.kode, 'TP 3');
     assert.strictEqual(
       res.deskripsiCapaian,
-      'Menunjukkan penguasaan yang baik dalam menganalisis peristiwa sejarah kemerdekaan, namun perlu bimbingan dan peningkatan dalam mengevaluasi sumber primer dan sekunder.'
+      'Menunjukkan penguasaan yang sangat baik dalam menganalisis peristiwa sejarah kemerdekaan. Namun, siswa masih memerlukan bimbingan dan peningkatan lebih lanjut dalam mengevaluasi sumber primer dan sekunder agar pemahamannya semakin merata. Disarankan untuk memperbanyak latihan terarah pada materi tersebut bersama guru dan dukungan pendampingan belajar di rumah.'
     );
   });
 

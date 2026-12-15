@@ -2805,7 +2805,7 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
                               <td className="py-2.5 px-3 text-center font-black font-num text-slate-900 dark:text-white print:text-black border-r border-slate-300/70 dark:border-slate-700 print:border-black">
                                 {item.nilaiAkhir !== null && item.nilaiAkhir !== undefined ? item.nilaiAkhir : '-'}
                               </td>
-                              <td className="py-2.5 px-3 text-[11px] text-slate-700 dark:text-slate-300 print:text-black leading-relaxed">
+                              <td className="py-2.5 px-3 align-top text-[11px] text-slate-700 dark:text-slate-300 print:text-black leading-relaxed">
                                 {item.deskripsiCapaian}
                               </td>
                             </tr>

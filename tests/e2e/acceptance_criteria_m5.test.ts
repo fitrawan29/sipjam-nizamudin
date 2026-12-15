@@ -604,8 +604,8 @@ export async function runAcceptanceCriteriaM5Tests(): Promise<boolean> {
     resMixed.predikat === 'Baik (B)' &&
     resMixed.highestTp?.kode === 'TP 2.1' &&
     resMixed.lowestTp?.kode === 'TP 2.3' &&
-    resMixed.deskripsiCapaian.includes('Menunjukkan penguasaan yang baik dalam Menganalisis struktur teks narasi') &&
-    resMixed.deskripsiCapaian.includes('namun perlu bimbingan dan peningkatan dalam Menulis teks cerita imajinatif'),
+    resMixed.deskripsiCapaian.includes('Menunjukkan penguasaan yang sangat baik dalam Menganalisis struktur teks narasi') &&
+    resMixed.deskripsiCapaian.includes('memerlukan bimbingan dan peningkatan lebih lanjut dalam Menulis teks cerita imajinatif'),
     'AC 5.2: Synthesizes dual narrative highlighting highest strength and lowest guidance need'
   );
 
