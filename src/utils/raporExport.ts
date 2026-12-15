@@ -59,8 +59,23 @@ export interface RaporExportPayload {
   kotaKabupaten?: string;
 }
 
+export type RaporBulkFormat = 'xlsx' | 'docx';
+
+export interface RaporBulkZipMeta {
+  kelas: string;
+  semester: string;
+  tahunAjaran: string;
+}
+
+export interface RaporBulkProgress {
+  completed: number;
+  total: number;
+  currentStudent: string;
+}
+
 const MIME_XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const MIME_DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+const MIME_ZIP = 'application/zip';
 
 function sanitizeXmlText(value: unknown): string {
   return String(value ?? '')
@@ -72,14 +87,45 @@ function sanitizeXmlText(value: unknown): string {
     .replace(/'/g, '&apos;');
 }
 
+function sanitizeFilenameSegment(value: string): string {
+  return String(value || '')
+    .trim()
+    .replace(/[\\/:*?"<>|]+/g, '_')
+    .replace(/\s+/g, '_');
+}
+
 function buildSafeFilename(payload: RaporExportPayload, ext: 'xlsx' | 'docx'): string {
-  const clean = (v: string) =>
-    String(v || '')
-      .trim()
-      .replace(/[\\/:*?"<>|]+/g, '_')
-      .replace(/\s+/g, '_');
-  const ta = clean(payload.tahunAjaran.replace(/\//g, '-'));
-  return `E-Rapor_${clean(payload.namaSiswa)}_Kelas_${clean(payload.kelas)}_Semester_${clean(payload.semester)}_TA_${ta}.${ext}`;
+  const ta = sanitizeFilenameSegment(payload.tahunAjaran.replace(/\//g, '-'));
+  return `E-Rapor_${sanitizeFilenameSegment(payload.namaSiswa)}_Kelas_${sanitizeFilenameSegment(payload.kelas)}_Semester_${sanitizeFilenameSegment(payload.semester)}_TA_${ta}.${ext}`;
+}
+
+export function buildSafeBulkZipFilename(meta: RaporBulkZipMeta, format: RaporBulkFormat): string {
+  const ta = sanitizeFilenameSegment(meta.tahunAjaran.replace(/\//g, '-'));
+  const formatTag = format.toUpperCase();
+  return `E-Rapor_Kelas_${sanitizeFilenameSegment(meta.kelas)}_Semester_${sanitizeFilenameSegment(meta.semester)}_TA_${ta}_${formatTag}.zip`;
+}
+
+function buildUniqueEntryFilename(
+  payload: RaporExportPayload,
+  ext: RaporBulkFormat,
+  usedNames: Set<string>,
+  index: number,
+  total: number
+): string {
+  const padWidth = Math.max(2, String(total).length);
+  const prefix = String(index + 1).padStart(padWidth, '0');
+  const safeName = sanitizeFilenameSegment(payload.namaSiswa) || 'Siswa';
+  const safeNisn = sanitizeFilenameSegment(payload.nisn);
+  const base = safeNisn ? `${prefix}_${safeName}_${safeNisn}` : `${prefix}_${safeName}`;
+
+  let candidate = `${base}.${ext}`;
+  let suffix = 2;
+  while (usedNames.has(candidate.toLowerCase())) {
+    candidate = `${base}_${suffix}.${ext}`;
+    suffix++;
+  }
+  usedNames.add(candidate.toLowerCase());
+  return candidate;
 }
 
 function colIndexToLetter(index: number): string {
@@ -549,4 +595,50 @@ export async function downloadRaporXlsx(payload: RaporExportPayload): Promise<vo
 export async function downloadRaporDocx(payload: RaporExportPayload): Promise<void> {
   const bytes = await buildRaporDocxBuffer(payload);
   triggerBlobDownload(bytes, buildSafeFilename(payload, 'docx'), MIME_DOCX);
+}
+
+export async function buildRaporBulkZipBuffer(
+  payloads: RaporExportPayload[],
+  format: RaporBulkFormat,
+  onProgress?: (progress: RaporBulkProgress) => void
+): Promise<Uint8Array> {
+  if (!payloads || payloads.length === 0) {
+    throw new Error('Tidak ada data rapor siswa untuk diunduh.');
+  }
+
+  const archive = new JSZip();
+  const usedNames = new Set<string>();
+  const total = payloads.length;
+
+  for (let i = 0; i < total; i++) {
+    const payload = payloads[i];
+    const fileBytes =
+      format === 'xlsx'
+        ? await buildRaporXlsxBuffer(payload)
+        : await buildRaporDocxBuffer(payload);
+    const entryName = buildUniqueEntryFilename(payload, format, usedNames, i, total);
+    archive.file(entryName, fileBytes, { compression: 'STORE' });
+
+    onProgress?.({
+      completed: i + 1,
+      total,
+      currentStudent: payload.namaSiswa
+    });
+
+    if (typeof window !== 'undefined' && i < total - 1) {
+      await new Promise<void>(resolve => setTimeout(resolve, 0));
+    }
+  }
+
+  return archive.generateAsync({ type: 'uint8array', compression: 'STORE' });
+}
+
+export async function downloadRaporBulkZip(
+  payloads: RaporExportPayload[],
+  format: RaporBulkFormat,
+  meta: RaporBulkZipMeta,
+  onProgress?: (progress: RaporBulkProgress) => void
+): Promise<void> {
+  const bytes = await buildRaporBulkZipBuffer(payloads, format, onProgress);
+  triggerBlobDownload(bytes, buildSafeBulkZipFilename(meta, format), MIME_ZIP);
 }
