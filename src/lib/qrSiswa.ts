@@ -577,6 +577,33 @@ export async function ensureStudentQrCode(
 // 4. REPORTING & SYNC HELPERS
 // ============================================================================
 
+export const PRESENSI_SISWA_SELECT_COLS =
+  'id, siswa_id, nisn, nama_siswa, kelas, tanggal, status, jam, timestamp, device_id';
+
+/**
+ * Pure helper to compute datang/pulang/unique student counts from already-fetched rows,
+ * eliminating redundant summary queries on high-frequency QR scan feeds.
+ */
+export function computePresensiSummaryFromRows(
+  rows: Array<{ siswa_id?: string | null; status?: string | null }> | null | undefined
+): { totalDatang: number; totalPulang: number; totalUnik: number } {
+  if (!rows || rows.length === 0) {
+    return { totalDatang: 0, totalPulang: 0, totalUnik: 0 };
+  }
+
+  let datang = 0;
+  let pulang = 0;
+  const uniqueIds = new Set<string>();
+
+  for (const row of rows) {
+    if (row.status === 'datang') datang++;
+    if (row.status === 'pulang') pulang++;
+    if (row.siswa_id) uniqueIds.add(row.siswa_id);
+  }
+
+  return { totalDatang: datang, totalPulang: pulang, totalUnik: uniqueIds.size };
+}
+
 /**
  * Fetches today's attendance summary (counts of datang, pulang, and total students).
  */
@@ -597,17 +624,7 @@ export async function getTodayPresensiSummary(
       return { totalDatang: 0, totalPulang: 0, totalUnik: 0 };
     }
 
-    let datang = 0;
-    let pulang = 0;
-    const uniqueIds = new Set<string>();
-
-    for (const row of data) {
-      if (row.status === 'datang') datang++;
-      if (row.status === 'pulang') pulang++;
-      if (row.siswa_id) uniqueIds.add(row.siswa_id);
-    }
-
-    return { totalDatang: datang, totalPulang: pulang, totalUnik: uniqueIds.size };
+    return computePresensiSummaryFromRows(data);
   } catch {
     return { totalDatang: 0, totalPulang: 0, totalUnik: 0 };
   }
@@ -627,7 +644,7 @@ export async function getPresensiSiswaByKelas(
   try {
     let query = supabaseClient
       .from('presensi_siswa')
-      .select('*')
+      .select(PRESENSI_SISWA_SELECT_COLS)
       .eq('sekolah_id', sekolahId)
       .eq('kelas', kelas)
       .eq('tanggal', tgl)
@@ -658,7 +675,7 @@ export async function getRecentPresensiSiswa(
   try {
     const { data, error } = await supabaseClient
       .from('presensi_siswa')
-      .select('*')
+      .select(PRESENSI_SISWA_SELECT_COLS)
       .eq('sekolah_id', sekolahId)
       .eq('tanggal', tgl)
       .order('timestamp', { ascending: false })
@@ -669,6 +686,58 @@ export async function getRecentPresensiSiswa(
   } catch {
     return [];
   }
+}
+
+export interface FetchPresensiSiswaRangeParams {
+  sekolahId?: string | null;
+  kelas?: string;
+  kelasList?: string[];
+  status?: 'datang' | 'pulang';
+  startDate?: string;
+  endDate?: string;
+  pageSize?: number;
+}
+
+/**
+ * Paginated fetch for multi-month/semester presensi_siswa ranges so 400-student schools
+ * (~3,300 rows/class/semester) never hit PostgREST's default 1,000-row cap.
+ */
+export async function fetchPresensiSiswaRange(
+  supabaseClient: SupabaseClient | any,
+  params: FetchPresensiSiswaRangeParams
+): Promise<Array<{ tanggal: string; siswa_id: string; nisn: string; status: string; kelas?: string }>> {
+  const pageSize = params.pageSize && params.pageSize > 0 ? params.pageSize : 1000;
+  const maxPages = 50;
+  const allRows: Array<{ tanggal: string; siswa_id: string; nisn: string; status: string; kelas?: string }> = [];
+
+  for (let page = 0; page < maxPages; page++) {
+    const from = page * pageSize;
+    const to = from + pageSize - 1;
+    let query = supabaseClient
+      .from('presensi_siswa')
+      .select('tanggal, siswa_id, nisn, status, kelas');
+
+    if (params.sekolahId) query = query.eq('sekolah_id', params.sekolahId);
+    if (params.kelasList && params.kelasList.length > 0) {
+      query = query.in('kelas', params.kelasList);
+    } else if (params.kelas) {
+      query = query.eq('kelas', params.kelas);
+    }
+    if (params.status) query = query.eq('status', params.status);
+    if (params.startDate) query = query.gte('tanggal', params.startDate);
+    if (params.endDate) query = query.lte('tanggal', params.endDate);
+
+    const { data, error } = await query
+      .order('tanggal', { ascending: true })
+      .order('id', { ascending: true })
+      .range(from, to);
+
+    if (error || !data || data.length === 0) break;
+    allRows.push(...data);
+    if (data.length < pageSize) break;
+  }
+
+  return allRows;
 }
 
 // ============================================================================

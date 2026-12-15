@@ -15,7 +15,7 @@ import CameraSelfieCapture from './CameraSelfieCapture';
 import {
   resolveStudentByCode,
   recordPresensiSiswa,
-  getTodayPresensiSummary,
+  computePresensiSummaryFromRows,
   getRecentPresensiSiswa,
   getLocalTodayDate,
   getLocalCurrentTime,
@@ -256,17 +256,15 @@ export default function PiketView({ user, statusKepalaSekolah }: { user: any; st
   };
 
 
-  // Fetch today's scans and summary counts
+  // Fetch today's scans and compute summary counts in a single lean query
   const fetchTodayScanData = async () => {
     if (!user?.sekolah_id || isFetchingScanDataRef.current) return;
     isFetchingScanDataRef.current = true;
     const todayStr = getLocalTodayDate();
     try {
-      const summary = await getTodayPresensiSummary(supabase, user.sekolah_id, todayStr);
-      setScanSummary(summary);
-
       const recent = await getRecentPresensiSiswa(supabase, user.sekolah_id, todayStr, 1000);
       setTodayScans(recent);
+      setScanSummary(computePresensiSummaryFromRows(recent));
     } catch (e) {
       console.error('Error fetching today scan data:', e);
     } finally {
@@ -279,7 +277,7 @@ export default function PiketView({ user, statusKepalaSekolah }: { user: any; st
     if (activeTab === 'scan') {
       fetchTodayScanData();
 
-      // Realtime subscription to presensi_siswa table with server-side sekolah_id filter & burst debouncing
+      // Realtime subscription to presensi_siswa: apply incremental updates in memory (0 extra REST egress per scan)
       let realtimeDebounceTimer: NodeJS.Timeout | null = null;
       let isRealtimeConnected = false;
       const rtFilter = user?.sekolah_id ? { filter: `sekolah_id=eq.${user.sekolah_id}` } : {};
@@ -295,12 +293,35 @@ export default function PiketView({ user, statusKepalaSekolah }: { user: any; st
             ...rtFilter,
           },
           (payload: any) => {
-            if (!user?.sekolah_id || payload.new?.sekolah_id === user.sekolah_id || payload.old?.sekolah_id === user.sekolah_id) {
-              if (realtimeDebounceTimer) clearTimeout(realtimeDebounceTimer);
-              realtimeDebounceTimer = setTimeout(() => {
-                fetchTodayScanData();
-              }, 1000);
+            const rec = payload.new || payload.old;
+            if (user?.sekolah_id && rec?.sekolah_id && rec.sekolah_id !== user.sekolah_id) return;
+            const todayStr = getLocalTodayDate();
+
+            if ((payload.eventType === 'INSERT' || payload.eventType === 'UPDATE') && payload.new?.id) {
+              if (payload.new.tanggal && payload.new.tanggal !== todayStr) return;
+              setTodayScans((prev) => {
+                const filtered = prev.filter((item) => item.id !== payload.new.id);
+                const next = [payload.new, ...filtered].slice(0, 1000);
+                setScanSummary(computePresensiSummaryFromRows(next));
+                return next;
+              });
+              return;
             }
+
+            if (payload.eventType === 'DELETE' && payload.old?.id) {
+              setTodayScans((prev) => {
+                const next = prev.filter((item) => item.id !== payload.old.id);
+                setScanSummary(computePresensiSummaryFromRows(next));
+                return next;
+              });
+              return;
+            }
+
+            // Fallback full reconciliation only when payload lacks row identity
+            if (realtimeDebounceTimer) clearTimeout(realtimeDebounceTimer);
+            realtimeDebounceTimer = setTimeout(() => {
+              fetchTodayScanData();
+            }, 3000);
           }
         )
         .subscribe((status) => {
@@ -318,7 +339,7 @@ export default function PiketView({ user, statusKepalaSekolah }: { user: any; st
       const handleVisibilityChange = () => {
         if (typeof document !== 'undefined' && !document.hidden) {
           const now = Date.now();
-          if (now - lastVisibleScanFetch >= 30000) {
+          if (now - lastVisibleScanFetch >= 120000) {
             lastVisibleScanFetch = now;
             fetchTodayScanData();
           }

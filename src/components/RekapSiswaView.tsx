@@ -15,6 +15,7 @@ import { checkIsKepalaSekolah } from '@/hooks/useKepalaSekolah';
 import { formatKepalaSekolahLabel } from '@/utils/textUtils';
 import { filterStudentsBySubject } from '@/lib/agamaFilter';
 import { resolveKodeMapel } from '@/lib/mapelResolver';
+import { fetchPresensiSiswaRange, PRESENSI_SISWA_SELECT_COLS } from '@/lib/qrSiswa';
 
 export interface RekapSiswaViewProps {
   user: any; 
@@ -333,7 +334,7 @@ export default function RekapSiswaView({
 
         let pQ = supabase
           .from('presensi_siswa')
-          .select('*')
+          .select(PRESENSI_SISWA_SELECT_COLS)
           .eq('kelas', gerbangKelas)
           .eq('tanggal', gerbangTanggal);
         if (user?.sekolah_id) pQ = pQ.eq('sekolah_id', user.sekolah_id);
@@ -341,7 +342,7 @@ export default function RekapSiswaView({
 
         let aQ = supabase
           .from('absensi')
-          .select('*')
+          .select('id, siswa_id, nisn, nama_siswa, kelas, tanggal, status, keterangan')
           .eq('kelas', gerbangKelas)
           .eq('tanggal', gerbangTanggal);
         if (user?.sekolah_id) aQ = aQ.eq('sekolah_id', user.sekolah_id);
@@ -401,7 +402,7 @@ export default function RekapSiswaView({
             if (!pulang) {
               if (isBolosPulang || (isMapelAlfa && isMorningHadir)) {
                 isBolosPulang = true;
-                pulang = { jam: '-', status: 'bolos', device_id: 'Auto Fallback: Bolos' };
+                pulang = { jam: '-', status: 'bolos', device_id: 'Auto Fallback: Bolos' } as any;
               }
             } else if (isDailyBolos || isResolvedBolos) {
               isBolosPulang = true;
@@ -443,11 +444,15 @@ export default function RekapSiswaView({
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'presensi_siswa', ...rtFilter },
-        () => {
+        (payload: any) => {
+          if (typeof document !== 'undefined' && document.hidden) return;
+          const rec = payload?.new || payload?.old;
+          if (rec?.kelas && gerbangKelas && rec.kelas !== gerbangKelas) return;
+          if (rec?.tanggal && gerbangTanggal && rec.tanggal !== gerbangTanggal) return;
           if (gerbangDebounce) clearTimeout(gerbangDebounce);
           gerbangDebounce = setTimeout(() => {
             fetchGerbangAttendance();
-          }, 1200);
+          }, 3000);
         }
       )
       .subscribe();
@@ -745,16 +750,14 @@ export default function RekapSiswaView({
         if (endDate) journalQuery = journalQuery.lte('tanggal', endDate);
         const { data: allJournals } = await journalQuery;
 
-        // Fetch morning gate attendance to support morning hadir check
-        let gateQuery = supabase
-          .from('presensi_siswa')
-          .select('tanggal, siswa_id, nisn, status')
-          .eq('kelas', targetKelas)
-          .eq('status', 'datang');
-        if (user?.sekolah_id) gateQuery = gateQuery.eq('sekolah_id', user.sekolah_id);
-        if (startDate) gateQuery = gateQuery.gte('tanggal', startDate);
-        if (endDate) gateQuery = gateQuery.lte('tanggal', endDate);
-        const { data: gateLogs } = await gateQuery;
+        // Fetch morning gate attendance (paginated so semester ranges >1,000 rows are never truncated)
+        const gateLogs = await fetchPresensiSiswaRange(supabase, {
+          sekolahId: user?.sekolah_id,
+          kelas: targetKelas,
+          status: 'datang',
+          startDate: startDate || undefined,
+          endDate: endDate || undefined,
+        });
 
         // Collect all dates from all available sources
         const dateSet = new Set<string>();

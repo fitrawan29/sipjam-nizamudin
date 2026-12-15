@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { supabase } from '@/lib/supabaseClient';
 import {
   evaluateAndApplyAutoAlpa,
   evaluateAndApplyAutoAlpaThroughYesterday,
@@ -33,10 +34,19 @@ export async function GET(req: NextRequest) {
       console.warn('[API /api/attendance/auto-alpa] Auto-checkout evaluation warning:', checkoutErr);
     }
 
+    let ephemeralCleanup: number | null = null;
+    try {
+      const { data: cleanedCount } = await supabase.rpc('cleanup_stale_ephemeral_data');
+      ephemeralCleanup = typeof cleanedCount === 'number' ? cleanedCount : null;
+    } catch (cleanupErr) {
+      console.warn('[API /api/attendance/auto-alpa] Ephemeral cleanup warning:', cleanupErr);
+    }
+
     return NextResponse.json({
       success: true,
       ...result,
-      autoCheckout: checkoutResult
+      autoCheckout: checkoutResult,
+      ephemeralCleanup
     });
   } catch (error: any) {
     console.error('[API /api/attendance/auto-alpa] GET error:', error);
@@ -69,10 +79,19 @@ export async function POST(req: NextRequest) {
       console.warn('[API /api/attendance/auto-alpa] Auto-checkout evaluation warning:', checkoutErr);
     }
 
+    let ephemeralCleanup: number | null = null;
+    try {
+      const { data: cleanedCount } = await supabase.rpc('cleanup_stale_ephemeral_data');
+      ephemeralCleanup = typeof cleanedCount === 'number' ? cleanedCount : null;
+    } catch (cleanupErr) {
+      console.warn('[API /api/attendance/auto-alpa] Ephemeral cleanup warning:', cleanupErr);
+    }
+
     return NextResponse.json({
       success: true,
       ...result,
-      autoCheckout: checkoutResult
+      autoCheckout: checkoutResult,
+      ephemeralCleanup
     });
   } catch (error: any) {
     console.error('[API /api/attendance/auto-alpa] POST error:', error);

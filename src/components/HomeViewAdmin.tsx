@@ -954,8 +954,10 @@ export default function HomeViewAdmin({
 
   useEffect(() => {
     const scheduleRefresh = () => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       if (realtimeTimerRef.current) clearTimeout(realtimeTimerRef.current);
       realtimeTimerRef.current = setTimeout(() => {
+        if (typeof document !== 'undefined' && document.hidden) return;
         loadAdminMatrix();
       }, 5000);
     };

@@ -23,6 +23,7 @@ import { finalizeRaporSubjectScores } from '@/lib/raporKelas10Aggregator';
 import { downloadRaporXlsx, downloadRaporDocx, RaporExportPayload, EkstrakurikulerItem } from '@/utils/raporExport';
 import { checkIsKepalaSekolah } from '@/hooks/useKepalaSekolah';
 import { isMatchingWaliGuru, enrichUserWithGuruRecord, findLastKbmJournal, resolveDailyStudentAttendance } from '@/lib/presensiIntervensi';
+import { fetchPresensiSiswaRange } from '@/lib/qrSiswa';
 import { buildRaporQrPayload, generateStudentQrDataUrl } from '@/lib/qrSiswa';
 import {
   RaporSampulPage,
@@ -906,16 +907,13 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
         const { data: jRes } = await jQ;
         jAttData = jRes || [];
 
-        let gQ = supabase
-          .from('presensi_siswa')
-          .select('tanggal, siswa_id, nisn, status, kelas')
-          .in('kelas', classCandidates)
-          .eq('status', 'datang')
-          .gte('tanggal', startDate)
-          .lte('tanggal', endDate);
-        if (sekolahId) gQ = gQ.eq('sekolah_id', sekolahId);
-        const { data: gRes } = await gQ;
-        gateAttData = gRes || [];
+        gateAttData = await fetchPresensiSiswaRange(supabase, {
+          sekolahId,
+          kelasList: classCandidates,
+          status: 'datang',
+          startDate,
+          endDate,
+        });
       } catch {
         // ignore if optional tables unavailable
       }
