@@ -27,6 +27,8 @@ import { AppUser } from '@/types/user';
 import { useWaliKelas } from '@/hooks/useWaliKelas';
 import { isWaliKelasIntervensiAllowed, fetchJadwalIntervensiWali, JadwalIntervensiWali } from '@/lib/presensiIntervensi';
 import { fetchPersonalAttendanceStats } from '@/lib/personalAttendanceStats';
+import { resolveDashboardDayTheme } from '@/lib/dashboardDayTheme';
+import { DashboardDayBackdrop, DashboardDayBadge, DashboardDayIcon } from './DashboardDayAtmosphere';
 
 export interface HomeViewGuruProps {
   user: AppUser;
@@ -648,6 +650,16 @@ export default function HomeViewGuru({
     ? { label: 'Presensi pulang', view: 'view-guru-presensi' }
     : { label: 'Isi jurnal KBM', view: 'view-guru-jurnal' };
 
+  const dayTheme = resolveDashboardDayTheme({
+    dayName: hariIni,
+    hariSekolah: dailyState?.hariSekolah,
+    isLibur: dailyState?.isLibur,
+    keteranganLibur: dailyState?.keteranganLibur,
+    isOutsideEffectiveSemester: dailyState?.isOutsideEffectiveSemester,
+    activeKegiatanName: dailyState?.blokInfo?.nama_kegiatan || null,
+    kalenderKegiatan: dailyState?.kalenderKegiatan || null,
+  });
+
   return (
     <section id="view-home" className="fade-in block space-y-3 sm:space-y-5">
       {/* Top Section Row: Ringkasan layanan + Tanggal */}
@@ -663,17 +675,21 @@ export default function HomeViewGuru({
         </div>
       </div>
 
-      {/* Hero Welcome Banner (Verval PTK Blue Gradient Style) */}
-      <div className="portal-hero-banner p-3.5 sm:p-6 relative overflow-hidden">
+      {/* Hero Welcome Banner (Verval PTK Blue Gradient Style + Day Atmosphere) */}
+      <div className={`portal-hero-banner ${dayTheme.bannerClass} p-3.5 sm:p-6 relative overflow-hidden`}>
+        <DashboardDayBackdrop theme={dayTheme} />
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
           <div className="flex items-start sm:items-center gap-2.5 sm:gap-4 min-w-0">
             <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-lg sm:rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
-              <i className="fa-solid fa-table-cells-large text-sm sm:text-lg text-white"></i>
+              <DashboardDayIcon theme={dayTheme} />
             </div>
             <div className="min-w-0">
-              <p className="text-[11px] sm:text-xs font-medium text-blue-100/90 truncate">
-                SIPJAM &middot; {schoolName || 'Ruang kerja Anda'}
-              </p>
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <p className="text-[11px] sm:text-xs font-medium text-blue-100/90 truncate">
+                  SIPJAM &middot; {schoolName || 'Ruang kerja Anda'}
+                </p>
+                <DashboardDayBadge theme={dayTheme} />
+              </div>
               <h1 className="text-base sm:text-2xl font-extrabold text-white tracking-tight leading-snug mt-0.5 truncate">
                 {getWitaGreeting(timeStr)}, {user?.nama || 'Guru'}
               </h1>

@@ -22,6 +22,8 @@ import { renderUserAvatar } from '@/lib/avatars';
 import { AppUser } from '@/types/user';
 import { fetchUserRejectedItemsWithin7Days, RejectedRepairItem, getVerifStatusBadgeMeta, isTeacherRecordMatch, getActiveSistemBloks, resolveEffectiveJamPresensi } from '@/lib/workflow';
 import { fetchPersonalAttendanceStats } from '@/lib/personalAttendanceStats';
+import { resolveDashboardDayTheme } from '@/lib/dashboardDayTheme';
+import { DashboardDayBackdrop, DashboardDayBadge, DashboardDayIcon } from './DashboardDayAtmosphere';
 
 function getValidMonthBounds(selectedMonth: string): { monthStart: string; monthEnd: string } {
   const [yStr, mStr] = selectedMonth.split('-');
@@ -62,6 +64,10 @@ export interface TUDailyState {
   isDinasLuar: boolean;
   isAlpa: boolean;
   canPresensiPulang: boolean;
+  hariSekolah?: 5 | 6;
+  isOutsideEffectiveSemester?: boolean;
+  activeKegiatanName?: string | null;
+  kalenderKegiatan?: { tipe: string; keterangan: string } | null;
 }
 
 export default function HomeViewTU({
@@ -201,6 +207,9 @@ export default function HomeViewTU({
       const cfgRows = await getCachedPengaturan(user?.sekolah_id);
 
       let hariSekolah = 6;
+      let isOutsideEffectiveSemester = false;
+      let activeKegiatanName: string | null = null;
+      let kalenderKegiatan: { tipe: string; keterangan: string } | null = null;
       let aktifTelat = true;
       let batasJamTelat = 4;
       let penaltiHariTelat = 1;
@@ -208,6 +217,12 @@ export default function HomeViewTU({
       if (cfgRows && cfgRows.length > 0) {
         const hs = cfgRows.find((r: any) => r.key === 'hari_sekolah')?.value;
         if (hs) hariSekolah = parseInt(hs, 10) || 6;
+
+        const wm = (cfgRows.find((r: any) => (r.key || '').toLowerCase() === 'waktu_efektif_mulai')?.value || '').trim();
+        const wa = (cfgRows.find((r: any) => (r.key || '').toLowerCase() === 'waktu_efektif_akhir')?.value || '').trim();
+        if ((wm && todayStr < wm) || (wa && todayStr > wa)) {
+          isOutsideEffectiveSemester = true;
+        }
 
         const akt = cfgRows.find((r: any) => r.key === 'akumulasi_telat_aktif')?.value;
         if (akt !== undefined && akt !== null && akt !== '') {
@@ -241,6 +256,9 @@ export default function HomeViewTU({
         const eff = isJumat ? (jpj || jpm) : jpm;
 
         const activeBloks = await getActiveSistemBloks(todayStr, user?.sekolah_id);
+        if (activeBloks && activeBloks.length > 0 && activeBloks[0]?.nama_kegiatan) {
+          activeKegiatanName = activeBloks[0].nama_kegiatan;
+        }
         const { jamPresensi: resolvedJam } = resolveEffectiveJamPresensi(
           {
             datangMulai: jdm,
@@ -281,6 +299,16 @@ export default function HomeViewTU({
           if (liburItem) {
             isLibur = true;
             keteranganLibur = liburItem.keterangan || 'Hari Libur Kalender Pendidikan';
+          }
+          const kegItem = relevant.find((c: any) => {
+            const t = String(c.tipe || '').trim().toLowerCase();
+            return t && !t.includes('libur') && t !== 'masuk' && t !== 'efektif';
+          });
+          if (kegItem) {
+            kalenderKegiatan = {
+              tipe: String(kegItem.tipe || 'Kegiatan'),
+              keterangan: String(kegItem.keterangan || kegItem.tipe || 'Kegiatan Sekolah'),
+            };
           }
         }
       }
@@ -513,6 +541,10 @@ export default function HomeViewTU({
         isDinasLuar,
         isAlpa,
         canPresensiPulang,
+        hariSekolah: hariSekolah === 5 ? 5 : 6,
+        isOutsideEffectiveSemester,
+        activeKegiatanName,
+        kalenderKegiatan,
       });
 
       // 4. Compute Monthly Attendance Stats & Accumulated Tardiness (via shared engine, no 100-row cutoff, respects midnight auto-alpa & prior elapsed workdays)
@@ -943,6 +975,16 @@ export default function HomeViewTU({
     ? { label: 'Isi jurnal kegiatan', view: 'view-guru-jurnal' }
     : { label: 'Presensi pulang', view: 'view-guru-presensi' };
 
+  const dayTheme = resolveDashboardDayTheme({
+    dayName: hariIni,
+    hariSekolah: dailyState?.hariSekolah,
+    isLibur: dailyState?.isLibur,
+    keteranganLibur: dailyState?.keteranganLibur,
+    isOutsideEffectiveSemester: dailyState?.isOutsideEffectiveSemester,
+    activeKegiatanName: dailyState?.activeKegiatanName || null,
+    kalenderKegiatan: dailyState?.kalenderKegiatan || null,
+  });
+
   return (
     <section id="view-home" className="fade-in block space-y-3 sm:space-y-5">
       {/* Top Section Row: Ringkasan layanan + Tanggal */}
@@ -958,17 +1000,21 @@ export default function HomeViewTU({
         </div>
       </div>
 
-      {/* Hero Welcome Banner (Verval PTK Blue Gradient Style) */}
-      <div className="portal-hero-banner p-3.5 sm:p-6 relative overflow-hidden">
+      {/* Hero Welcome Banner (Verval PTK Blue Gradient Style + Day Atmosphere) */}
+      <div className={`portal-hero-banner ${dayTheme.bannerClass} p-3.5 sm:p-6 relative overflow-hidden`}>
+        <DashboardDayBackdrop theme={dayTheme} />
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
           <div className="flex items-start sm:items-center gap-2.5 sm:gap-4 min-w-0">
             <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-lg sm:rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
-              <i className="fa-solid fa-table-cells-large text-sm sm:text-lg text-white"></i>
+              <DashboardDayIcon theme={dayTheme} />
             </div>
             <div className="min-w-0">
-              <p className="text-[11px] sm:text-xs font-medium text-blue-100/90 truncate">
-                SIPJAM &middot; Tata Usaha &middot; {schoolName || 'Ruang kerja Anda'}
-              </p>
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <p className="text-[11px] sm:text-xs font-medium text-blue-100/90 truncate">
+                  SIPJAM &middot; Tata Usaha &middot; {schoolName || 'Ruang kerja Anda'}
+                </p>
+                <DashboardDayBadge theme={dayTheme} />
+              </div>
               <h1 className="text-base sm:text-2xl font-extrabold text-white tracking-tight leading-snug mt-0.5 truncate">
                 {getWitaGreeting(timeStr)}, {user?.nama || 'Staf Tata Usaha'}
               </h1>

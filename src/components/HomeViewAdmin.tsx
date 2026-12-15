@@ -45,6 +45,8 @@ import {
 } from '@/lib/schoolDataCache';
 import { renderUserAvatar } from '@/lib/avatars';
 import { AppUser } from '@/types/user';
+import { resolveDashboardDayTheme } from '@/lib/dashboardDayTheme';
+import { DashboardDayBackdrop, DashboardDayBadge, DashboardDayIcon } from './DashboardDayAtmosphere';
 
 interface TeacherStatusRow {
   id: string;
@@ -163,6 +165,15 @@ export default function HomeViewAdmin({
   const [matrixFilter, setMatrixFilter] = useState<'Semua' | 'Tugas Lengkap' | 'Belum Lengkap'>('Semua');
   const [activeBlokToday, setActiveBlokToday] = useState<any | null>(null);
   const [holidayInfo, setHolidayInfo] = useState<{ isHoliday: boolean; keterangan: string } | null>(null);
+  const [dayMeta, setDayMeta] = useState<{
+    hariSekolah: 5 | 6;
+    isOutsideEffectiveSemester: boolean;
+    kalenderKegiatan: { tipe: string; keterangan: string } | null;
+  }>({
+    hariSekolah: 6,
+    isOutsideEffectiveSemester: false,
+    kalenderKegiatan: null,
+  });
 
 
     const loadAdminMatrix = useCallback(async () => {
@@ -409,6 +420,21 @@ export default function HomeViewAdmin({
               ? 'Hari Sabtu (Libur Sekolah 5 Hari)'
               : (liburEntry?.keterangan || (isOutsideEffectiveSemester ? 'Di Luar Waktu Efektif KBM Semester' : 'Libur Kalender Pendidikan')))
         : undefined;
+      const calKegiatanEntry = relevantCal.find((c: any) => {
+        const t = (c.tipe || '').trim().toLowerCase();
+        return t && !t.includes('libur') && t !== 'masuk' && t !== 'efektif';
+      });
+      setDayMeta({
+        hariSekolah: hariSekolah === 5 ? 5 : 6,
+        isOutsideEffectiveSemester,
+        kalenderKegiatan: calKegiatanEntry
+          ? {
+              tipe: String(calKegiatanEntry.tipe || 'Kegiatan'),
+              keterangan: String(calKegiatanEntry.keterangan || calKegiatanEntry.tipe || 'Kegiatan Sekolah'),
+            }
+          : null,
+      });
+
       if (isSchoolDayOff && holidayKeterangan) {
         setHolidayInfo({ isHoliday: true, keterangan: holidayKeterangan });
       } else {
@@ -1099,6 +1125,16 @@ export default function HomeViewAdmin({
   const belumPct = adminKPIs.totalGuru > 0 ? Math.min(100, Math.round((belumLengkapCount / adminKPIs.totalGuru) * 100)) : 0;
   const piketPct = adminKPIs.totalPiket > 0 ? Math.min(100, Math.round((adminKPIs.piketSelesai / adminKPIs.totalPiket) * 100)) : 100;
 
+  const dayTheme = resolveDashboardDayTheme({
+    dayName: hariIni,
+    hariSekolah: dayMeta.hariSekolah,
+    isLibur: holidayInfo?.isHoliday,
+    keteranganLibur: holidayInfo?.keterangan || null,
+    isOutsideEffectiveSemester: dayMeta.isOutsideEffectiveSemester,
+    activeKegiatanName: activeBlokToday?.nama_kegiatan || null,
+    kalenderKegiatan: dayMeta.kalenderKegiatan,
+  });
+
   return (
     <section id="view-home" className="fade-in block space-y-3 sm:space-y-5">
       {/* Top Section Row: Ringkasan layanan + Tanggal */}
@@ -1114,17 +1150,21 @@ export default function HomeViewAdmin({
         </div>
       </div>
 
-      {/* Hero Welcome Banner (Verval PTK Blue Gradient Style) */}
-      <div className="portal-hero-banner p-3.5 sm:p-6 relative overflow-hidden">
+      {/* Hero Welcome Banner (Verval PTK Blue Gradient Style + Day Atmosphere) */}
+      <div className={`portal-hero-banner ${dayTheme.bannerClass} p-3.5 sm:p-6 relative overflow-hidden`}>
+        <DashboardDayBackdrop theme={dayTheme} />
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
           <div className="flex items-start sm:items-center gap-2.5 sm:gap-4 min-w-0">
             <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-lg sm:rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
-              <i className="fa-solid fa-table-cells-large text-sm sm:text-lg text-white"></i>
+              <DashboardDayIcon theme={dayTheme} />
             </div>
             <div className="min-w-0">
-              <p className="text-[11px] sm:text-xs font-medium text-blue-100/90">
-                SIPJAM &middot; Ruang kerja Anda
-              </p>
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <p className="text-[11px] sm:text-xs font-medium text-blue-100/90">
+                  SIPJAM &middot; Ruang kerja Anda
+                </p>
+                <DashboardDayBadge theme={dayTheme} />
+              </div>
               <h1 className="text-base sm:text-2xl font-extrabold text-white tracking-tight leading-snug mt-0.5 truncate">
                 {getWitaGreeting(timeStr)}, {adminDisplayName}
               </h1>

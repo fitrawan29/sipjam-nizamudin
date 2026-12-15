@@ -1628,3 +1628,258 @@ html[data-ui-preset="glass-teal"] .splash-canvas {
   animation: loginEmblemGlow 3.8s ease-in-out infinite;
 }
 
+/* ============================================================================
+   DASHBOARD DAY ATMOSPHERE MOTION & GRADIENTS (GPU-Accelerated, 0 DB Load)
+   ============================================================================ */
+.portal-hero-banner.day-theme-kerja-senin {
+  background: linear-gradient(100deg, #1D4ED8 0%, #2563EB 52%, #0284C7 100%);
+}
+.portal-hero-banner.day-theme-kerja-selasa {
+  background: linear-gradient(100deg, #1E40AF 0%, #2563EB 55%, #1D4ED8 100%);
+}
+.portal-hero-banner.day-theme-kerja-rabu {
+  background: linear-gradient(100deg, #1D4ED8 0%, #0369A1 54%, #0F766E 100%);
+}
+.portal-hero-banner.day-theme-kerja-kamis {
+  background: linear-gradient(100deg, #1E40AF 0%, #0F766E 58%, #047857 100%);
+}
+.portal-hero-banner.day-theme-kerja-jumat-5 {
+  background: linear-gradient(100deg, #0F766E 0%, #0D9488 55%, #B45309 100%);
+}
+.portal-hero-banner.day-theme-kerja-jumat-6 {
+  background: linear-gradient(100deg, #0F766E 0%, #0369A1 55%, #1D4ED8 100%);
+}
+.portal-hero-banner.day-theme-kerja-sabtu-6 {
+  background: linear-gradient(100deg, #0369A1 0%, #0F766E 58%, #D97706 100%);
+}
+.portal-hero-banner.day-theme-kegiatan {
+  background: linear-gradient(100deg, #1D4ED8 0%, #0284C7 52%, #D97706 100%);
+}
+.portal-hero-banner.day-theme-kegiatan-ujian {
+  background: linear-gradient(100deg, #1E3A8A 0%, #1D4ED8 54%, #B45309 100%);
+}
+.portal-hero-banner.day-theme-libur-nasional {
+  background: linear-gradient(100deg, #1E293B 0%, #334155 52%, #B45309 100%);
+}
+.portal-hero-banner.day-theme-libur-sabtu {
+  background: linear-gradient(100deg, #0369A1 0%, #0284C7 55%, #0891B2 100%);
+}
+.portal-hero-banner.day-theme-libur-minggu {
+  background: linear-gradient(100deg, #075985 0%, #0E7490 55%, #0F766E 100%);
+}
+.portal-hero-banner.day-theme-liburan {
+  background: linear-gradient(100deg, #0F766E 0%, #0284C7 55%, #D97706 100%);
+}
+
+.dark .portal-hero-banner.day-theme-kerja-senin {
+  background: linear-gradient(100deg, #1E3A8A 0%, #1D4ED8 54%, #0369A1 100%);
+}
+.dark .portal-hero-banner.day-theme-kerja-selasa {
+  background: linear-gradient(100deg, #172554 0%, #1E40AF 55%, #1D4ED8 100%);
+}
+.dark .portal-hero-banner.day-theme-kerja-rabu {
+  background: linear-gradient(100deg, #1E3A8A 0%, #075985 55%, #115E59 100%);
+}
+.dark .portal-hero-banner.day-theme-kerja-kamis {
+  background: linear-gradient(100deg, #1E3A8A 0%, #115E59 58%, #065F46 100%);
+}
+.dark .portal-hero-banner.day-theme-kerja-jumat-5 {
+  background: linear-gradient(100deg, #115E59 0%, #0F766E 55%, #92400E 100%);
+}
+.dark .portal-hero-banner.day-theme-kerja-jumat-6 {
+  background: linear-gradient(100deg, #115E59 0%, #075985 55%, #1E3A8A 100%);
+}
+.dark .portal-hero-banner.day-theme-kerja-sabtu-6 {
+  background: linear-gradient(100deg, #075985 0%, #115E59 58%, #92400E 100%);
+}
+.dark .portal-hero-banner.day-theme-kegiatan {
+  background: linear-gradient(100deg, #1E3A8A 0%, #0369A1 54%, #92400E 100%);
+}
+.dark .portal-hero-banner.day-theme-kegiatan-ujian {
+  background: linear-gradient(100deg, #172554 0%, #1E3A8A 55%, #92400E 100%);
+}
+.dark .portal-hero-banner.day-theme-libur-nasional {
+  background: linear-gradient(100deg, #0F172A 0%, #1E293B 55%, #92400E 100%);
+}
+.dark .portal-hero-banner.day-theme-libur-sabtu {
+  background: linear-gradient(100deg, #0C4A6E 0%, #0369A1 55%, #155E75 100%);
+}
+.dark .portal-hero-banner.day-theme-libur-minggu {
+  background: linear-gradient(100deg, #0C4A6E 0%, #155E75 55%, #115E59 100%);
+}
+.dark .portal-hero-banner.day-theme-liburan {
+  background: linear-gradient(100deg, #115E59 0%, #075985 55%, #92400E 100%);
+}
+
+@keyframes dayFlagWave {
+  0%, 100% {
+    transform: skewY(0deg) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: skewY(-3deg) translate3d(0.6px, -0.5px, 0);
+  }
+}
+
+@keyframes dayGentleFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -2.5px, 0);
+  }
+}
+
+@keyframes daySunDrift {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes daySparkRise {
+  0%, 100% {
+    opacity: 0.45;
+    transform: translate3d(0, 1px, 0) scale(0.88);
+  }
+  50% {
+    opacity: 1;
+    transform: translate3d(0, -2.2px, 0) scale(1.12);
+  }
+}
+
+@keyframes dayCompassTick {
+  0%, 100% {
+    transform: rotate(-10deg);
+  }
+  50% {
+    transform: rotate(10deg);
+  }
+}
+
+@keyframes daySteamRise {
+  0% {
+    opacity: 0.25;
+    transform: translate3d(0, 1.5px, 0);
+  }
+  50% {
+    opacity: 0.9;
+    transform: translate3d(0.8px, -1.5px, 0);
+  }
+  100% {
+    opacity: 0.25;
+    transform: translate3d(0, 1.5px, 0);
+  }
+}
+
+@keyframes dayPalmSway {
+  0%, 100% {
+    transform: rotate(-2.5deg);
+  }
+  50% {
+    transform: rotate(2.5deg);
+  }
+}
+
+@keyframes dayWaveSlide {
+  0%, 100% {
+    transform: translate3d(-1.5px, 0, 0);
+  }
+  50% {
+    transform: translate3d(1.5px, 0, 0);
+  }
+}
+
+@keyframes dayBarPulse {
+  0%, 100% {
+    transform: scaleY(0.92);
+    opacity: 0.8;
+  }
+  50% {
+    transform: scaleY(1.06);
+    opacity: 1;
+  }
+}
+
+@keyframes dayTwinkle {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
+.day-anim-flag {
+  animation: dayFlagWave 3.2s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: left center;
+}
+
+.day-anim-float {
+  animation: dayGentleFloat 4.2s ease-in-out infinite;
+}
+
+.day-anim-sun {
+  animation: daySunDrift 24s linear infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.day-anim-spark {
+  animation: daySparkRise 2.8s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.day-anim-compass {
+  animation: dayCompassTick 4.5s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.day-anim-steam {
+  animation: daySteamRise 3.2s ease-in-out infinite;
+}
+
+.day-anim-palm {
+  animation: dayPalmSway 4.8s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: bottom center;
+}
+
+.day-anim-wave {
+  animation: dayWaveSlide 3.8s ease-in-out infinite;
+}
+
+.day-anim-bar {
+  animation: dayBarPulse 3.4s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: bottom center;
+}
+
+.day-anim-twinkle {
+  animation: dayTwinkle 2.9s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .day-anim-flag,
+  .day-anim-float,
+  .day-anim-sun,
+  .day-anim-spark,
+  .day-anim-compass,
+  .day-anim-steam,
+  .day-anim-palm,
+  .day-anim-wave,
+  .day-anim-bar,
+  .day-anim-twinkle {
+    animation: none !important;
+  }
+}
+
+

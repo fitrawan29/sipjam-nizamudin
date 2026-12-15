@@ -1002,6 +1002,9 @@ export type GuruDailyState = {
   jurnalDitolak: any[];
 
   // Jam operasional presensi hari ini
+  hariSekolah?: 5 | 6;
+  isOutsideEffectiveSemester?: boolean;
+  kalenderKegiatan?: { tipe: string; keterangan: string } | null;
   jamPresensi?: {
     datangMulai: string;
     datangBatas: string;
@@ -2446,6 +2449,16 @@ async function computeGuruDailyState(namaGuru: string, username?: string, userId
           return state;
         }
       }
+      const calKegiatan = relevantCal.find((c: any) => {
+        const t = String(c.tipe || '').trim().toLowerCase();
+        return t && !t.includes('libur') && t !== 'masuk' && t !== 'efektif';
+      });
+      if (calKegiatan) {
+        state.kalenderKegiatan = {
+          tipe: String(calKegiatan.tipe || 'Kegiatan'),
+          keterangan: String(calKegiatan.keterangan || calKegiatan.tipe || 'Kegiatan Sekolah'),
+        };
+      }
     }
 
     // 2. Cek Libur Akhir Pekan & Aturan Kehadiran dari tabel pengaturan
@@ -2478,6 +2491,13 @@ async function computeGuruDailyState(namaGuru: string, username?: string, userId
       if (hsRow && hsRow.value) {
         hariSekolah = parseInt(hsRow.value, 10) || 6;
       }
+      const wmRow = pengaturanRows.find((p: any) => (p.key || '').toLowerCase() === 'waktu_efektif_mulai');
+      const waRow = pengaturanRows.find((p: any) => (p.key || '').toLowerCase() === 'waktu_efektif_akhir');
+      const wm = (wmRow?.value || '').trim();
+      const wa = (waRow?.value || '').trim();
+      if ((wm && todayStr < wm) || (wa && todayStr > wa)) {
+        state.isOutsideEffectiveSemester = true;
+      }
       aturanKehadiran = resolveSchoolAturanKehadiran(pengaturanRows);
       guruHanyaMengajarList = resolveSchoolLegacyGhmList(pengaturanRows);
       const jpm = pengaturanRows.find((p: any) => p.key === 'jam_pulang_mulai');
@@ -2498,6 +2518,7 @@ async function computeGuruDailyState(namaGuru: string, username?: string, userId
       if (jda && jda.value) jamDatangAkhir = jda.value;
     }
 
+    state.hariSekolah = hariSekolah === 5 ? 5 : 6;
     const isHariJumat = getWitaDayName(now) === 'Jumat';
     const effectivePulangMulai = isHariJumat ? (jamPulangJumat || jamPulangMulai) : jamPulangMulai;
 
