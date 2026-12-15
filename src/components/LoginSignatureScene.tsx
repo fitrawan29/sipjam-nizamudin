@@ -15,9 +15,9 @@ export type LoginTimeMood = 'morning' | 'day' | 'sunset' | 'night';
 
 export function LoginSignatureBadge() {
   return (
-    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 border border-white/25 text-[10px] sm:text-[11px] font-semibold text-white/95 tracking-tight">
-      <span className="w-1.5 h-1.5 rounded-full bg-emerald-300 login-sig-check" />
-      <span>SIPJAM &middot; Gerbang Presensi &amp; Jurnal</span>
+    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 border border-white/25 text-[10px] sm:text-[11px] font-semibold text-white/95 tracking-tight max-w-full">
+      <span className="w-1.5 h-1.5 rounded-full bg-emerald-300 shrink-0 login-sig-check" />
+      <span className="truncate">SIPJAM &middot; Gerbang Presensi &amp; Jurnal</span>
     </span>
   );
 }
@@ -36,8 +36,8 @@ export function LoginSignatureScene({
     <div
       className={
         compact
-          ? 'flex items-center justify-center shrink-0 w-[96px] h-[62px] sm:w-32 sm:h-20 rounded-xl bg-white/10 border border-white/20 backdrop-blur-[2px] px-1 py-0.5 select-none pointer-events-none'
-          : 'flex items-center justify-center shrink-0 w-44 h-28 xl:w-48 xl:h-[120px] rounded-xl bg-white/10 border border-white/20 backdrop-blur-[2px] px-1.5 py-1 select-none pointer-events-none'
+          ? 'flex items-center justify-center shrink-0 w-[84px] h-[54px] sm:w-32 sm:h-20 rounded-xl bg-white/10 border border-white/20 backdrop-blur-[2px] px-1 py-0.5 select-none pointer-events-none'
+          : 'flex items-center justify-center shrink-0 w-36 h-24 xl:w-44 xl:h-28 rounded-xl bg-white/10 border border-white/20 backdrop-blur-[2px] px-1.5 py-1 select-none pointer-events-none'
       }
       aria-hidden="true"
       title="SIPJAM — Gerbang Presensi & Jurnal Terpadu"

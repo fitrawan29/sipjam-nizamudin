@@ -307,27 +307,27 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
       className="flex-grow flex flex-col min-h-screen min-h-dvh w-full relative overflow-x-clip bg-[#F8FAFC] dark:bg-[#0F172A]"
     >
       {/* Clean Institutional Top Bar (Verval PTK Style) */}
-      <header className="w-full h-16 bg-white/95 dark:bg-slate-900/95 border-b border-slate-200/90 dark:border-slate-800 px-4 sm:px-8 flex items-center justify-between gap-3 shrink-0 backdrop-blur-xs">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#1D4ED8] to-[#2563EB] flex items-center justify-center text-white shadow-xs shrink-0">
-            <i className="fa-solid fa-graduation-cap text-sm"></i>
+      <header className="w-full h-14 sm:h-16 bg-white/95 dark:bg-slate-900/95 border-b border-slate-200/90 dark:border-slate-800 px-3.5 sm:px-6 lg:px-8 flex items-center justify-between gap-2.5 sm:gap-3 shrink-0 backdrop-blur-xs">
+        <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-[#1D4ED8] to-[#2563EB] flex items-center justify-center text-white shadow-xs shrink-0">
+            <i className="fa-solid fa-graduation-cap text-xs sm:text-sm"></i>
           </div>
           <div className="min-w-0">
-            <span className="font-extrabold text-[17px] text-[#2563EB] dark:text-blue-400 tracking-tight block leading-none">
+            <span className="font-extrabold text-[15px] sm:text-[17px] text-[#2563EB] dark:text-blue-400 tracking-tight block leading-none">
               SIPJAM.
             </span>
-            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block truncate mt-0.5">
+            <span className="text-[10px] sm:text-[11px] font-medium text-slate-500 dark:text-slate-400 block truncate mt-0.5">
               Sistem Informasi Sekolah Terpadu
             </span>
           </div>
         </div>
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0 min-w-0">
           <div
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100/90 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 text-[11px] font-semibold text-slate-700 dark:text-slate-200"
+            className="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-full bg-slate-100/90 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 text-[10px] sm:text-[11px] font-semibold text-slate-700 dark:text-slate-200 max-w-[140px] sm:max-w-none"
             title="Cuaca & Suasana WITA"
           >
             <AnimatedWeatherIcon mood={weather.mood} />
-            <span className="font-num">
+            <span className="font-num truncate">
               {typeof weather.tempC === 'number' ? `${weather.tempC}°C · ` : ''}
               {weather.label}
             </span>
@@ -341,19 +341,19 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
         </div>
       </header>
 
-      {/* Main Airy 2-Column Content */}
-      <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 flex items-center justify-center pb-safe">
-        <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
-          {/* LEFT: Clean Verval-Style Welcome Hero Card + 3 Service Cards (Desktop) */}
+      {/* Main Airy 2-Column Content (Anti-Clipping across Mobile, Tablet, Laptop, Desktop) */}
+      <main className="flex-1 w-full max-w-6xl mx-auto px-3.5 sm:px-6 lg:px-8 py-3.5 sm:py-6 lg:py-4 xl:py-6 flex flex-col pb-safe">
+        <div className="my-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 lg:gap-7 xl:gap-10 items-center">
+          {/* LEFT: Clean Verval-Style Welcome Hero Card + 3 Service Cards (Laptop & Desktop) */}
           <aside
             aria-label="Informasi Lingkungan Sekolah SIPJAM"
-            className="hidden lg:flex lg:col-span-6 flex-col gap-4 select-none"
+            className="hidden lg:flex lg:col-span-7 flex-col gap-3 xl:gap-4 select-none min-w-0"
           >
-            <div className="portal-hero-banner p-6 xl:p-7 relative overflow-hidden login-fade-up">
+            <div className="portal-hero-banner p-5 xl:p-6 relative overflow-hidden login-fade-up">
               <div className="pointer-events-none select-none absolute inset-0 overflow-hidden" aria-hidden="true">
                 <div className="absolute -right-12 -top-16 w-60 h-60 rounded-full bg-white/10 blur-2xl day-anim-float" />
               </div>
-              <div className="relative z-10 space-y-3">
+              <div className="relative z-10 space-y-2.5 xl:space-y-3">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                   <LoginSignatureBadge />
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/12 border border-white/15 text-[11px] font-semibold text-white/95">
@@ -364,12 +364,12 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
                     </span>
                   </span>
                 </div>
-                <div className="flex items-center justify-between gap-4">
-                  <div className="min-w-0 space-y-2">
-                    <h2 className="text-2xl xl:text-[26px] font-extrabold leading-tight tracking-tight text-white">
+                <div className="flex items-center justify-between gap-3.5 xl:gap-4">
+                  <div className="min-w-0 space-y-1.5 xl:space-y-2">
+                    <h2 className="text-xl xl:text-[26px] font-extrabold leading-tight tracking-tight text-white">
                       Satu portal harian untuk seluruh aktivitas sekolah.
                     </h2>
-                    <p className="text-[13px] text-blue-100/95 leading-relaxed">
+                    <p className="text-xs xl:text-[13px] text-blue-100/95 leading-relaxed">
                       Kelola presensi gerbang pagi, pencatatan jurnal kelas, koordinasi piket, layanan BK, hingga e-rapor dalam satu ruang kerja terpadu.
                     </p>
                   </div>
@@ -377,8 +377,8 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
                 </div>
 
                 {/* Subtle Framed Campus Atmosphere Strip */}
-                <div className="pt-2">
-                  <div className="relative h-28 rounded-xl overflow-hidden border border-white/20 bg-blue-900/30">
+                <div className="pt-1 xl:pt-2">
+                  <div className="relative h-20 xl:h-24 rounded-xl overflow-hidden border border-white/20 bg-blue-900/30">
                     <img
                       src={schoolBgUrl}
                       alt=""
@@ -387,10 +387,10 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
                       className="w-full h-full object-cover object-center login-campus-pan"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#1E3A8A]/70 via-[#1D4ED8]/20 to-transparent" />
-                    <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-[11px] font-medium text-white/95">
-                      <span className="inline-flex items-center gap-1.5">
-                        <i className="fa-solid fa-building-columns text-amber-300 text-[10px]"></i>
-                        Kepala Sekolah &middot; Guru &middot; Wali Kelas &middot; BK &middot; TU
+                    <div className="absolute bottom-2 left-3 right-3 flex items-center justify-between text-[11px] font-medium text-white/95">
+                      <span className="inline-flex items-center gap-1.5 truncate">
+                        <i className="fa-solid fa-building-columns text-amber-300 text-[10px] shrink-0"></i>
+                        <span className="truncate">Kepala Sekolah &middot; Guru &middot; Wali Kelas &middot; BK &middot; TU</span>
                       </span>
                     </div>
                   </div>
@@ -399,19 +399,19 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
             </div>
 
             {/* 3 Clean White Service Summary Cards */}
-            <div className="space-y-2.5">
+            <div className="space-y-2 xl:space-y-2.5">
               {SCHOOL_PILLARS.map((item, idx) => (
                 <div
                   key={item.title}
-                  className="portal-card p-3.5 flex items-center gap-3.5 login-fade-up card-interactive"
+                  className="portal-card p-2.5 xl:p-3.5 flex items-center gap-3 xl:gap-3.5 login-fade-up card-interactive"
                   style={{ animationDelay: `${90 + idx * 70}ms` }}
                 >
-                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${item.badgeClass}`}>
-                    <i className={`fa-solid ${item.icon} text-sm`} />
+                  <div className={`w-9 h-9 xl:w-10 xl:h-10 rounded-xl flex items-center justify-center shrink-0 ${item.badgeClass}`}>
+                    <i className={`fa-solid ${item.icon} text-xs xl:text-sm`} />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-[13px] font-bold text-slate-900 dark:text-slate-100 leading-snug">{item.title}</p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed mt-0.5">{item.desc}</p>
+                    <p className="text-xs xl:text-[13px] font-bold text-slate-900 dark:text-slate-100 leading-snug">{item.title}</p>
+                    <p className="text-[11px] xl:text-xs text-slate-500 dark:text-slate-400 leading-snug xl:leading-relaxed mt-0.5">{item.desc}</p>
                   </div>
                 </div>
               ))}
@@ -419,12 +419,12 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
           </aside>
 
           {/* RIGHT: Crisp White Login Card */}
-          <div className="lg:col-span-6 flex flex-col items-center lg:items-end justify-center w-full gap-4">
+          <div className="lg:col-span-5 flex flex-col items-center lg:items-end justify-center w-full gap-3 sm:gap-4 min-w-0">
             {/* Compact Mobile & Tablet Welcome Strip (<1024px) with SIPJAM Signature Scene */}
-            <div className="flex lg:hidden w-full max-w-md portal-hero-banner p-3.5 sm:p-4 items-center justify-between gap-3 relative overflow-hidden select-none login-fade-up">
+            <div className="flex lg:hidden w-full max-w-md md:max-w-lg portal-hero-banner p-3 sm:p-4 items-center justify-between gap-2.5 sm:gap-3.5 relative overflow-hidden select-none login-fade-up">
               <div className="relative z-10 min-w-0 space-y-1">
                 <LoginSignatureBadge />
-                <p className="text-xs sm:text-sm font-extrabold text-white leading-snug">
+                <p className="text-[11px] sm:text-sm font-extrabold text-white leading-snug">
                   Presensi, Jurnal Mengajar, Piket, BK &amp; E-Rapor terpadu.
                 </p>
               </div>
@@ -433,25 +433,25 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
               </div>
             </div>
             <div
-              className="clay-card w-full max-w-md p-6 sm:p-8 rounded-2xl relative z-10 mx-auto lg:mx-0 login-fade-up"
+              className="clay-card w-full max-w-md md:max-w-lg lg:max-w-[420px] p-4 sm:p-6 xl:p-7 rounded-2xl relative z-10 mx-auto lg:mx-0 login-fade-up"
               style={{ animationDelay: '100ms' }}
             >
-              <div className="text-center mb-6">
-                <div className="neu-card w-20 h-20 rounded-2xl flex items-center justify-center mx-auto mb-4 p-2 login-weather-float">
+              <div className="text-center mb-4 sm:mb-5">
+                <div className="neu-card w-14 h-14 sm:w-16 sm:h-16 xl:w-20 xl:h-20 rounded-2xl flex items-center justify-center mx-auto mb-2.5 sm:mb-3.5 p-1.5 sm:p-2 login-weather-float">
                   <div className="w-full h-full rounded-xl bg-gradient-to-br from-[#1D4ED8] to-[#2563EB] flex items-center justify-center shadow-inner login-emblem-glow">
-                    <i className="fa-solid fa-graduation-cap text-3xl text-white"></i>
+                    <i className="fa-solid fa-graduation-cap text-xl sm:text-2xl xl:text-3xl text-white"></i>
                   </div>
                 </div>
 
-                <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-slate-100 tracking-tight">
+                <h1 className="text-lg sm:text-xl xl:text-2xl font-extrabold text-slate-900 dark:text-slate-100 tracking-tight">
                   SIPJAM Portal
                 </h1>
-                <h2 className="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-1">
+                <h2 className="text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 mt-0.5 sm:mt-1">
                   Presensi & Jurnal Multi-Sekolah
                 </h2>
               </div>
 
-              <form onSubmit={handleLogin} className="text-left space-y-4 relative z-20">
+              <form onSubmit={handleLogin} className="text-left space-y-3 sm:space-y-3.5 xl:space-y-4 relative z-20">
                 <div>
                   <label htmlFor="login-username" className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
                     ID Pengguna / Username

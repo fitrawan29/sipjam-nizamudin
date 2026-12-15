@@ -165,6 +165,14 @@ async function run() {
     '6.6 globals.css protects all .login-sig-* keyframes under prefers-reduced-motion',
     cssSrc.includes('.login-sig-beam') && cssSrc.includes('.login-sig-radar') && cssSrc.includes('.login-sig-pulse')
   );
+  check(
+    '6.7 LoginScreen.tsx uses anti-clipping 4-viewport layout (my-auto, max-w-6xl, 7/5 split, mobile compact)',
+    loginSrc.includes('my-auto') &&
+      loginSrc.includes('max-w-6xl') &&
+      loginSrc.includes('lg:col-span-7') &&
+      loginSrc.includes('lg:col-span-5') &&
+      loginSigSrc.includes('truncate')
+  );
 
   console.log(`\nResult: ${passed} passed, ${failed} failed\n`);
   assert.strictEqual(failed, 0, `${failed} verification check(s) failed`);
