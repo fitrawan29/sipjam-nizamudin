@@ -304,7 +304,7 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
   return (
     <div
       id="login-screen"
-      className="flex-grow flex flex-col min-h-screen min-h-dvh w-full relative overflow-x-clip bg-[#F8FAFC] dark:bg-[#0F172A]"
+      className="flex-grow flex flex-col min-h-dvh w-full relative overflow-x-clip bg-[#F8FAFC] dark:bg-[#0F172A]"
     >
       {/* Clean Institutional Top Bar (Verval PTK Style) */}
       <header className="w-full h-14 sm:h-16 bg-white/95 dark:bg-slate-900/95 border-b border-slate-200/90 dark:border-slate-800 px-3.5 sm:px-6 lg:px-8 flex items-center justify-between gap-2.5 sm:gap-3 shrink-0 backdrop-blur-xs">
@@ -342,8 +342,8 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
       </header>
 
       {/* Main Airy 2-Column Content (Anti-Clipping across Mobile, Tablet, Laptop, Desktop) */}
-      <main className="flex-1 w-full max-w-6xl mx-auto px-3.5 sm:px-6 lg:px-8 py-3.5 sm:py-6 lg:py-4 xl:py-6 flex flex-col pb-safe">
-        <div className="my-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 lg:gap-7 xl:gap-10 items-center">
+      <main className="flex-1 w-full max-w-6xl mx-auto px-3.5 sm:px-6 lg:px-8 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pt-5 sm:pb-6 lg:py-4 xl:py-6 flex flex-col">
+        <div className="lg:my-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 lg:gap-7 xl:gap-10 items-center">
           {/* LEFT: Clean Verval-Style Welcome Hero Card + 3 Service Cards (Laptop & Desktop) */}
           <aside
             aria-label="Informasi Lingkungan Sekolah SIPJAM"
