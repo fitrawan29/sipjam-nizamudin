@@ -46,7 +46,7 @@ import {
 import { renderUserAvatar } from '@/lib/avatars';
 import { AppUser } from '@/types/user';
 import { resolveDashboardDayTheme } from '@/lib/dashboardDayTheme';
-import { DashboardDayBackdrop, DashboardDayBadge, DashboardDayIcon } from './DashboardDayAtmosphere';
+import { DashboardDayBackdrop, DashboardDayBadge, DashboardDayCharacterScene, DashboardDayIcon } from './DashboardDayAtmosphere';
 
 interface TeacherStatusRow {
   id: string;
@@ -1176,7 +1176,8 @@ export default function HomeViewAdmin({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+            <DashboardDayCharacterScene theme={dayTheme} />
             <button
               type="button"
               onClick={() => setView('view-admin-verif')}

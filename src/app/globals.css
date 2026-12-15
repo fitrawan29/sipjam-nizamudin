@@ -1867,6 +1867,154 @@ html[data-ui-preset="glass-teal"] .splash-canvas {
   transform-origin: center;
 }
 
+/* Articulated Human Vector Character Motion (GPU-only transform/opacity) */
+@keyframes dayCharBreathe {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -1.5px, 0);
+  }
+}
+
+@keyframes dayCharWave {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  35% {
+    transform: rotate(-12deg);
+  }
+  70% {
+    transform: rotate(6deg);
+  }
+}
+
+@keyframes dayCharNod {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(3.5deg);
+  }
+}
+
+@keyframes dayCharPoint {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-7deg);
+  }
+}
+
+@keyframes dayCharType {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -1.6px, 0);
+  }
+}
+
+@keyframes dayCharGesture {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-9deg);
+  }
+}
+
+@keyframes dayCharWalk {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(1.5px, -2px, 0);
+  }
+}
+
+@keyframes dayCharSway {
+  0%, 100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(4deg);
+  }
+}
+
+@keyframes dayCharCheer {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(0, -2.5px, 0) rotate(-6deg);
+  }
+}
+
+@keyframes dayCharSip {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-8deg);
+  }
+}
+
+.day-char-breathe {
+  animation: dayCharBreathe 3.4s ease-in-out infinite;
+}
+
+.day-char-wave {
+  animation: dayCharWave 2.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: left bottom;
+}
+
+.day-char-nod {
+  animation: dayCharNod 4.2s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center bottom;
+}
+
+.day-char-point {
+  animation: dayCharPoint 2.8s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: left bottom;
+}
+
+.day-char-type {
+  animation: dayCharType 1.2s ease-in-out infinite;
+}
+
+.day-char-gesture {
+  animation: dayCharGesture 2.4s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: left center;
+}
+
+.day-char-walk {
+  animation: dayCharWalk 2.8s ease-in-out infinite;
+}
+
+.day-char-sway {
+  animation: dayCharSway 2.8s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: top right;
+}
+
+.day-char-cheer {
+  animation: dayCharCheer 2.5s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: left bottom;
+}
+
+.day-char-sip {
+  animation: dayCharSip 3.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: left center;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .day-anim-flag,
   .day-anim-float,
@@ -1877,7 +2025,17 @@ html[data-ui-preset="glass-teal"] .splash-canvas {
   .day-anim-palm,
   .day-anim-wave,
   .day-anim-bar,
-  .day-anim-twinkle {
+  .day-anim-twinkle,
+  .day-char-breathe,
+  .day-char-wave,
+  .day-char-nod,
+  .day-char-point,
+  .day-char-type,
+  .day-char-gesture,
+  .day-char-walk,
+  .day-char-sway,
+  .day-char-cheer,
+  .day-char-sip {
     animation: none !important;
   }
 }

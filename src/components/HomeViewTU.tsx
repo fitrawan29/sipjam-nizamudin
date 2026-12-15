@@ -23,7 +23,7 @@ import { AppUser } from '@/types/user';
 import { fetchUserRejectedItemsWithin7Days, RejectedRepairItem, getVerifStatusBadgeMeta, isTeacherRecordMatch, getActiveSistemBloks, resolveEffectiveJamPresensi } from '@/lib/workflow';
 import { fetchPersonalAttendanceStats } from '@/lib/personalAttendanceStats';
 import { resolveDashboardDayTheme } from '@/lib/dashboardDayTheme';
-import { DashboardDayBackdrop, DashboardDayBadge, DashboardDayIcon } from './DashboardDayAtmosphere';
+import { DashboardDayBackdrop, DashboardDayBadge, DashboardDayCharacterScene, DashboardDayIcon } from './DashboardDayAtmosphere';
 
 function getValidMonthBounds(selectedMonth: string): { monthStart: string; monthEnd: string } {
   const [yStr, mStr] = selectedMonth.split('-');
@@ -1024,7 +1024,8 @@ export default function HomeViewTU({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+            <DashboardDayCharacterScene theme={dayTheme} />
             <button
               type="button"
               onClick={() => setView(primaryTuCta.view)}

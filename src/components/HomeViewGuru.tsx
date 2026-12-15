@@ -28,7 +28,7 @@ import { useWaliKelas } from '@/hooks/useWaliKelas';
 import { isWaliKelasIntervensiAllowed, fetchJadwalIntervensiWali, JadwalIntervensiWali } from '@/lib/presensiIntervensi';
 import { fetchPersonalAttendanceStats } from '@/lib/personalAttendanceStats';
 import { resolveDashboardDayTheme } from '@/lib/dashboardDayTheme';
-import { DashboardDayBackdrop, DashboardDayBadge, DashboardDayIcon } from './DashboardDayAtmosphere';
+import { DashboardDayBackdrop, DashboardDayBadge, DashboardDayCharacterScene, DashboardDayIcon } from './DashboardDayAtmosphere';
 
 export interface HomeViewGuruProps {
   user: AppUser;
@@ -699,7 +699,8 @@ export default function HomeViewGuru({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+            <DashboardDayCharacterScene theme={dayTheme} />
             <button
               type="button"
               onClick={() => setView(primaryGuruCta.view)}

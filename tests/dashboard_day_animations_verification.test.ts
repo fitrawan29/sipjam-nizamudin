@@ -102,11 +102,16 @@ async function run() {
     !compSrc.includes('supabase') && !compSrc.includes('fetch(') && !compSrc.includes('.from(') && !compSrc.includes('useEffect')
   );
   check(
-    '4.3 globals.css includes prefers-reduced-motion guard for all .day-anim-* classes',
-    cssSrc.includes('@media (prefers-reduced-motion: reduce)') && cssSrc.includes('.day-anim-flag') && cssSrc.includes('.day-anim-palm')
+    '4.3 globals.css includes prefers-reduced-motion guard for all .day-anim-* and .day-char-* classes',
+    cssSrc.includes('@media (prefers-reduced-motion: reduce)') &&
+      cssSrc.includes('.day-anim-flag') &&
+      cssSrc.includes('.day-anim-palm') &&
+      cssSrc.includes('.day-char-breathe') &&
+      cssSrc.includes('.day-char-wave') &&
+      cssSrc.includes('.day-char-sip')
   );
 
-  // 5. All 13 theme IDs have matching bannerClass CSS rules in globals.css
+  // 5. All 13 theme IDs have matching bannerClass CSS rules and character SVG scenes
   const allThemeIds: DashboardDayThemeId[] = [
     'liburan',
     'libur_nasional',
@@ -125,15 +130,19 @@ async function run() {
   const missingCss = allThemeIds.filter((id) => !cssSrc.includes(`.day-theme-${id.replace(/_/g, '-')}`));
   check('5.1 All 13 day themes have CSS gradient rules in globals.css', missingCss.length === 0, `Missing: ${missingCss.join(', ')}`);
 
-  // 6. All 3 dashboard views integrate DashboardDayBackdrop, DashboardDayIcon, DashboardDayBadge
+  const missingScenes = allThemeIds.filter((id) => !compSrc.includes(`theme.id === '${id}'`));
+  check('5.2 DashboardDayCharacterScene covers all 13 moving human character scenes', missingScenes.length === 0, `Missing: ${missingScenes.join(', ')}`);
+
+  // 6. All 3 dashboard views integrate DashboardDayBackdrop, DashboardDayIcon, DashboardDayBadge, and DashboardDayCharacterScene
   for (const viewFile of ['src/components/HomeViewGuru.tsx', 'src/components/HomeViewAdmin.tsx', 'src/components/HomeViewTU.tsx']) {
     const src = fs.readFileSync(path.join(projectRoot, viewFile), 'utf8');
     check(
-      `6.x ${path.basename(viewFile)} renders DashboardDayBackdrop + Icon + Badge`,
+      `6.x ${path.basename(viewFile)} renders Backdrop + Icon + Badge + CharacterScene`,
       src.includes('resolveDashboardDayTheme') &&
         src.includes('<DashboardDayBackdrop') &&
         src.includes('<DashboardDayIcon') &&
-        src.includes('<DashboardDayBadge')
+        src.includes('<DashboardDayBadge') &&
+        src.includes('<DashboardDayCharacterScene')
     );
   }
 
