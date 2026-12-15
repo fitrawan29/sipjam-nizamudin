@@ -657,6 +657,33 @@ export const masterFetch: typeof fetch = async (input, init) => {
 };
 
 /**
+ * Determines whether an HTTP 401 response should invalidate the active browser session.
+ * PostgREST maps PostgreSQL 42501 (missing table/function GRANT or RLS policy violation)
+ * to HTTP 401 for the `anon` role; those are per-resource permission errors and must NOT
+ * log the user out of the application.
+ */
+export async function shouldInvalidateSessionOn401(res: Response, method: string = 'GET'): Promise<boolean> {
+  if (!res || res.status !== 401) return false;
+  if ((method || 'GET').trim().toUpperCase() === 'HEAD') return false;
+
+  try {
+    const bodyText = typeof res.clone === 'function' ? await res.clone().text() : '';
+    const lowerBody = bodyText.toLowerCase();
+    if (
+      lowerBody.includes('"code":"42501"') ||
+      lowerBody.includes('"code": "42501"') ||
+      lowerBody.includes('permission denied for') ||
+      lowerBody.includes('violates row-level security policy') ||
+      lowerBody.includes('insufficient_privilege')
+    ) {
+      return false;
+    }
+  } catch (_) {}
+
+  return true;
+}
+
+/**
  * Custom fetch wrapper that intercepts every outgoing PostgREST / Storage / RPC request
  * and dynamically injects `x-sekolah-id`, `x-user-role`, `x-user-id`, and `x-session-token` headers according to the active
  * user session or context.
@@ -824,12 +851,18 @@ export const dynamicTenantFetch: typeof fetch = async (input, init) => {
 
   // Invalidate stale browser session if server returns 401 Unauthorized
   // Note: Only invalidate central user session if not in active satellite switch scope
+  // and only when 401 is a genuine auth failure (not PostgREST 42501 table/RLS permission denial or HEAD)
   if (res.status === 401 && typeof window !== 'undefined') {
     if (!targetSchool) {
-      try {
-        clearAllClientSessionState();
-        window.dispatchEvent(new Event('sipjam_unauthorized'));
-      } catch (_) {}
+      const shouldLogout = await shouldInvalidateSessionOn401(res, method);
+      if (shouldLogout) {
+        try {
+          clearAllClientSessionState();
+          window.dispatchEvent(new Event('sipjam_unauthorized'));
+        } catch (_) {}
+      } else {
+        console.warn('[supabaseClient] Preserving active session on non-auth 401 (table/RLS 42501 or HEAD):', requestUrlStr);
+      }
     } else {
       try {
         window.dispatchEvent(new CustomEvent('sipjam_satellite_error', { detail: { school: targetSchool, status: res.status } }));
