@@ -236,28 +236,28 @@ export default function UjianSiswaView({
       {/* 1. LOBBY VIEW (Pre-exam instructions & security briefing) */}
       {/* ========================================================================= */}
       {examStatus === 'lobby' && (
-        <div className="max-w-3xl mx-auto w-full my-auto space-y-6">
-          <div className="clay-card p-6 sm:p-8 rounded-3xl">
-            <div className="flex items-center gap-4 mb-6">
-              <div className="w-14 h-14 rounded-2xl neu-card-primary flex items-center justify-center text-white text-2xl shrink-0">
+        <div className="max-w-3xl mx-auto w-full my-auto space-y-3.5 sm:space-y-6">
+          <div className="clay-card p-4 sm:p-8 rounded-2xl sm:rounded-3xl">
+            <div className="flex items-center gap-3 sm:gap-4 mb-4 sm:mb-6">
+              <div className="w-10 h-10 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl neu-card-primary flex items-center justify-center text-white text-lg sm:text-2xl shrink-0">
                 <i className="fa-solid fa-graduation-cap text-amber-300"></i>
               </div>
-              <div>
-                <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#0F172A] dark:text-[#F1F5F9]">
+              <div className="min-w-0">
+                <h1 className="text-base sm:text-2xl font-bold tracking-tight text-[#0F172A] dark:text-[#F1F5F9] leading-snug">
                   Portal Ujian & Asesmen Siswa
                 </h1>
-                <p className="text-xs sm:text-sm text-[#475569] dark:text-[#CBD5E1] font-medium">
+                <p className="text-[11px] sm:text-sm text-[#475569] dark:text-[#CBD5E1] font-medium truncate">
                   {user?.nama || 'Siswa'} &bull; Kelas: {user?.kelas || user?.wali_kelas || 'X-A'}
                 </p>
               </div>
             </div>
 
-            <div className="p-4 rounded-2xl neu-inset border border-amber-500/25 mb-6">
-              <h2 className="text-sm font-bold text-amber-800 dark:text-amber-300 flex items-center gap-2 mb-2">
+            <div className="p-3 sm:p-4 rounded-xl sm:rounded-2xl neu-inset border border-amber-500/25 mb-4 sm:mb-6">
+              <h2 className="text-xs sm:text-sm font-bold text-amber-800 dark:text-amber-300 flex items-center gap-1.5 sm:gap-2 mb-1.5 sm:mb-2">
                 <i className="fa-solid fa-shield-halved text-[#D97706] dark:text-amber-400"></i>
                 Protokol Keamanan & Anti-Kecurangan Aktif:
               </h2>
-              <ul className="text-xs sm:text-sm text-[#334155] dark:text-[#CBD5E1] space-y-2 list-disc list-inside">
+              <ul className="text-[11px] sm:text-sm text-[#334155] dark:text-[#CBD5E1] space-y-1.5 sm:space-y-2 list-disc list-inside leading-snug sm:leading-normal">
                 <li>
                   <span className="font-semibold">Mode Layar Penuh (Fullscreen):</span> Wajib aktif selama ujian berlangsung. Keluar dari fullscreen dihitung sebagai pelanggaran.
                 </li>
@@ -273,37 +273,37 @@ export default function UjianSiswaView({
               </ul>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6 text-xs sm:text-sm">
-              <div className="p-3.5 rounded-xl neu-inset">
-                <span className="text-[#475569] dark:text-[#94A3B8] block text-xs">Mata Uji:</span>
-                <span className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">Asesmen Pembelajaran & Integritas</span>
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-4 mb-4 sm:mb-6 text-[11px] sm:text-sm">
+              <div className="p-2.5 sm:p-3.5 rounded-xl neu-inset">
+                <span className="text-[#475569] dark:text-[#94A3B8] block text-[10px] sm:text-xs">Mata Uji:</span>
+                <span className="font-bold text-[#0F172A] dark:text-[#F1F5F9] leading-snug block">Asesmen Pembelajaran & Integritas</span>
               </div>
-              <div className="p-3.5 rounded-xl neu-inset">
-                <span className="text-[#475569] dark:text-[#94A3B8] block text-xs">Durasi:</span>
-                <span className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">30 Menit (4 Butir Soal)</span>
+              <div className="p-2.5 sm:p-3.5 rounded-xl neu-inset">
+                <span className="text-[#475569] dark:text-[#94A3B8] block text-[10px] sm:text-xs">Durasi:</span>
+                <span className="font-bold text-[#0F172A] dark:text-[#F1F5F9] leading-snug block">30 Menit (4 Butir Soal)</span>
               </div>
             </div>
 
             {answeredCount > 0 && !securityState.isLocked && (
-              <div className="p-3.5 rounded-2xl neu-inset border border-teal-500/25 mb-6 text-xs sm:text-sm text-[#0F766E] dark:text-teal-300 flex items-center justify-between">
+              <div className="p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl neu-inset border border-teal-500/25 mb-4 sm:mb-6 text-[11px] sm:text-sm text-[#0F766E] dark:text-teal-300 flex items-center justify-between gap-2">
                 <span>
-                  <i className="fa-solid fa-clock-rotate-left mr-2"></i>
+                  <i className="fa-solid fa-clock-rotate-left mr-1.5 sm:mr-2"></i>
                   Sesi sebelumnya ditemukan: Melanjutkan dari Soal No. {currentQuestionIndex + 1} ({answeredCount} terjawab).
                 </span>
-                <span className="font-bold font-num">{formatTimer(timeRemaining)}</span>
+                <span className="font-bold font-num shrink-0">{formatTimer(timeRemaining)}</span>
               </div>
             )}
 
             {securityState.isLocked ? (
-              <div className="space-y-3">
-                <div className="p-4 rounded-2xl neu-inset border border-rose-500/35 text-center text-rose-700 dark:text-rose-300 font-bold text-sm">
-                  <i className="fa-solid fa-lock text-rose-600 dark:text-rose-400 text-xl block mb-1"></i>
+              <div className="space-y-2.5 sm:space-y-3">
+                <div className="p-3 sm:p-4 rounded-xl sm:rounded-2xl neu-inset border border-rose-500/35 text-center text-rose-700 dark:text-rose-300 font-bold text-xs sm:text-sm">
+                  <i className="fa-solid fa-lock text-rose-600 dark:text-rose-400 text-lg sm:text-xl block mb-1"></i>
                   Sesi Ujian Ini Telah Terkunci Karena Pelanggaran Keamanan.
                 </div>
                 <ClayButton
                   variant="secondary"
                   onClick={() => setExamStatus('finished')}
-                  className="w-full py-3 text-sm font-semibold flex items-center justify-center gap-2"
+                  className="w-full py-2.5 sm:py-3 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2"
                 >
                   <i className="fa-solid fa-clipboard-list"></i>
                   Lihat Hasil & Riwayat Pelanggaran
@@ -313,7 +313,7 @@ export default function UjianSiswaView({
               <ClayButton
                 variant="primary"
                 onClick={handleStartExam}
-                className="w-full py-4 text-sm sm:text-base font-bold flex items-center justify-center gap-2"
+                className="w-full py-3 sm:py-4 text-xs sm:text-base font-bold flex items-center justify-center gap-2"
               >
                 <i className="fa-solid fa-expand"></i>
                 {answeredCount > 0 ? 'Lanjutkan Ujian & Aktifkan Layar Penuh' : 'Mulai Ujian & Aktifkan Layar Penuh'}
@@ -577,28 +577,28 @@ export default function UjianSiswaView({
       {/* 3. FINISHED VIEW */}
       {/* ========================================================================= */}
       {examStatus === 'finished' && (
-        <div className="max-w-2xl mx-auto w-full my-auto text-center space-y-6">
-          <div className="clay-card p-8 rounded-3xl">
+        <div className="max-w-2xl mx-auto w-full my-auto text-center space-y-3.5 sm:space-y-6">
+          <div className="clay-card p-5 sm:p-8 rounded-2xl sm:rounded-3xl">
             {securityState.isLocked ? (
-              <div className="w-16 h-16 rounded-full neu-inset text-rose-600 dark:text-rose-400 flex items-center justify-center text-3xl mx-auto mb-4">
+              <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-full neu-inset text-rose-600 dark:text-rose-400 flex items-center justify-center text-2xl sm:text-3xl mx-auto mb-3 sm:mb-4">
                 <i className="fa-solid fa-ban"></i>
               </div>
             ) : (
-              <div className="w-16 h-16 rounded-full neu-inset text-[#0F766E] dark:text-teal-400 flex items-center justify-center text-3xl mx-auto mb-4">
+              <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-full neu-inset text-[#0F766E] dark:text-teal-400 flex items-center justify-center text-2xl sm:text-3xl mx-auto mb-3 sm:mb-4">
                 <i className="fa-solid fa-check"></i>
               </div>
             )}
-            <h1 className="text-2xl font-bold text-[#0F172A] dark:text-[#F1F5F9] mb-2">
+            <h1 className="text-lg sm:text-2xl font-bold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5 sm:mb-2">
               {securityState.isLocked ? 'Ujian Terkunci & Didiskualifikasi' : 'Ujian Telah Selesai'}
             </h1>
-            <p className="text-sm text-[#475569] dark:text-[#CBD5E1] mb-6">
+            <p className="text-xs sm:text-sm text-[#475569] dark:text-[#CBD5E1] mb-4 sm:mb-6">
               {securityState.isLocked
                 ? 'Sesi ujian Anda dihentikan otomatis karena telah mencapai batas maksimal pelanggaran protokol keamanan.'
                 : 'Seluruh jawaban dan rekaman sesi pengerjaan telah berhasil disimpan ke database sekolah.'}
             </p>
 
             {/* Security Audit Summary */}
-            <div className="p-4 rounded-2xl neu-inset text-left mb-6 space-y-2 text-xs sm:text-sm">
+            <div className="p-3 sm:p-4 rounded-xl sm:rounded-2xl neu-inset text-left mb-4 sm:mb-6 space-y-1.5 sm:space-y-2 text-xs sm:text-sm">
               <div className="flex justify-between items-center">
                 <span className="text-[#475569] dark:text-[#94A3B8]">Nama Siswa:</span>
                 <span className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">{user?.nama}</span>

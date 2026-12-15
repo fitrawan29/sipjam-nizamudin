@@ -1098,14 +1098,14 @@ export default function HomeViewAdmin({
   const piketPct = adminKPIs.totalPiket > 0 ? Math.min(100, Math.round((adminKPIs.piketSelesai / adminKPIs.totalPiket) * 100)) : 100;
 
   return (
-    <section id="view-home" className="fade-in block space-y-5">
+    <section id="view-home" className="fade-in block space-y-3 sm:space-y-5">
       {/* Top Section Row: Ringkasan layanan + Tanggal */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-bold text-slate-800 dark:text-slate-100 tracking-tight">
+      <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
+        <h2 className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 tracking-tight">
           Ringkasan layanan
         </h2>
-        <div className="inline-flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
-          <i className="fa-regular fa-calendar text-slate-400"></i>
+        <div className="inline-flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400">
+          <i className="fa-regular fa-calendar text-slate-400 text-[10px] sm:text-xs"></i>
           <span>{dashboardDateStr}</span>
           <span className="text-slate-300 dark:text-slate-700">&middot;</span>
           <span className="font-mono font-bold font-num text-slate-700 dark:text-slate-200">{timeStr}</span>
@@ -1113,20 +1113,20 @@ export default function HomeViewAdmin({
       </div>
 
       {/* Hero Welcome Banner (Verval PTK Blue Gradient Style) */}
-      <div className="portal-hero-banner p-5 sm:p-6 relative overflow-hidden">
-        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start sm:items-center gap-4 min-w-0">
-            <div className="w-11 h-11 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
-              <i className="fa-solid fa-table-cells-large text-lg text-white"></i>
+      <div className="portal-hero-banner p-3.5 sm:p-6 relative overflow-hidden">
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
+          <div className="flex items-start sm:items-center gap-2.5 sm:gap-4 min-w-0">
+            <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-lg sm:rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
+              <i className="fa-solid fa-table-cells-large text-sm sm:text-lg text-white"></i>
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-medium text-blue-100/90">
+              <p className="text-[11px] sm:text-xs font-medium text-blue-100/90">
                 SIPJAM &middot; Ruang kerja Anda
               </p>
-              <h1 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight leading-snug mt-0.5 truncate">
+              <h1 className="text-base sm:text-2xl font-extrabold text-white tracking-tight leading-snug mt-0.5 truncate">
                 {getWitaGreeting(timeStr)}, {adminDisplayName}
               </h1>
-              <p className="text-xs sm:text-[13px] text-blue-100/90 mt-1 leading-relaxed">
+              <p className="text-[11px] sm:text-[13px] text-blue-100/90 mt-0.5 sm:mt-1 leading-snug sm:leading-relaxed line-clamp-2 sm:line-clamp-none">
                 {holidayInfo?.isHoliday
                   ? `${dashboardDateStr}. Hari libur: ${holidayInfo.keterangan}.`
                   : `${dashboardDateStr}. ${adminKPIs.sudahDatang} dari ${adminKPIs.wajibDatang} guru sudah presensi datang hari ini${belumLengkapCount > 0 ? `, ${belumLengkapCount} guru belum melengkapi tugas.` : '.'}`}
@@ -1138,17 +1138,17 @@ export default function HomeViewAdmin({
             <button
               type="button"
               onClick={() => setView('view-admin-verif')}
-              className="bg-white hover:bg-blue-50 text-[#1D4ED8] font-bold text-xs sm:text-[13px] px-4 py-2.5 min-h-[42px] rounded-xl shadow-xs inline-flex items-center gap-2 transition-colors cursor-pointer"
+              className="bg-white hover:bg-blue-50 text-[#1D4ED8] font-bold text-[11px] sm:text-[13px] px-3 py-2 sm:px-4 sm:py-2.5 min-h-[36px] sm:min-h-[42px] rounded-xl shadow-xs inline-flex items-center gap-1.5 sm:gap-2 transition-colors cursor-pointer"
             >
               <span>Pusat verifikasi</span>
-              <i className="fa-solid fa-arrow-right text-[11px]"></i>
+              <i className="fa-solid fa-arrow-right text-[10px] sm:text-[11px]"></i>
             </button>
             {onOpenAccountSettings && (
               <button
                 type="button"
                 onClick={onOpenAccountSettings}
                 aria-label="Edit Akun"
-                className="neu-btn !bg-white/12 hover:!bg-white/20 !text-white !border-white/25 !shadow-none px-3 py-2.5 min-h-[42px] rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="neu-btn !bg-white/12 hover:!bg-white/20 !text-white !border-white/25 !shadow-none px-2.5 py-2 sm:px-3 sm:py-2.5 min-h-[36px] sm:min-h-[42px] rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
                 title="Ubah Username & Password"
               >
                 <i className="fa-solid fa-gear text-xs"></i>
@@ -1159,19 +1159,19 @@ export default function HomeViewAdmin({
         </div>
       </div>
 
-      <div className="space-y-5">
+      <div className="space-y-3 sm:space-y-5">
         {/* Section Header: Ikhtisar data + Perbarui */}
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 tracking-tight">
+          <h3 className="text-xs sm:text-base font-bold text-slate-900 dark:text-slate-100 tracking-tight">
             Ikhtisar data
           </h3>
           <button
             type="button"
             onClick={() => loadAdminMatrix()}
             disabled={adminLoading}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-[#2563EB] dark:hover:text-blue-400 px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-[#2563EB] dark:hover:text-blue-400 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer disabled:opacity-50"
           >
-            <i className={`fa-solid fa-rotate-right text-[11px] ${adminLoading ? 'fa-spin' : ''}`}></i>
+            <i className={`fa-solid fa-rotate-right text-[10px] sm:text-[11px] ${adminLoading ? 'fa-spin' : ''}`}></i>
             <span>Perbarui</span>
           </button>
         </div>
@@ -1180,70 +1180,70 @@ export default function HomeViewAdmin({
         <div className="portal-card overflow-hidden">
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-px bg-slate-100 dark:bg-slate-800">
             {/* Total Guru */}
-            <div className="p-4 sm:p-5 flex items-start gap-3 bg-[var(--neu-surface)]">
-              <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-500/15 text-[#2563EB] dark:text-blue-400 flex items-center justify-center text-sm shrink-0 mt-0.5">
+            <div className="p-2.5 sm:p-5 flex items-start gap-2 sm:gap-3 bg-[var(--neu-surface)]">
+              <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-blue-50 dark:bg-blue-500/15 text-[#2563EB] dark:text-blue-400 flex items-center justify-center text-xs sm:text-sm shrink-0 mt-0.5">
                 <i className="fa-solid fa-users"></i>
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">Total guru aktif</p>
-                <p className="text-2xl font-extrabold font-num text-slate-900 dark:text-slate-100 leading-tight mt-1">{adminKPIs.totalGuru}</p>
-                <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1 truncate">Dalam lingkup sekolah</p>
+                <p className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 truncate">Total guru aktif</p>
+                <p className="text-lg sm:text-2xl font-extrabold font-num text-slate-900 dark:text-slate-100 leading-tight mt-0.5 sm:mt-1">{adminKPIs.totalGuru}</p>
+                <p className="text-[10px] sm:text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 sm:mt-1 truncate">Dalam lingkup sekolah</p>
               </div>
             </div>
 
             {/* Presensi Datang */}
-            <div className="p-4 sm:p-5 flex items-start gap-3 bg-[var(--neu-surface)]">
-              <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-sm shrink-0 mt-0.5">
+            <div className="p-2.5 sm:p-5 flex items-start gap-2 sm:gap-3 bg-[var(--neu-surface)]">
+              <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xs sm:text-sm shrink-0 mt-0.5">
                 <i className="fa-solid fa-right-to-bracket"></i>
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">Presensi datang</p>
-                <p className="text-2xl font-extrabold font-num text-slate-900 dark:text-slate-100 leading-tight mt-1">
-                  {adminKPIs.sudahDatang} <span className="text-xs text-slate-400 font-semibold">/ {adminKPIs.wajibDatang}</span>
+                <p className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 truncate">Presensi datang</p>
+                <p className="text-lg sm:text-2xl font-extrabold font-num text-slate-900 dark:text-slate-100 leading-tight mt-0.5 sm:mt-1">
+                  {adminKPIs.sudahDatang} <span className="text-[11px] sm:text-xs text-slate-400 font-semibold">/ {adminKPIs.wajibDatang}</span>
                 </p>
-                <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1 truncate">Hadir, izin &amp; dinas luar</p>
+                <p className="text-[10px] sm:text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 sm:mt-1 truncate">Hadir, izin &amp; dinas luar</p>
               </div>
             </div>
 
             {/* Jurnal Lengkap */}
-            <div className="p-4 sm:p-5 flex items-start gap-3 bg-[var(--neu-surface)]">
-              <div className="w-9 h-9 rounded-xl bg-sky-50 dark:bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center text-sm shrink-0 mt-0.5">
+            <div className="p-2.5 sm:p-5 flex items-start gap-2 sm:gap-3 bg-[var(--neu-surface)]">
+              <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-sky-50 dark:bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center text-xs sm:text-sm shrink-0 mt-0.5">
                 <i className="fa-solid fa-book-journal-whills"></i>
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">Jurnal lengkap</p>
-                <p className="text-2xl font-extrabold font-num text-slate-900 dark:text-slate-100 leading-tight mt-1">
-                  {adminKPIs.jurnalLengkap} <span className="text-xs text-slate-400 font-semibold">/ {adminKPIs.wajibJurnal}</span>
+                <p className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 truncate">Jurnal lengkap</p>
+                <p className="text-lg sm:text-2xl font-extrabold font-num text-slate-900 dark:text-slate-100 leading-tight mt-0.5 sm:mt-1">
+                  {adminKPIs.jurnalLengkap} <span className="text-[11px] sm:text-xs text-slate-400 font-semibold">/ {adminKPIs.wajibJurnal}</span>
                 </p>
-                <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1 truncate">Selesai mengisi penuh</p>
+                <p className="text-[10px] sm:text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 sm:mt-1 truncate">Selesai mengisi penuh</p>
               </div>
             </div>
 
             {/* Piket Selesai */}
-            <div className="p-4 sm:p-5 flex items-start gap-3 bg-[var(--neu-surface)]">
-              <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center text-sm shrink-0 mt-0.5">
+            <div className="p-2.5 sm:p-5 flex items-start gap-2 sm:gap-3 bg-[var(--neu-surface)]">
+              <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center text-xs sm:text-sm shrink-0 mt-0.5">
                 <i className="fa-solid fa-shield-halved"></i>
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">Piket selesai</p>
-                <p className="text-2xl font-extrabold font-num text-slate-900 dark:text-slate-100 leading-tight mt-1">
-                  {adminKPIs.piketSelesai} <span className="text-xs text-slate-400 font-semibold">/ {adminKPIs.totalPiket || 0}</span>
+                <p className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 truncate">Piket selesai</p>
+                <p className="text-lg sm:text-2xl font-extrabold font-num text-slate-900 dark:text-slate-100 leading-tight mt-0.5 sm:mt-1">
+                  {adminKPIs.piketSelesai} <span className="text-[11px] sm:text-xs text-slate-400 font-semibold">/ {adminKPIs.totalPiket || 0}</span>
                 </p>
-                <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1 truncate">Laporan piket masuk</p>
+                <p className="text-[10px] sm:text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 sm:mt-1 truncate">Laporan piket masuk</p>
               </div>
             </div>
 
             {/* Presensi Pulang */}
-            <div className="p-4 sm:p-5 flex items-start gap-3 col-span-2 lg:col-span-1 bg-[var(--neu-surface)]">
-              <div className="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center text-sm shrink-0 mt-0.5">
+            <div className="p-2.5 sm:p-5 flex items-start gap-2 sm:gap-3 col-span-2 lg:col-span-1 bg-[var(--neu-surface)]">
+              <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center text-xs sm:text-sm shrink-0 mt-0.5">
                 <i className="fa-solid fa-right-from-bracket"></i>
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">Presensi pulang</p>
-                <p className="text-2xl font-extrabold font-num text-slate-900 dark:text-slate-100 leading-tight mt-1">
-                  {adminKPIs.sudahPulang} <span className="text-xs text-slate-400 font-semibold">/ {adminKPIs.wajibPulang}</span>
+                <p className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 truncate">Presensi pulang</p>
+                <p className="text-lg sm:text-2xl font-extrabold font-num text-slate-900 dark:text-slate-100 leading-tight mt-0.5 sm:mt-1">
+                  {adminKPIs.sudahPulang} <span className="text-[11px] sm:text-xs text-slate-400 font-semibold">/ {adminKPIs.wajibPulang}</span>
                 </p>
-                <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1 truncate">Sudah checkout hari ini</p>
+                <p className="text-[10px] sm:text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 sm:mt-1 truncate">Sudah checkout hari ini</p>
               </div>
             </div>
           </div>
@@ -1251,15 +1251,15 @@ export default function HomeViewAdmin({
 
         {/* 2-Column Analytical Cards Grid (Verval PTK Style) */}
         {!holidayInfo?.isHoliday && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-5">
             {/* Left Card: Kelengkapan operasional */}
-            <div className="portal-card p-5 space-y-4">
-              <div className="flex items-start justify-between gap-3">
+            <div className="portal-card p-3.5 sm:p-5 space-y-3 sm:space-y-4">
+              <div className="flex items-start justify-between gap-2.5 sm:gap-3">
                 <div>
-                  <h4 className="text-sm sm:text-[15px] font-bold text-slate-900 dark:text-slate-100">
+                  <h4 className="text-xs sm:text-[15px] font-bold text-slate-900 dark:text-slate-100">
                     Kelengkapan operasional
                   </h4>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                     Status pemenuhan presensi &amp; jurnal guru aktif
                   </p>
                 </div>
@@ -1268,21 +1268,21 @@ export default function HomeViewAdmin({
                   onClick={() => setView('view-admin-rekap')}
                   aria-label="Buka Laporan & Rekap"
                   title="Buka Laporan & Rekap"
-                  className="w-10 h-10 rounded-lg border border-slate-200 dark:border-slate-700 hover:border-blue-300 hover:text-[#2563EB] flex items-center justify-center text-slate-500 dark:text-slate-400 transition-colors cursor-pointer shrink-0"
+                  className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg border border-slate-200 dark:border-slate-700 hover:border-blue-300 hover:text-[#2563EB] flex items-center justify-center text-slate-500 dark:text-slate-400 transition-colors cursor-pointer shrink-0"
                 >
-                  <i className="fa-solid fa-arrow-up rotate-45 text-[11px]"></i>
+                  <i className="fa-solid fa-arrow-up rotate-45 text-[10px] sm:text-[11px]"></i>
                 </button>
               </div>
 
-              <div className="space-y-4 pt-1">
+              <div className="space-y-2.5 sm:space-y-4 pt-0.5 sm:pt-1">
                 {/* Row 1: Presensi Datang */}
                 <div>
-                  <div className="flex items-baseline justify-between gap-2 mb-1.5">
-                    <div className="flex items-baseline gap-2 min-w-0">
-                      <span className="text-xs font-bold text-slate-800 dark:text-slate-100">Presensi Datang</span>
-                      <span className="text-[11px] text-slate-400 dark:text-slate-500">Kehadiran Harian</span>
+                  <div className="flex items-baseline justify-between gap-2 mb-1 sm:mb-1.5">
+                    <div className="flex items-baseline gap-1.5 sm:gap-2 min-w-0">
+                      <span className="text-[11px] sm:text-xs font-bold text-slate-800 dark:text-slate-100">Presensi Datang</span>
+                      <span className="text-[10px] sm:text-[11px] text-slate-400 dark:text-slate-500 truncate">Kehadiran Harian</span>
                     </div>
-                    <span className={`text-sm font-extrabold font-num ${presensiPct >= 80 ? 'text-emerald-600 dark:text-emerald-400' : presensiPct >= 50 ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                    <span className={`text-xs sm:text-sm font-extrabold font-num ${presensiPct >= 80 ? 'text-emerald-600 dark:text-emerald-400' : presensiPct >= 50 ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400'}`}>
                       {presensiPct}%
                     </span>
                   </div>
@@ -1292,20 +1292,20 @@ export default function HomeViewAdmin({
                       style={{ width: `${presensiPct}%` }}
                     />
                   </div>
-                  <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 mt-1.5 font-num">
+                  <div className="flex items-center justify-between text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 mt-1 sm:mt-1.5 font-num">
                     <span>{adminKPIs.sudahDatang} sudah presensi</span>
                     <span>{Math.max(0, adminKPIs.wajibDatang - adminKPIs.sudahDatang)} belum presensi</span>
                   </div>
                 </div>
 
                 {/* Row 2: Jurnal KBM */}
-                <div className="pt-3 border-t border-slate-100 dark:border-slate-800">
-                  <div className="flex items-baseline justify-between gap-2 mb-1.5">
-                    <div className="flex items-baseline gap-2 min-w-0">
-                      <span className="text-xs font-bold text-slate-800 dark:text-slate-100">Jurnal KBM</span>
-                      <span className="text-[11px] text-slate-400 dark:text-slate-500">Kewajiban Mengajar</span>
+                <div className="pt-2.5 sm:pt-3 border-t border-slate-100 dark:border-slate-800">
+                  <div className="flex items-baseline justify-between gap-2 mb-1 sm:mb-1.5">
+                    <div className="flex items-baseline gap-1.5 sm:gap-2 min-w-0">
+                      <span className="text-[11px] sm:text-xs font-bold text-slate-800 dark:text-slate-100">Jurnal KBM</span>
+                      <span className="text-[10px] sm:text-[11px] text-slate-400 dark:text-slate-500 truncate">Kewajiban Mengajar</span>
                     </div>
-                    <span className={`text-sm font-extrabold font-num ${jurnalPct >= 80 ? 'text-emerald-600 dark:text-emerald-400' : jurnalPct >= 50 ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                    <span className={`text-xs sm:text-sm font-extrabold font-num ${jurnalPct >= 80 ? 'text-emerald-600 dark:text-emerald-400' : jurnalPct >= 50 ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400'}`}>
                       {jurnalPct}%
                     </span>
                   </div>
@@ -1315,20 +1315,20 @@ export default function HomeViewAdmin({
                       style={{ width: `${jurnalPct}%` }}
                     />
                   </div>
-                  <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 mt-1.5 font-num">
+                  <div className="flex items-center justify-between text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 mt-1 sm:mt-1.5 font-num">
                     <span>{adminKPIs.jurnalLengkap} lengkap</span>
                     <span>{Math.max(0, adminKPIs.wajibJurnal - adminKPIs.jurnalLengkap)} belum lengkap</span>
                   </div>
                 </div>
 
                 {/* Row 3: Presensi Pulang */}
-                <div className="pt-3 border-t border-slate-100 dark:border-slate-800">
-                  <div className="flex items-baseline justify-between gap-2 mb-1.5">
-                    <div className="flex items-baseline gap-2 min-w-0">
-                      <span className="text-xs font-bold text-slate-800 dark:text-slate-100">Presensi Pulang</span>
-                      <span className="text-[11px] text-slate-400 dark:text-slate-500">Checkout Akhir Hari</span>
+                <div className="pt-2.5 sm:pt-3 border-t border-slate-100 dark:border-slate-800">
+                  <div className="flex items-baseline justify-between gap-2 mb-1 sm:mb-1.5">
+                    <div className="flex items-baseline gap-1.5 sm:gap-2 min-w-0">
+                      <span className="text-[11px] sm:text-xs font-bold text-slate-800 dark:text-slate-100">Presensi Pulang</span>
+                      <span className="text-[10px] sm:text-[11px] text-slate-400 dark:text-slate-500 truncate">Checkout Akhir Hari</span>
                     </div>
-                    <span className={`text-sm font-extrabold font-num ${pulangPct >= 80 ? 'text-emerald-600 dark:text-emerald-400' : pulangPct >= 50 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-600 dark:text-slate-400'}`}>
+                    <span className={`text-xs sm:text-sm font-extrabold font-num ${pulangPct >= 80 ? 'text-emerald-600 dark:text-emerald-400' : pulangPct >= 50 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-600 dark:text-slate-400'}`}>
                       {pulangPct}%
                     </span>
                   </div>
@@ -1338,7 +1338,7 @@ export default function HomeViewAdmin({
                       style={{ width: `${pulangPct}%` }}
                     />
                   </div>
-                  <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 mt-1.5 font-num">
+                  <div className="flex items-center justify-between text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 mt-1 sm:mt-1.5 font-num">
                     <span>{adminKPIs.sudahPulang} checkout</span>
                     <span>{Math.max(0, adminKPIs.wajibPulang - adminKPIs.sudahPulang)} menunggu pulang</span>
                   </div>
@@ -1347,14 +1347,14 @@ export default function HomeViewAdmin({
             </div>
 
             {/* Right Card: Status tugas guru */}
-            <div className="portal-card p-5 flex flex-col justify-between gap-4">
-              <div className="space-y-4">
-                <div className="flex items-start justify-between gap-3">
+            <div className="portal-card p-3.5 sm:p-5 flex flex-col justify-between gap-3 sm:gap-4">
+              <div className="space-y-3 sm:space-y-4">
+                <div className="flex items-start justify-between gap-2.5 sm:gap-3">
                   <div>
-                    <h4 className="text-sm sm:text-[15px] font-bold text-slate-900 dark:text-slate-100">
+                    <h4 className="text-xs sm:text-[15px] font-bold text-slate-900 dark:text-slate-100">
                       Status tugas guru
                     </h4>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                       Seluruh status ketuntasan tugas harian
                     </p>
                   </div>
@@ -1363,23 +1363,23 @@ export default function HomeViewAdmin({
                     onClick={() => setView('view-admin-verif')}
                     aria-label="Buka Pusat Verifikasi"
                     title="Buka Pusat Verifikasi"
-                    className="w-10 h-10 rounded-lg border border-slate-200 dark:border-slate-700 hover:border-blue-300 hover:text-[#2563EB] flex items-center justify-center text-slate-500 dark:text-slate-400 transition-colors cursor-pointer shrink-0"
+                    className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg border border-slate-200 dark:border-slate-700 hover:border-blue-300 hover:text-[#2563EB] flex items-center justify-center text-slate-500 dark:text-slate-400 transition-colors cursor-pointer shrink-0"
                   >
-                    <i className="fa-solid fa-arrow-up rotate-45 text-[11px]"></i>
+                    <i className="fa-solid fa-arrow-up rotate-45 text-[10px] sm:text-[11px]"></i>
                   </button>
                 </div>
 
                 {/* Soft Slate Highlight Summary Box */}
-                <div className="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700/60 p-3.5 flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span className="w-9 h-9 rounded-lg bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-[#2563EB] dark:text-blue-400 flex items-center justify-center shrink-0">
-                      <i className="fa-solid fa-clipboard-list text-sm"></i>
+                <div className="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700/60 p-2.5 sm:p-3.5 flex items-center justify-between gap-2.5 sm:gap-3">
+                  <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                    <span className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-[#2563EB] dark:text-blue-400 flex items-center justify-center shrink-0">
+                      <i className="fa-solid fa-clipboard-list text-xs sm:text-sm"></i>
                     </span>
                     <div className="min-w-0">
                       <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 font-num">
                         {belumLengkapCount > 0 ? `${belumLengkapCount} guru` : 'Semua guru tuntas'}
                       </p>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                      <p className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 truncate">
                         {belumLengkapCount > 0 ? 'masih melengkapi presensi & jurnal hari ini' : 'seluruh tugas harian telah lengkap'}
                       </p>
                     </div>
@@ -1387,15 +1387,15 @@ export default function HomeViewAdmin({
                   <button
                     type="button"
                     onClick={() => setMatrixFilter(belumLengkapCount > 0 ? 'Belum Lengkap' : 'Semua')}
-                    className="text-xs font-bold text-[#2563EB] dark:text-blue-400 hover:text-[#1D4ED8] inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                    className="text-[11px] sm:text-xs font-bold text-[#2563EB] dark:text-blue-400 hover:text-[#1D4ED8] inline-flex items-center gap-1 shrink-0 cursor-pointer"
                   >
                     <span>Pantau</span>
-                    <i className="fa-solid fa-arrow-right text-[10px]"></i>
+                    <i className="fa-solid fa-arrow-right text-[9px] sm:text-[10px]"></i>
                   </button>
                 </div>
 
                 {/* Breakdown Rows */}
-                <div className="space-y-3 pt-1">
+                <div className="space-y-1.5 sm:space-y-3 pt-0.5 sm:pt-1">
                   <button
                     type="button"
                     onClick={() => setMatrixFilter('Tugas Lengkap')}
@@ -1459,14 +1459,14 @@ export default function HomeViewAdmin({
           {holidayInfo?.isHoliday && (
             <div
               data-testid="holiday-banner"
-              className="alert-banner-amber p-3.5 sm:p-4 rounded-2xl text-amber-900 dark:text-amber-200 text-xs font-semibold flex items-center gap-3"
+              className="alert-banner-amber p-3 sm:p-4 rounded-xl sm:rounded-2xl text-amber-900 dark:text-amber-200 text-xs font-semibold flex items-center gap-2.5 sm:gap-3"
             >
-              <div className="w-9 h-9 rounded-xl neu-card-sm text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
-                <i className="fa-solid fa-umbrella-beach text-base"></i>
+              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl neu-card-sm text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
+                <i className="fa-solid fa-umbrella-beach text-sm sm:text-base"></i>
               </div>
               <div className="flex-1 min-w-0">
-                <span className="font-bold block text-sm">Hari Libur: {holidayInfo.keterangan}</span>
-                <span className="text-[11px] opacity-90 block">
+                <span className="font-bold block text-xs sm:text-sm">Hari Libur: {holidayInfo.keterangan}</span>
+                <span className="text-[10px] sm:text-[11px] opacity-90 block">
                   Hari ini adalah hari libur. Seluruh guru dibebaskan dari kewajiban presensi, jurnal KBM, dan laporan piket.
                 </span>
               </div>
@@ -1475,9 +1475,9 @@ export default function HomeViewAdmin({
 
           {/* Active Blok Alert for Admin */}
           {activeBlokToday && (
-            <div className="clay-card clay-card-amber border border-amber-500/30 p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#D97706] text-white flex items-center justify-center text-lg shrink-0">
+            <div className="clay-card clay-card-amber border border-amber-500/30 p-3 sm:p-4 rounded-xl sm:rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+              <div className="flex items-center gap-2.5 sm:gap-3">
+                <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-[#D97706] text-white flex items-center justify-center text-sm sm:text-lg shrink-0">
                   <i className="fa-solid fa-layer-group"></i>
                 </div>
                 <div>
@@ -1556,7 +1556,7 @@ export default function HomeViewAdmin({
                   type="button"
                   onClick={loadAdminMatrix}
                   disabled={adminLoading}
-                  className="clay-btn btn-click px-3.5 py-2 min-h-[44px] text-[#334155] dark:text-[#F1F5F9] rounded-xl text-xs font-bold flex items-center gap-1.5 transition"
+                  className="clay-btn btn-click px-3 py-1.5 sm:px-3.5 sm:py-2 min-h-[36px] sm:min-h-[44px] text-[#334155] dark:text-[#F1F5F9] rounded-xl text-[11px] sm:text-xs font-bold flex items-center gap-1.5 transition"
                 >
                   <i className={`fa-solid fa-rotate-right ${adminLoading ? 'animate-spin' : ''}`}></i>
                   <span>Refresh</span>
@@ -1565,24 +1565,24 @@ export default function HomeViewAdmin({
             </div>
 
             {/* Filter Pills & Search Bar */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 pt-1">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-2.5 pt-0.5 sm:pt-1">
               {/* Search Box */}
               <div className="relative flex-1">
-                <i className="fa-solid fa-search absolute left-3.5 top-3.5 text-[#475569] dark:text-[#94A3B8] text-xs"></i>
+                <i className="fa-solid fa-search absolute left-3 sm:left-3.5 top-3 sm:top-3.5 text-[#475569] dark:text-[#94A3B8] text-[11px] sm:text-xs"></i>
                 <input 
                   type="text"
                   value={matrixSearch}
                   onChange={e => setMatrixSearch(e.target.value)}
                   placeholder="Cari nama guru, NIP, atau mata pelajaran..."
                   aria-label="Cari nama guru, NIP, atau mata pelajaran"
-                  className="w-full pl-9 pr-9 py-2.5 min-h-[44px] text-xs rounded-xl input-premium text-[#0F172A] dark:text-[#F1F5F9]"
+                  className="w-full pl-8 sm:pl-9 pr-9 py-2 sm:py-2.5 min-h-[38px] sm:min-h-[44px] text-xs rounded-xl input-premium text-[#0F172A] dark:text-[#F1F5F9]"
                 />
                 {matrixSearch && (
                   <button 
                     type="button"
                     aria-label="Hapus pencarian"
                     onClick={() => setMatrixSearch('')}
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center rounded-lg text-xs text-[#475569] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-[#F1F5F9] cursor-pointer"
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center rounded-lg text-xs text-[#475569] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-[#F1F5F9] cursor-pointer"
                   >
                     <i className="fa-solid fa-xmark"></i>
                   </button>
@@ -1590,13 +1590,13 @@ export default function HomeViewAdmin({
               </div>
 
               {/* Filter Pills */}
-              <div className="flex items-center gap-2 overflow-x-auto custom-scroll px-2 py-2 shrink-0">
+              <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto custom-scroll px-1 sm:px-2 py-1 sm:py-2 shrink-0">
                 {(['Semua', 'Tugas Lengkap', 'Belum Lengkap'] as const).map(f => (
                   <button
                     key={f}
                     type="button"
                     onClick={() => setMatrixFilter(f)}
-                    className={`neu-btn px-3.5 py-2 min-h-[40px] rounded-full text-xs font-bold whitespace-nowrap transition ${
+                    className={`neu-btn px-2.5 py-1.5 sm:px-3.5 sm:py-2 min-h-[34px] sm:min-h-[40px] rounded-full text-[11px] sm:text-xs font-bold whitespace-nowrap transition ${
                       matrixFilter === f
                         ? 'neu-btn-primary text-white'
                         : 'text-[#334155] dark:text-[#CBD5E1]'
@@ -1658,9 +1658,9 @@ export default function HomeViewAdmin({
                         return (
                           <tr key={row.id} className="hover:bg-white/25 dark:hover:bg-white/5 transition">
                             {/* Guru Info */}
-                            <td className="py-3 px-3 whitespace-nowrap sticky left-0 z-10 bg-[var(--neu-surface)] print:static">
-                              <div className="flex items-center gap-2.5">
-                                <div className="w-8 h-8 rounded-full neu-inset text-[#0F766E] dark:text-teal-300 flex items-center justify-center font-bold text-xs shrink-0">
+                            <td className="py-2 px-2.5 sm:py-3 sm:px-3 whitespace-nowrap sticky left-0 z-10 bg-[var(--neu-surface)] print:static">
+                              <div className="flex items-center gap-2 sm:gap-2.5">
+                                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full neu-inset text-[#0F766E] dark:text-teal-300 flex items-center justify-center font-bold text-[11px] sm:text-xs shrink-0">
                                   {row.nama_guru.charAt(0)}
                                 </div>
                                 <div className="min-w-0">

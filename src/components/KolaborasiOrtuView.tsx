@@ -955,26 +955,26 @@ export default function KolaborasiOrtuView({ user }: { user: AppUser }) {
   const nilaiSummary = useMemo(() => summarizeNilai(nilaiRows), [nilaiRows]);
 
   return (
-    <div className="space-y-5 animate-fade-in">
+    <div className="space-y-3 sm:space-y-5 animate-fade-in">
       {/* Header */}
-      <ClayCard variant="primary" className="p-5 sm:p-6">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <ClayCard variant="primary" className="p-3.5 sm:p-6">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-4">
           <div className="min-w-0">
-            <div className="flex items-center gap-2 text-teal-50/90 text-xs font-bold uppercase tracking-wider mb-1">
+            <div className="flex items-center gap-1.5 sm:gap-2 text-teal-50/90 text-[10px] sm:text-xs font-bold uppercase tracking-wider mb-0.5 sm:mb-1">
               <i className="fa-solid fa-comments"></i>
               <span>Kolaborasi Sekolah & Keluarga</span>
             </div>
-            <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">
+            <h1 className="text-base sm:text-2xl font-black text-white tracking-tight leading-snug">
               Ruang Kolaborasi Guru & Orang Tua
             </h1>
-            <p className="text-xs sm:text-sm text-teal-50/90 mt-1 max-w-2xl leading-relaxed">
+            <p className="text-[11px] sm:text-sm text-teal-50/90 mt-0.5 sm:mt-1 max-w-2xl leading-snug sm:leading-relaxed line-clamp-2 sm:line-clamp-none">
               {isOrtu
                 ? 'Pantau perkembangan belajar, kehadiran anak, diskusi 2 arah dengan guru, serta pengajuan izin online.'
                 : 'Komunikasi 2 arah dengan orang tua/wali murid, pemantauan perkembangan siswa, dan persetujuan izin online.'}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 shrink-0">
             {!isOrtu && kelasOptions.length > 0 && (
               <select
                 value={filterKelas}
@@ -983,7 +983,7 @@ export default function KolaborasiOrtuView({ user }: { user: AppUser }) {
                   setFilterKelas(e.target.value);
                   setSelectedSiswaId('');
                 }}
-                className="px-3.5 py-2 min-h-[44px] rounded-xl bg-white/15 hover:bg-white/20 text-white text-xs font-bold border border-white/25 transition cursor-pointer"
+                className="px-2.5 py-1.5 sm:px-3.5 sm:py-2 min-h-[38px] sm:min-h-[44px] rounded-xl bg-white/15 hover:bg-white/20 text-white text-[11px] sm:text-xs font-bold border border-white/25 transition cursor-pointer"
               >
                 <option value="ALL" className="text-[#0F172A] dark:text-[#F1F5F9] bg-[#E6ECF2] dark:bg-[#1F242D]">
                   Semua Kelas
@@ -1000,7 +1000,7 @@ export default function KolaborasiOrtuView({ user }: { user: AppUser }) {
               value={selectedSiswaId}
               aria-label="Pilih Siswa"
               onChange={(e) => setSelectedSiswaId(e.target.value)}
-              className="px-3.5 py-2 min-h-[44px] rounded-xl bg-[#E6ECF2] dark:bg-[#1F242D] text-[#0F172A] dark:text-[#F1F5F9] text-xs font-bold border border-white/40 dark:border-slate-600/60 max-w-full sm:max-w-[240px] cursor-pointer"
+              className="px-2.5 py-1.5 sm:px-3.5 sm:py-2 min-h-[38px] sm:min-h-[44px] rounded-xl bg-[#E6ECF2] dark:bg-[#1F242D] text-[#0F172A] dark:text-[#F1F5F9] text-[11px] sm:text-xs font-bold border border-white/40 dark:border-slate-600/60 max-w-full sm:max-w-[240px] cursor-pointer"
             >
               {!isOrtu && <option value="">Semua Siswa ({visibleStudents.length})</option>}
               {visibleStudents.map((s) => (
@@ -1016,7 +1016,7 @@ export default function KolaborasiOrtuView({ user }: { user: AppUser }) {
               disabled={refreshing}
               aria-label="Muat Ulang Data Kolaborasi"
               title="Muat ulang data terbaru"
-              className="min-h-[44px] min-w-[44px] px-3 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 flex items-center justify-center gap-1.5 text-xs font-bold transition active:scale-95 disabled:opacity-60 cursor-pointer"
+              className="min-h-[38px] min-w-[38px] sm:min-h-[44px] sm:min-w-[44px] px-2.5 sm:px-3 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 flex items-center justify-center gap-1.5 text-xs font-bold transition active:scale-95 disabled:opacity-60 cursor-pointer"
             >
               <i className={`fa-solid fa-arrows-rotate ${refreshing ? 'fa-spin' : ''}`}></i>
               <span className="hidden sm:inline">Segarkan</span>
@@ -1082,21 +1082,21 @@ export default function KolaborasiOrtuView({ user }: { user: AppUser }) {
 
           {/* TAB 1: DISKUSI 2 ARAH */}
           {activeTab === 'diskusi' && (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-5">
               {/* Topic List Pane — hidden on mobile when a topic is open */}
               <ClayCard
-                className={`p-4 lg:col-span-4 space-y-3.5 ${selectedTopic ? 'hidden lg:block' : 'block'}`}
+                className={`p-3 sm:p-4 lg:col-span-4 space-y-2.5 sm:space-y-3.5 ${selectedTopic ? 'hidden lg:block' : 'block'}`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <div>
-                    <h2 className="text-sm font-black text-[#0F172A] dark:text-[#F1F5F9]">
+                    <h2 className="text-xs sm:text-sm font-black text-[#0F172A] dark:text-[#F1F5F9]">
                       Daftar Topik
                     </h2>
-                    <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
+                    <p className="text-[10px] sm:text-[11px] text-[#475569] dark:text-[#94A3B8]">
                       <span className="font-num font-bold">{visibleTopics.length}</span> percakapan ditampilkan
                     </p>
                   </div>
-                  <ClayButton variant="primary" size="sm" onClick={handleOpenCreateModal} className="min-h-[44px]">
+                  <ClayButton variant="primary" size="sm" onClick={handleOpenCreateModal} className="min-h-[38px] sm:min-h-[44px]">
                     <i className="fa-solid fa-plus mr-1"></i> Topik Baru
                   </ClayButton>
                 </div>
@@ -1336,7 +1336,7 @@ export default function KolaborasiOrtuView({ user }: { user: AppUser }) {
 
           {/* TAB 2: MONITORING KEHADIRAN & NILAI */}
           {activeTab === 'monitoring' && (
-            <div className="space-y-5">
+            <div className="space-y-3 sm:space-y-5">
               {!selectedStudent ? (
                 <ClayCard className="p-6 sm:p-8 text-center space-y-4">
                   <div className="w-12 h-12 mx-auto rounded-2xl neu-inset flex items-center justify-center text-[#0F766E] dark:text-teal-400 text-lg">
@@ -1382,49 +1382,49 @@ export default function KolaborasiOrtuView({ user }: { user: AppUser }) {
               ) : (
                 <>
                   {/* Attendance KPI Cards */}
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-                    <ClayCard variant="mint" className="p-4 text-center flex flex-col items-center">
-                      <div className="w-9 h-9 rounded-xl neu-inset flex items-center justify-center text-[#0F766E] dark:text-teal-400 text-xs mb-1.5">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3.5">
+                    <ClayCard variant="mint" className="p-2.5 sm:p-4 text-center flex flex-col items-center">
+                      <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl neu-inset flex items-center justify-center text-[#0F766E] dark:text-teal-400 text-[11px] sm:text-xs mb-1 sm:mb-1.5">
                         <i className="fa-solid fa-check-double"></i>
                       </div>
-                      <div className="text-2xl font-black font-num text-[#0F766E] dark:text-teal-400">
+                      <div className="text-lg sm:text-2xl font-black font-num text-[#0F766E] dark:text-teal-400 leading-tight">
                         {absensiSummary.Hadir}
                       </div>
-                      <div className="text-xs font-bold text-[#334155] dark:text-[#CBD5E1]">Hadir</div>
+                      <div className="text-[11px] sm:text-xs font-bold text-[#334155] dark:text-[#CBD5E1]">Hadir</div>
                     </ClayCard>
-                    <ClayCard variant="amber" className="p-4 text-center flex flex-col items-center">
-                      <div className="w-9 h-9 rounded-xl neu-inset flex items-center justify-center text-[#D97706] dark:text-amber-400 text-xs mb-1.5">
+                    <ClayCard variant="amber" className="p-2.5 sm:p-4 text-center flex flex-col items-center">
+                      <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl neu-inset flex items-center justify-center text-[#D97706] dark:text-amber-400 text-[11px] sm:text-xs mb-1 sm:mb-1.5">
                         <i className="fa-solid fa-notes-medical"></i>
                       </div>
-                      <div className="text-2xl font-black font-num text-[#D97706] dark:text-amber-400">
+                      <div className="text-lg sm:text-2xl font-black font-num text-[#D97706] dark:text-amber-400 leading-tight">
                         {absensiSummary.Sakit}
                       </div>
-                      <div className="text-xs font-bold text-[#334155] dark:text-[#CBD5E1]">Sakit</div>
+                      <div className="text-[11px] sm:text-xs font-bold text-[#334155] dark:text-[#CBD5E1]">Sakit</div>
                     </ClayCard>
-                    <ClayCard variant="blue" className="p-4 text-center flex flex-col items-center">
-                      <div className="w-9 h-9 rounded-xl neu-inset flex items-center justify-center text-sky-600 dark:text-sky-400 text-xs mb-1.5">
+                    <ClayCard variant="blue" className="p-2.5 sm:p-4 text-center flex flex-col items-center">
+                      <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl neu-inset flex items-center justify-center text-sky-600 dark:text-sky-400 text-[11px] sm:text-xs mb-1 sm:mb-1.5">
                         <i className="fa-solid fa-envelope-open-text"></i>
                       </div>
-                      <div className="text-2xl font-black font-num text-sky-700 dark:text-sky-400">
+                      <div className="text-lg sm:text-2xl font-black font-num text-sky-700 dark:text-sky-400 leading-tight">
                         {absensiSummary.Izin}
                       </div>
-                      <div className="text-xs font-bold text-[#334155] dark:text-[#CBD5E1]">Izin</div>
+                      <div className="text-[11px] sm:text-xs font-bold text-[#334155] dark:text-[#CBD5E1]">Izin</div>
                     </ClayCard>
-                    <ClayCard variant="rose" className="p-4 text-center flex flex-col items-center">
-                      <div className="w-9 h-9 rounded-xl neu-inset flex items-center justify-center text-rose-600 dark:text-rose-400 text-xs mb-1.5">
+                    <ClayCard variant="rose" className="p-2.5 sm:p-4 text-center flex flex-col items-center">
+                      <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl neu-inset flex items-center justify-center text-rose-600 dark:text-rose-400 text-[11px] sm:text-xs mb-1 sm:mb-1.5">
                         <i className="fa-solid fa-circle-xmark"></i>
                       </div>
-                      <div className="text-2xl font-black font-num text-rose-700 dark:text-rose-400">
+                      <div className="text-lg sm:text-2xl font-black font-num text-rose-700 dark:text-rose-400 leading-tight">
                         {absensiSummary.Alpa}
                       </div>
-                      <div className="text-xs font-bold text-[#334155] dark:text-[#CBD5E1]">Alpa</div>
+                      <div className="text-[11px] sm:text-xs font-bold text-[#334155] dark:text-[#CBD5E1]">Alpa</div>
                     </ClayCard>
                   </div>
 
                   {/* Summary Strip: Attendance Rate + Score Average */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <ClayCard className="p-4 space-y-2.5">
-                      <div className="flex items-center justify-between text-xs">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-4">
+                    <ClayCard className="p-3 sm:p-4 space-y-2 sm:space-y-2.5">
+                      <div className="flex items-center justify-between text-[11px] sm:text-xs">
                         <span className="font-bold text-[#334155] dark:text-[#CBD5E1]">
                           Persentase Kehadiran ({absensiSummary.total} Catatan Terakhir)
                         </span>
@@ -1432,7 +1432,7 @@ export default function KolaborasiOrtuView({ user }: { user: AppUser }) {
                           {absensiSummary.hadirPct}%
                         </span>
                       </div>
-                      <div className="w-full h-2.5 rounded-full neu-inset overflow-hidden">
+                      <div className="w-full h-2 sm:h-2.5 rounded-full neu-inset overflow-hidden">
                         <div
                           className="h-full rounded-full bg-[#0F766E] dark:bg-teal-400 transition-all duration-500"
                           style={{ width: `${absensiSummary.hadirPct}%` }}
@@ -1440,22 +1440,22 @@ export default function KolaborasiOrtuView({ user }: { user: AppUser }) {
                       </div>
                     </ClayCard>
 
-                    <ClayCard className="p-4 flex items-center justify-between gap-3">
+                    <ClayCard className="p-3 sm:p-4 flex items-center justify-between gap-2.5 sm:gap-3">
                       <div>
-                        <div className="text-xs font-bold text-[#334155] dark:text-[#CBD5E1]">
+                        <div className="text-[11px] sm:text-xs font-bold text-[#334155] dark:text-[#CBD5E1]">
                           Ringkasan Nilai Asesmen
                         </div>
-                        <div className="text-[11px] text-[#475569] dark:text-[#94A3B8] mt-0.5">
+                        <div className="text-[10px] sm:text-[11px] text-[#475569] dark:text-[#94A3B8] mt-0.5">
                           <span className="font-num font-bold">{nilaiSummary.count}</span> penilaian • Tertinggi:{' '}
                           <span className="font-num font-bold">{nilaiSummary.highest ?? '-'}</span> • Terendah:{' '}
                           <span className="font-num font-bold">{nilaiSummary.lowest ?? '-'}</span>
                         </div>
                       </div>
-                      <div className="px-3.5 py-2 rounded-2xl neu-inset text-center shrink-0">
-                        <div className="text-[10px] font-bold uppercase tracking-wider text-[#475569] dark:text-[#94A3B8]">
+                      <div className="px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-xl sm:rounded-2xl neu-inset text-center shrink-0">
+                        <div className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-[#475569] dark:text-[#94A3B8]">
                           Rata-rata
                         </div>
-                        <div className="text-lg font-black font-num text-[#0F766E] dark:text-teal-400">
+                        <div className="text-base sm:text-lg font-black font-num text-[#0F766E] dark:text-teal-400">
                           {nilaiSummary.average ?? '-'}
                         </div>
                       </div>
@@ -1463,9 +1463,9 @@ export default function KolaborasiOrtuView({ user }: { user: AppUser }) {
                   </div>
 
                   {/* Detail Lists */}
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                    <ClayCard className="p-4 sm:p-5 space-y-4">
-                      <h3 className="text-sm font-black text-[#0F172A] dark:text-[#F1F5F9]">
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-5">
+                    <ClayCard className="p-3 sm:p-5 space-y-3 sm:space-y-4">
+                      <h3 className="text-xs sm:text-sm font-black text-[#0F172A] dark:text-[#F1F5F9]">
                         Riwayat Kehadiran ({selectedStudent.nama_siswa})
                       </h3>
                       {absensiRows.length === 0 && presensiGerbangRows.length === 0 ? (
@@ -1525,8 +1525,8 @@ export default function KolaborasiOrtuView({ user }: { user: AppUser }) {
                       )}
                     </ClayCard>
 
-                    <ClayCard className="p-4 sm:p-5">
-                      <h3 className="text-sm font-black text-[#0F172A] dark:text-[#F1F5F9] mb-3.5">
+                    <ClayCard className="p-3 sm:p-5">
+                      <h3 className="text-xs sm:text-sm font-black text-[#0F172A] dark:text-[#F1F5F9] mb-2.5 sm:mb-3.5">
                         Rekap Nilai Asesmen Terbaru
                       </h3>
                       {nilaiRows.length === 0 ? (
@@ -1561,10 +1561,10 @@ export default function KolaborasiOrtuView({ user }: { user: AppUser }) {
 
           {/* TAB 3: PENGAJUAN IZIN ONLINE */}
           {activeTab === 'izin' && (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-5">
               {isOrtu && (
-                <ClayCard className="p-4 sm:p-5 lg:col-span-4">
-                  <h2 className="text-sm font-black text-[#0F172A] dark:text-[#F1F5F9] mb-3.5">
+                <ClayCard className="p-3 sm:p-5 lg:col-span-4">
+                  <h2 className="text-xs sm:text-sm font-black text-[#0F172A] dark:text-[#F1F5F9] mb-2.5 sm:mb-3.5">
                     Form Pengajuan Izin / Sakit
                   </h2>
                   <form onSubmit={handleSubmitIzin} className="space-y-3 text-xs">

@@ -649,14 +649,14 @@ export default function HomeViewGuru({
     : { label: 'Isi jurnal KBM', view: 'view-guru-jurnal' };
 
   return (
-    <section id="view-home" className="fade-in block space-y-5">
+    <section id="view-home" className="fade-in block space-y-3 sm:space-y-5">
       {/* Top Section Row: Ringkasan layanan + Tanggal */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-bold text-slate-800 dark:text-slate-100 tracking-tight">
+      <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
+        <h2 className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 tracking-tight">
           Ringkasan layanan
         </h2>
-        <div className="inline-flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
-          <i className="fa-regular fa-calendar text-slate-400"></i>
+        <div className="inline-flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400">
+          <i className="fa-regular fa-calendar text-slate-400 text-[10px] sm:text-xs"></i>
           <span>{dashboardDateStr}</span>
           <span className="text-slate-300 dark:text-slate-700">&middot;</span>
           <span className="font-mono font-bold font-num text-slate-700 dark:text-slate-200">{timeStr}</span>
@@ -664,20 +664,20 @@ export default function HomeViewGuru({
       </div>
 
       {/* Hero Welcome Banner (Verval PTK Blue Gradient Style) */}
-      <div className="portal-hero-banner p-5 sm:p-6 relative overflow-hidden">
-        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start sm:items-center gap-4 min-w-0">
-            <div className="w-11 h-11 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
-              <i className="fa-solid fa-table-cells-large text-lg text-white"></i>
+      <div className="portal-hero-banner p-3.5 sm:p-6 relative overflow-hidden">
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
+          <div className="flex items-start sm:items-center gap-2.5 sm:gap-4 min-w-0">
+            <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-lg sm:rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
+              <i className="fa-solid fa-table-cells-large text-sm sm:text-lg text-white"></i>
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-medium text-blue-100/90 truncate">
+              <p className="text-[11px] sm:text-xs font-medium text-blue-100/90 truncate">
                 SIPJAM &middot; {schoolName || 'Ruang kerja Anda'}
               </p>
-              <h1 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight leading-snug mt-0.5 truncate">
+              <h1 className="text-base sm:text-2xl font-extrabold text-white tracking-tight leading-snug mt-0.5 truncate">
                 {getWitaGreeting(timeStr)}, {user?.nama || 'Guru'}
               </h1>
-              <p className="text-xs sm:text-[13px] text-blue-100/90 mt-1 leading-relaxed">
+              <p className="text-[11px] sm:text-[13px] text-blue-100/90 mt-0.5 sm:mt-1 leading-snug sm:leading-relaxed line-clamp-2 sm:line-clamp-none">
                 {nextAction?.text || `${dashboardDateStr}. Pantau status presensi dan jadwal mengajar Anda hari ini.`}
               </p>
             </div>
@@ -687,17 +687,17 @@ export default function HomeViewGuru({
             <button
               type="button"
               onClick={() => setView(primaryGuruCta.view)}
-              className="bg-white hover:bg-blue-50 text-[#1D4ED8] font-bold text-xs sm:text-[13px] px-4 py-2.5 min-h-[42px] rounded-xl shadow-xs inline-flex items-center gap-2 transition-colors cursor-pointer"
+              className="bg-white hover:bg-blue-50 text-[#1D4ED8] font-bold text-[11px] sm:text-[13px] px-3 py-2 sm:px-4 sm:py-2.5 min-h-[36px] sm:min-h-[42px] rounded-xl shadow-xs inline-flex items-center gap-1.5 sm:gap-2 transition-colors cursor-pointer"
             >
               <span>{primaryGuruCta.label}</span>
-              <i className="fa-solid fa-arrow-right text-[11px]"></i>
+              <i className="fa-solid fa-arrow-right text-[10px] sm:text-[11px]"></i>
             </button>
             {onOpenAccountSettings && (
               <button
                 type="button"
                 onClick={onOpenAccountSettings}
                 aria-label="Edit Akun"
-                className="neu-btn !bg-white/12 hover:!bg-white/20 !text-white !border-white/25 !shadow-none px-3 py-2.5 min-h-[42px] rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="neu-btn !bg-white/12 hover:!bg-white/20 !text-white !border-white/25 !shadow-none px-2.5 py-2 sm:px-3 sm:py-2.5 min-h-[36px] sm:min-h-[42px] rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
                 title="Ubah Username & Password"
               >
                 <i className="fa-solid fa-gear text-xs"></i>
@@ -712,10 +712,10 @@ export default function HomeViewGuru({
           const doneCount = steps.filter((s) => s.status === 'done' || s.status === 'skipped').length;
           const pct = Math.round((doneCount / steps.length) * 100);
           return (
-            <div className="relative z-10 mt-4 pt-3.5 border-t border-white/15">
-              <div className="flex items-center justify-between text-[11px] mb-1.5 text-blue-100">
+            <div className="relative z-10 mt-3 pt-2.5 sm:mt-4 sm:pt-3.5 border-t border-white/15">
+              <div className="flex items-center justify-between text-[10px] sm:text-[11px] mb-1 sm:mb-1.5 text-blue-100">
                 <span className="font-medium flex items-center gap-1.5">
-                  <i className="fa-solid fa-bullseye text-xs"></i>
+                  <i className="fa-solid fa-bullseye text-[10px] sm:text-xs"></i>
                   Progres Tugas Hari Ini
                 </span>
                 <span className="font-bold font-mono font-num text-white">
@@ -735,39 +735,39 @@ export default function HomeViewGuru({
 
       {/* Monthly Stats Summary (Compact Pill Strip) */}
       {teacherWarnings?.stats && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
-          <div className="portal-card p-3.5 flex flex-col items-center text-center">
-            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Presensi</span>
-            <span className="text-lg font-extrabold font-num text-slate-900 dark:text-slate-100 mt-0.5">
+        <div className="grid grid-cols-3 gap-2 sm:gap-3">
+          <div className="portal-card p-2.5 sm:p-3.5 flex flex-col items-center text-center">
+            <span className="text-[10px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400">Presensi</span>
+            <span className="text-sm sm:text-lg font-extrabold font-num text-slate-900 dark:text-slate-100 mt-0.5 leading-tight">
               {teacherWarnings.stats.presensi?.filled ?? 0}{' '}
-              <span className="text-xs text-slate-400 font-semibold">/ {teacherWarnings.stats.presensi?.required ?? 0}</span>
+              <span className="text-[10px] sm:text-xs text-slate-400 font-semibold">/ {teacherWarnings.stats.presensi?.required ?? 0}</span>
             </span>
           </div>
-          <div className="portal-card p-3.5 flex flex-col items-center text-center">
-            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Jurnal</span>
-            <span className="text-lg font-extrabold font-num text-slate-900 dark:text-slate-100 mt-0.5">
+          <div className="portal-card p-2.5 sm:p-3.5 flex flex-col items-center text-center">
+            <span className="text-[10px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400">Jurnal</span>
+            <span className="text-sm sm:text-lg font-extrabold font-num text-slate-900 dark:text-slate-100 mt-0.5 leading-tight">
               {teacherWarnings.stats.jurnal?.filled ?? 0}{' '}
-              <span className="text-xs text-slate-400 font-semibold">/ {teacherWarnings.stats.jurnal?.required ?? 0}</span>
+              <span className="text-[10px] sm:text-xs text-slate-400 font-semibold">/ {teacherWarnings.stats.jurnal?.required ?? 0}</span>
             </span>
           </div>
-          <div className="portal-card p-3.5 flex flex-col items-center text-center">
-            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Piket</span>
-            <span className="text-lg font-extrabold font-num text-slate-900 dark:text-slate-100 mt-0.5">
+          <div className="portal-card p-2.5 sm:p-3.5 flex flex-col items-center text-center">
+            <span className="text-[10px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400">Piket</span>
+            <span className="text-sm sm:text-lg font-extrabold font-num text-slate-900 dark:text-slate-100 mt-0.5 leading-tight">
               {teacherWarnings.stats.piket?.filled ?? 0}{' '}
-              <span className="text-xs text-slate-400 font-semibold">/ {teacherWarnings.stats.piket?.required ?? 0}</span>
+              <span className="text-[10px] sm:text-xs text-slate-400 font-semibold">/ {teacherWarnings.stats.piket?.required ?? 0}</span>
             </span>
           </div>
         </div>
       )}
 
       {/* Section 1: Ikhtisar Presensi Pribadi (Unified White KPI Strip) */}
-      <div className="space-y-3">
+      <div className="space-y-2 sm:space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 tracking-tight">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+            <h3 className="text-xs sm:text-base font-bold text-slate-900 dark:text-slate-100 tracking-tight">
               Ikhtisar presensi
             </h3>
-            <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-500/15 text-[#2563EB] dark:text-blue-400 font-num">
+            <span className="text-[10px] sm:text-[11px] font-semibold px-2 sm:px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-500/15 text-[#2563EB] dark:text-blue-400 font-num">
               Wajib Hadir: {totalWajib} Hari
             </span>
           </div>
@@ -776,7 +776,7 @@ export default function HomeViewGuru({
             value={selectedMonth}
             onChange={(e) => setSelectedMonth(e.target.value)}
             aria-label="Pilih Bulan Statistik Presensi"
-            className="neu-input text-xs font-semibold text-slate-800 dark:text-slate-100 px-3 py-1.5 min-h-[38px] rounded-xl cursor-pointer shrink-0 w-auto min-w-[130px] max-w-full"
+            className="neu-input text-[11px] sm:text-xs font-semibold text-slate-800 dark:text-slate-100 px-2.5 sm:px-3 py-1 sm:py-1.5 min-h-[34px] sm:min-h-[38px] rounded-xl cursor-pointer shrink-0 w-auto min-w-[120px] sm:min-w-[130px] max-w-full"
             title="Pilih Bulan"
           />
         </div>
@@ -784,71 +784,71 @@ export default function HomeViewGuru({
         <div className="portal-card overflow-hidden">
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-px bg-slate-100 dark:bg-slate-800">
             {/* Hadir (H) */}
-            <div className="p-4 flex items-start gap-3 bg-[var(--neu-surface)]">
-              <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-sm shrink-0 mt-0.5">
+            <div className="p-2.5 sm:p-4 flex items-start gap-2 sm:gap-3 bg-[var(--neu-surface)]">
+              <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xs sm:text-sm shrink-0 mt-0.5">
                 <i className="fa-solid fa-user-check"></i>
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">Hadir (H)</p>
-                <p className="text-2xl font-extrabold font-num text-slate-900 dark:text-slate-100 leading-tight mt-1">{attendanceStats.hadir}</p>
-                <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1 truncate">Kehadiran sekolah</p>
+                <p className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 truncate">Hadir (H)</p>
+                <p className="text-lg sm:text-2xl font-extrabold font-num text-slate-900 dark:text-slate-100 leading-tight mt-0.5 sm:mt-1">{attendanceStats.hadir}</p>
+                <p className="text-[10px] sm:text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 sm:mt-1 truncate">Kehadiran sekolah</p>
               </div>
             </div>
 
             {/* Dinas Luar (DL) */}
-            <div className="p-4 flex items-start gap-3 bg-[var(--neu-surface)]">
-              <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-500/15 text-[#2563EB] dark:text-blue-400 flex items-center justify-center text-sm shrink-0 mt-0.5">
+            <div className="p-2.5 sm:p-4 flex items-start gap-2 sm:gap-3 bg-[var(--neu-surface)]">
+              <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-blue-50 dark:bg-blue-500/15 text-[#2563EB] dark:text-blue-400 flex items-center justify-center text-xs sm:text-sm shrink-0 mt-0.5">
                 <i className="fa-solid fa-briefcase"></i>
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">Dinas Luar</p>
-                <p className="text-2xl font-extrabold font-num text-slate-900 dark:text-slate-100 leading-tight mt-1">{attendanceStats.dinasLuar}</p>
-                <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1 truncate">Tugas kedinasan</p>
+                <p className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 truncate">Dinas Luar</p>
+                <p className="text-lg sm:text-2xl font-extrabold font-num text-slate-900 dark:text-slate-100 leading-tight mt-0.5 sm:mt-1">{attendanceStats.dinasLuar}</p>
+                <p className="text-[10px] sm:text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 sm:mt-1 truncate">Tugas kedinasan</p>
               </div>
             </div>
 
             {/* Izin */}
-            <div className="p-4 flex items-start gap-3 bg-[var(--neu-surface)]">
-              <div className="w-9 h-9 rounded-xl bg-sky-50 dark:bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center text-sm shrink-0 mt-0.5">
+            <div className="p-2.5 sm:p-4 flex items-start gap-2 sm:gap-3 bg-[var(--neu-surface)]">
+              <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-sky-50 dark:bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center text-xs sm:text-sm shrink-0 mt-0.5">
                 <i className="fa-solid fa-envelope-open-text"></i>
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">Izin (I)</p>
-                <p className="text-2xl font-extrabold font-num text-slate-900 dark:text-slate-100 leading-tight mt-1">{attendanceStats.izin}</p>
-                <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1 truncate">Izin resmi</p>
+                <p className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 truncate">Izin (I)</p>
+                <p className="text-lg sm:text-2xl font-extrabold font-num text-slate-900 dark:text-slate-100 leading-tight mt-0.5 sm:mt-1">{attendanceStats.izin}</p>
+                <p className="text-[10px] sm:text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 sm:mt-1 truncate">Izin resmi</p>
               </div>
             </div>
 
             {/* Sakit */}
-            <div className="p-4 flex items-start gap-3 bg-[var(--neu-surface)]">
-              <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center text-sm shrink-0 mt-0.5">
+            <div className="p-2.5 sm:p-4 flex items-start gap-2 sm:gap-3 bg-[var(--neu-surface)]">
+              <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center text-xs sm:text-sm shrink-0 mt-0.5">
                 <i className="fa-solid fa-heart-pulse"></i>
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">Sakit (S)</p>
-                <p className="text-2xl font-extrabold font-num text-slate-900 dark:text-slate-100 leading-tight mt-1">{attendanceStats.sakit}</p>
-                <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1 truncate">Dengan surat</p>
+                <p className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 truncate">Sakit (S)</p>
+                <p className="text-lg sm:text-2xl font-extrabold font-num text-slate-900 dark:text-slate-100 leading-tight mt-0.5 sm:mt-1">{attendanceStats.sakit}</p>
+                <p className="text-[10px] sm:text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 sm:mt-1 truncate">Dengan surat</p>
               </div>
             </div>
 
             {/* Alpa (A) */}
-            <div className="p-4 flex items-start gap-3 col-span-2 lg:col-span-1 bg-[var(--neu-surface)]">
-              <div className="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center text-sm shrink-0 mt-0.5">
+            <div className="p-2.5 sm:p-4 flex items-start gap-2 sm:gap-3 col-span-2 lg:col-span-1 bg-[var(--neu-surface)]">
+              <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center text-xs sm:text-sm shrink-0 mt-0.5">
                 <i className="fa-solid fa-user-xmark"></i>
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">Alpa (A)</p>
-                <p className="text-2xl font-extrabold font-num text-slate-900 dark:text-slate-100 leading-tight mt-1">{attendanceStats.alpa}</p>
-                <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1 truncate">Tanpa keterangan</p>
+                <p className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 truncate">Alpa (A)</p>
+                <p className="text-lg sm:text-2xl font-extrabold font-num text-slate-900 dark:text-slate-100 leading-tight mt-0.5 sm:mt-1">{attendanceStats.alpa}</p>
+                <p className="text-[10px] sm:text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 sm:mt-1 truncate">Tanpa keterangan</p>
               </div>
             </div>
           </div>
 
           {/* Akumulasi Keterlambatan Footer Strip */}
-          <div className="px-4 py-3 bg-slate-50/80 dark:bg-slate-800/50 border-t border-slate-100 dark:border-slate-800 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <div className="w-7 h-7 rounded-lg bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 flex items-center justify-center text-[#2563EB] dark:text-blue-400">
-                <i className="fa-solid fa-stopwatch text-xs"></i>
+          <div className="px-3 py-2 sm:px-4 sm:py-3 bg-slate-50/80 dark:bg-slate-800/50 border-t border-slate-100 dark:border-slate-800 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 sm:gap-2.5">
+              <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 flex items-center justify-center text-[#2563EB] dark:text-blue-400 shrink-0">
+                <i className="fa-solid fa-stopwatch text-[10px] sm:text-xs"></i>
               </div>
               <div>
                 <p className="text-[11px] font-semibold text-slate-700 dark:text-slate-200">
@@ -874,14 +874,14 @@ export default function HomeViewGuru({
 
           {/* Kartu Akses Cepat Presensi Siswa untuk Wali Kelas */}
           {isWaliKelas && (
-            <div className="portal-card p-4 sm:p-5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-500/15 text-[#2563EB] dark:text-blue-400 flex items-center justify-center text-base shrink-0">
+            <div className="portal-card p-3 sm:p-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+                <div className="flex items-center gap-2.5 sm:gap-3">
+                  <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-blue-50 dark:bg-blue-500/15 text-[#2563EB] dark:text-blue-400 flex items-center justify-center text-sm sm:text-base shrink-0">
                     <i className="fa-solid fa-user-shield"></i>
                   </div>
                   <div>
-                    <div className="flex items-center gap-2 flex-wrap">
+                    <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
                       <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100">
                         Presensi Siswa Kelas {assignedKelas || ''}
                       </h3>
@@ -902,7 +902,7 @@ export default function HomeViewGuru({
                 <button
                   type="button"
                   onClick={() => setView('view-rekap-siswa')}
-                  className="clay-btn clay-btn-primary btn-click px-4 py-2.5 min-h-[42px] rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition shrink-0"
+                  className="clay-btn clay-btn-primary btn-click px-3.5 py-2 sm:px-4 sm:py-2.5 min-h-[38px] sm:min-h-[42px] rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition shrink-0"
                 >
                   <i className="fa-solid fa-pen-to-square"></i>
                   <span>Input Presensi Siswa</span>
@@ -913,10 +913,10 @@ export default function HomeViewGuru({
 
           {/* Kartu Akses Cepat Layanan BK untuk Guru BK */}
           {isBk && (
-            <div className="glass-card clay-card-rose p-4 sm:p-5 rounded-3xl">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-rose-600 text-white flex items-center justify-center text-lg shrink-0">
+            <div className="glass-card clay-card-rose p-3 sm:p-5 rounded-2xl sm:rounded-3xl">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+                <div className="flex items-center gap-2.5 sm:gap-3">
+                  <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-rose-600 text-white flex items-center justify-center text-sm sm:text-lg shrink-0">
                     <i className="fa-solid fa-heart-pulse"></i>
                   </div>
                   <div>
@@ -931,7 +931,7 @@ export default function HomeViewGuru({
                 <button
                   type="button"
                   onClick={() => setView('view-jurnal-bk')}
-                  className="clay-btn neu-btn-rose btn-click px-4 py-2.5 min-h-[44px] rounded-2xl text-xs font-bold flex items-center justify-center gap-2 transition shrink-0 cursor-pointer"
+                  className="clay-btn neu-btn-rose btn-click px-3.5 py-2 sm:px-4 sm:py-2.5 min-h-[38px] sm:min-h-[44px] rounded-xl sm:rounded-2xl text-xs font-bold flex items-center justify-center gap-2 transition shrink-0 cursor-pointer"
                 >
                   <i className="fa-solid fa-pen-to-square"></i>
                   <span>Input Jurnal BK</span>
@@ -947,7 +947,7 @@ export default function HomeViewGuru({
 
           {/* Penolakan Admin & Masa Perbaikan 7 Hari */}
           {rejected7Days.length > 0 && (
-            <div className="clay-card p-4 sm:p-5 rounded-3xl border border-rose-500/30 space-y-3">
+            <div className="clay-card p-3 sm:p-5 rounded-2xl sm:rounded-3xl border border-rose-500/30 space-y-2.5 sm:space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-xs sm:text-sm font-bold text-rose-700 dark:text-rose-300 flex items-center gap-2">
                   <i className="fa-solid fa-triangle-exclamation text-rose-600 dark:text-rose-400"></i>
@@ -992,10 +992,10 @@ export default function HomeViewGuru({
           )}
 
           {/* Desktop 2-Column Workspace: Status Tugas (Left) + Jadwal Mengajar (Right) */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4 items-start">
           {/* Section 2: Workflow Status Tracker (Status Tugas Hari Ini) */}
-          <div className="portal-card p-4 sm:p-5 lg:col-span-5">
-            <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 mb-3 flex items-center gap-2">
+          <div className="portal-card p-3 sm:p-5 lg:col-span-5">
+            <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 mb-2 sm:mb-3 flex items-center gap-2">
               <i className="fa-solid fa-list-check text-[#2563EB] dark:text-blue-400"></i> Status Tugas Hari Ini
             </h3>
 
@@ -1017,7 +1017,7 @@ export default function HomeViewGuru({
                   return (
                     <div 
                       key={idx} 
-                      className={`flex items-start gap-3 relative rounded-2xl p-2.5 transition-all ${
+                      className={`flex items-start gap-2.5 sm:gap-3 relative rounded-xl sm:rounded-2xl p-2 sm:p-2.5 transition-all ${
                         isClickable 
                           ? 'cursor-pointer hover:scale-[1.01] active:scale-[0.99] neu-card-sm ring-1 ring-amber-500/45' 
                           : 'border border-transparent'
@@ -1029,12 +1029,12 @@ export default function HomeViewGuru({
                       }}
                     >
                       {idx < steps.length - 1 && (
-                        <div className={`absolute left-[21px] top-[36px] w-0.5 h-[calc(100%-8px)] ${
+                        <div className={`absolute left-[19px] sm:left-[21px] top-[32px] sm:top-[36px] w-0.5 h-[calc(100%-8px)] ${
                           step.status === 'done' ? 'bg-emerald-500/50 dark:bg-emerald-400/40' : 'bg-slate-300/80 dark:bg-slate-700'
                         }`} />
                       )}
                       
-                      <div className={`w-7 h-7 rounded-full neu-inset flex items-center justify-center shrink-0 text-xs z-10 mt-0.5 ${
+                      <div className={`w-6 h-6 sm:w-7 sm:h-7 rounded-full neu-inset flex items-center justify-center shrink-0 text-[10px] sm:text-xs z-10 mt-0.5 ${
                         step.status === 'done' ? 'text-emerald-700 dark:text-emerald-400' :
                         step.status === 'active' ? 'text-amber-600 dark:text-amber-400 ring-2 ring-amber-500/50' :
                         step.status === 'skipped' ? 'text-sky-600 dark:text-sky-400' :
@@ -1110,17 +1110,17 @@ export default function HomeViewGuru({
           */}
 
           {/* Section 3: Jadwal Mengajar Hari Ini Widget */}
-          <div className="portal-card p-4 sm:p-5 lg:col-span-7">
-            <div className="flex items-center justify-between gap-2 mb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-500/15 text-[#2563EB] dark:text-blue-400 flex items-center justify-center text-sm">
+          <div className="portal-card p-3 sm:p-5 lg:col-span-7">
+            <div className="flex items-center justify-between gap-2 mb-2.5 sm:mb-3">
+              <div className="flex items-center gap-2 sm:gap-2.5">
+                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-blue-50 dark:bg-blue-500/15 text-[#2563EB] dark:text-blue-400 flex items-center justify-center text-xs sm:text-sm">
                   <i className="fa-solid fa-calendar-day"></i>
                 </div>
                 <div>
                   <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 leading-none">
                     Jadwal Mengajar Hari Ini
                   </h3>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                  <p className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 sm:mt-1">
                     {dashboardDateStr}
                   </p>
                 </div>
@@ -1325,8 +1325,8 @@ export default function HomeViewGuru({
                 )}
               </div>
             ) : (
-              <div className="space-y-2.5">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-2 sm:space-y-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
                   {dailyState.jadwalKBM.map((jk: any, idx: number) => {
                     const isBlocked = Boolean(jk.isBlocked);
                     const isFilled = isBlocked
@@ -1407,7 +1407,7 @@ export default function HomeViewGuru({
                     return (
                       <div 
                         key={jk.id || `${jk.kelas}-${jk.mata_pelajaran}-${idx}`}
-                        className="p-3.5 rounded-2xl neu-card-sm flex flex-col justify-between gap-2.5 transition"
+                        className="p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl neu-card-sm flex flex-col justify-between gap-2 sm:gap-2.5 transition"
                       >
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div className="min-w-0 flex-1">

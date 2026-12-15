@@ -422,33 +422,33 @@ export const DinasDashboard: React.FC<DinasDashboardProps> = ({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3.5 sm:space-y-6">
       {/* --------------------------------------------------------------------- */}
       {/* 1. TOP EXECUTIVE HEADER BANNER (SCREEN ONLY)                          */}
       {/* --------------------------------------------------------------------- */}
-      <ClayCard variant="default" rounded="3xl" className="p-5 sm:p-6 no-print">
-        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider neu-inset text-[#0F766E] dark:text-teal-300">
-                <i className="fa-solid fa-building-columns text-[11px]"></i>
+      <ClayCard variant="default" rounded="3xl" className="p-3.5 sm:p-6 no-print">
+        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-2.5 sm:gap-4">
+          <div className="space-y-1.5 sm:space-y-2">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <span className="inline-flex items-center gap-1 sm:gap-1.5 px-2 py-0.5 sm:px-3 sm:py-1 rounded-full text-[10px] sm:text-xs font-black uppercase tracking-wider neu-inset text-[#0F766E] dark:text-teal-300">
+                <i className="fa-solid fa-building-columns text-[10px] sm:text-[11px]"></i>
                 Dinas Pendidikan
               </span>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold neu-inset text-emerald-800 dark:text-emerald-300">
-                <i className="fa-solid fa-map-location-dot text-[#0F766E] dark:text-teal-400 text-[11px]"></i>
+              <span className="inline-flex items-center gap-1 sm:gap-1.5 px-2 py-0.5 sm:px-3 sm:py-1 rounded-full text-[10px] sm:text-xs font-bold neu-inset text-emerald-800 dark:text-emerald-300">
+                <i className="fa-solid fa-map-location-dot text-[#0F766E] dark:text-teal-400 text-[10px] sm:text-[11px]"></i>
                 Wilayah Binaan: <strong>{assignedRegion}</strong>
               </span>
             </div>
             <div>
-              <h1 className="text-xl sm:text-2xl lg:text-3xl font-black text-[#0F172A] dark:text-[#F1F5F9] tracking-tight leading-tight">
+              <h1 className="text-base sm:text-2xl lg:text-3xl font-black text-[#0F172A] dark:text-[#F1F5F9] tracking-tight leading-snug sm:leading-tight">
                 Dashboard Eksekutif Pemantauan Wilayah
               </h1>
-              <p className="text-xs sm:text-sm text-[#475569] dark:text-[#CBD5E1] font-medium flex items-center gap-2 mt-0.5">
+              <p className="text-[11px] sm:text-sm text-[#475569] dark:text-[#CBD5E1] font-medium flex flex-wrap items-center gap-1.5 sm:gap-2 mt-0.5">
                 <span>{todayLong}</span>
                 {lastRefreshed && (
                   <>
                     <span>&bull;</span>
-                    <span className="text-[11px] font-num text-[#475569] dark:text-[#94A3B8]">
+                    <span className="text-[10px] sm:text-[11px] font-num text-[#475569] dark:text-[#94A3B8]">
                       Diperbarui {lastRefreshed} WITA
                     </span>
                   </>
@@ -457,7 +457,7 @@ export const DinasDashboard: React.FC<DinasDashboardProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 flex-wrap w-full sm:w-auto">
+          <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap w-full sm:w-auto">
             <ClayButton
               variant="mint"
               size="sm"
@@ -484,108 +484,108 @@ export const DinasDashboard: React.FC<DinasDashboardProps> = ({
       {/* --------------------------------------------------------------------- */}
       {/* 2. 5 KEY AGGREGATE METRIC CARDS (SCREEN ONLY)                        */}
       {/* --------------------------------------------------------------------- */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 sm:gap-4 no-print">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-2 sm:gap-4 no-print">
         {/* Card 1: Total Sekolah Binaan */}
-        <ClayCard variant="mint" rounded="2xl" className="p-4 flex flex-col justify-between">
-          <div className="flex justify-between items-start">
-            <div>
-              <p className="text-[11px] font-bold text-[#0F766E] dark:text-teal-300 uppercase tracking-wider">
+        <ClayCard variant="mint" rounded="2xl" className="p-2.5 sm:p-4 flex flex-col justify-between">
+          <div className="flex justify-between items-start gap-1.5">
+            <div className="min-w-0">
+              <p className="text-[10px] sm:text-[11px] font-bold text-[#0F766E] dark:text-teal-300 uppercase tracking-wider truncate">
                 Total Sekolah
               </p>
-              <h3 className="text-2xl sm:text-3xl font-black font-num text-[#0F172A] dark:text-[#F1F5F9] mt-1">
+              <h3 className="text-lg sm:text-3xl font-black font-num text-[#0F172A] dark:text-[#F1F5F9] mt-0.5 sm:mt-1 leading-tight">
                 {aggregates.totalSekolah}
               </h3>
             </div>
-            <div className="w-10 h-10 rounded-2xl neu-inset text-[#0F766E] dark:text-teal-300 flex items-center justify-center text-lg">
+            <div className="w-7 h-7 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl neu-inset text-[#0F766E] dark:text-teal-300 flex items-center justify-center text-xs sm:text-lg shrink-0">
               <i className="fa-solid fa-school"></i>
             </div>
           </div>
-          <div className="mt-3 pt-2.5 border-t border-slate-300/60 dark:border-slate-700/60 text-[11px] font-medium font-num text-[#475569] dark:text-[#94A3B8]">
+          <div className="mt-2 pt-2 sm:mt-3 sm:pt-2.5 border-t border-slate-300/60 dark:border-slate-700/60 text-[10px] sm:text-[11px] font-medium font-num text-[#475569] dark:text-[#94A3B8] truncate">
             <span>{aggregates.activeSekolahCount} Aktif</span> &bull;{' '}
             <span>{aggregates.nonActiveSekolahCount} Nonaktif</span>
           </div>
         </ClayCard>
 
         {/* Card 2: Kehadiran Guru Hari Ini */}
-        <ClayCard variant="blue" rounded="2xl" className="p-4 flex flex-col justify-between">
-          <div className="flex justify-between items-start">
-            <div>
-              <p className="text-[11px] font-bold text-sky-700 dark:text-sky-300 uppercase tracking-wider">
+        <ClayCard variant="blue" rounded="2xl" className="p-2.5 sm:p-4 flex flex-col justify-between">
+          <div className="flex justify-between items-start gap-1.5">
+            <div className="min-w-0">
+              <p className="text-[10px] sm:text-[11px] font-bold text-sky-700 dark:text-sky-300 uppercase tracking-wider truncate">
                 Hadir Guru Hari Ini
               </p>
-              <h3 className="text-2xl sm:text-3xl font-black font-num text-[#0F172A] dark:text-[#F1F5F9] mt-1">
+              <h3 className="text-lg sm:text-3xl font-black font-num text-[#0F172A] dark:text-[#F1F5F9] mt-0.5 sm:mt-1 leading-tight">
                 {aggregates.aggregateGuruPct}%
               </h3>
             </div>
-            <div className="w-10 h-10 rounded-2xl neu-inset text-sky-700 dark:text-sky-300 flex items-center justify-center text-lg">
+            <div className="w-7 h-7 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl neu-inset text-sky-700 dark:text-sky-300 flex items-center justify-center text-xs sm:text-lg shrink-0">
               <i className="fa-solid fa-chalkboard-user"></i>
             </div>
           </div>
-          <div className="mt-3 space-y-1.5">
-            <div className="w-full neu-inset rounded-full h-2 overflow-hidden p-0.5">
+          <div className="mt-2 sm:mt-3 space-y-1 sm:space-y-1.5">
+            <div className="w-full neu-inset rounded-full h-1.5 sm:h-2 overflow-hidden p-0.5">
               <div
                 className="bg-sky-600 dark:bg-sky-400 h-full rounded-full transition-all duration-500"
                 style={{ width: `${Math.min(100, aggregates.aggregateGuruPct)}%` }}
               ></div>
             </div>
-            <p className="text-[11px] font-medium font-num text-[#475569] dark:text-[#94A3B8]">
+            <p className="text-[10px] sm:text-[11px] font-medium font-num text-[#475569] dark:text-[#94A3B8] truncate">
               {aggregates.totalHadirGuru} dari {aggregates.totalSemuaGuru} Guru
             </p>
           </div>
         </ClayCard>
 
         {/* Card 3: Kehadiran Siswa Hari Ini */}
-        <ClayCard variant="purple" rounded="2xl" className="p-4 flex flex-col justify-between">
-          <div className="flex justify-between items-start">
-            <div>
-              <p className="text-[11px] font-bold text-[#0F766E] dark:text-teal-300 uppercase tracking-wider">
+        <ClayCard variant="purple" rounded="2xl" className="p-2.5 sm:p-4 flex flex-col justify-between">
+          <div className="flex justify-between items-start gap-1.5">
+            <div className="min-w-0">
+              <p className="text-[10px] sm:text-[11px] font-bold text-[#0F766E] dark:text-teal-300 uppercase tracking-wider truncate">
                 Hadir Siswa Hari Ini
               </p>
-              <h3 className="text-2xl sm:text-3xl font-black font-num text-[#0F172A] dark:text-[#F1F5F9] mt-1">
+              <h3 className="text-lg sm:text-3xl font-black font-num text-[#0F172A] dark:text-[#F1F5F9] mt-0.5 sm:mt-1 leading-tight">
                 {aggregates.aggregateSiswaPct}%
               </h3>
             </div>
-            <div className="w-10 h-10 rounded-2xl neu-inset text-[#0F766E] dark:text-teal-300 flex items-center justify-center text-lg">
+            <div className="w-7 h-7 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl neu-inset text-[#0F766E] dark:text-teal-300 flex items-center justify-center text-xs sm:text-lg shrink-0">
               <i className="fa-solid fa-user-graduate"></i>
             </div>
           </div>
-          <div className="mt-3 space-y-1.5">
-            <div className="w-full neu-inset rounded-full h-2 overflow-hidden p-0.5">
+          <div className="mt-2 sm:mt-3 space-y-1 sm:space-y-1.5">
+            <div className="w-full neu-inset rounded-full h-1.5 sm:h-2 overflow-hidden p-0.5">
               <div
                 className="bg-[#0F766E] dark:bg-teal-400 h-full rounded-full transition-all duration-500"
                 style={{ width: `${Math.min(100, aggregates.aggregateSiswaPct)}%` }}
               ></div>
             </div>
-            <p className="text-[11px] font-medium font-num text-[#475569] dark:text-[#94A3B8]">
+            <p className="text-[10px] sm:text-[11px] font-medium font-num text-[#475569] dark:text-[#94A3B8] truncate">
               {aggregates.totalHadirSiswa} dari {aggregates.totalSemuaSiswa} Siswa
             </p>
           </div>
         </ClayCard>
 
         {/* Card 4: Kesehatan Satelit */}
-        <ClayCard variant="peach" rounded="2xl" className="p-4 flex flex-col justify-between">
-          <div className="flex justify-between items-start">
-            <div>
-              <p className="text-[11px] font-bold text-amber-700 dark:text-amber-300 uppercase tracking-wider">
+        <ClayCard variant="peach" rounded="2xl" className="p-2.5 sm:p-4 flex flex-col justify-between">
+          <div className="flex justify-between items-start gap-1.5">
+            <div className="min-w-0">
+              <p className="text-[10px] sm:text-[11px] font-bold text-amber-700 dark:text-amber-300 uppercase tracking-wider truncate">
                 Kesehatan Satelit
               </p>
-              <h3 className="text-2xl sm:text-3xl font-black font-num text-[#0F172A] dark:text-[#F1F5F9] mt-1">
+              <h3 className="text-lg sm:text-3xl font-black font-num text-[#0F172A] dark:text-[#F1F5F9] mt-0.5 sm:mt-1 leading-tight">
                 {aggregates.onlineSatelitCount}/{aggregates.totalSekolah}
               </h3>
             </div>
-            <div className="w-10 h-10 rounded-2xl neu-inset text-amber-700 dark:text-amber-300 flex items-center justify-center text-lg">
+            <div className="w-7 h-7 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl neu-inset text-amber-700 dark:text-amber-300 flex items-center justify-center text-xs sm:text-lg shrink-0">
               <i className="fa-solid fa-satellite-dish"></i>
             </div>
           </div>
-          <div className="mt-3 pt-2.5 border-t border-slate-300/60 dark:border-slate-700/60 text-[11px] font-medium text-[#475569] dark:text-[#94A3B8] flex items-center gap-1.5">
+          <div className="mt-2 pt-2 sm:mt-3 sm:pt-2.5 border-t border-slate-300/60 dark:border-slate-700/60 text-[10px] sm:text-[11px] font-medium text-[#475569] dark:text-[#94A3B8] flex items-center gap-1.5 min-w-0">
             <span
-              className={`w-2 h-2 rounded-full ${
+              className={`w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full shrink-0 ${
                 aggregates.onlineSatelitCount === aggregates.totalSekolah
                   ? 'bg-emerald-500 animate-pulse'
                   : 'bg-amber-500'
               }`}
             ></span>
-            <span>
+            <span className="truncate">
               {aggregates.onlineSatelitCount === aggregates.totalSekolah
                 ? 'Semua Satelit Terhubung'
                 : `${aggregates.totalSekolah - aggregates.onlineSatelitCount} Perlu Perhatian`}
@@ -594,21 +594,21 @@ export const DinasDashboard: React.FC<DinasDashboardProps> = ({
         </ClayCard>
 
         {/* Card 5: Sekolah Perlu Perhatian */}
-        <ClayCard variant="rose" rounded="2xl" className="p-4 flex flex-col justify-between sm:col-span-2 lg:col-span-1">
-          <div className="flex justify-between items-start">
-            <div>
-              <p className="text-[11px] font-bold text-rose-700 dark:text-rose-300 uppercase tracking-wider">
+        <ClayCard variant="rose" rounded="2xl" className="p-2.5 sm:p-4 flex flex-col justify-between col-span-2 lg:col-span-1">
+          <div className="flex justify-between items-start gap-1.5">
+            <div className="min-w-0">
+              <p className="text-[10px] sm:text-[11px] font-bold text-rose-700 dark:text-rose-300 uppercase tracking-wider truncate">
                 Perlu Perhatian
               </p>
-              <h3 className="text-2xl sm:text-3xl font-black font-num text-[#0F172A] dark:text-[#F1F5F9] mt-1">
+              <h3 className="text-lg sm:text-3xl font-black font-num text-[#0F172A] dark:text-[#F1F5F9] mt-0.5 sm:mt-1 leading-tight">
                 {aggregates.attentionSchoolsCount}
               </h3>
             </div>
-            <div className="w-10 h-10 rounded-2xl neu-inset text-rose-700 dark:text-rose-300 flex items-center justify-center text-lg">
+            <div className="w-7 h-7 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl neu-inset text-rose-700 dark:text-rose-300 flex items-center justify-center text-xs sm:text-lg shrink-0">
               <i className="fa-solid fa-triangle-exclamation"></i>
             </div>
           </div>
-          <div className="mt-3 pt-2.5 border-t border-slate-300/60 dark:border-slate-700/60 text-[11px] font-medium text-[#475569] dark:text-[#94A3B8] truncate">
+          <div className="mt-2 pt-2 sm:mt-3 sm:pt-2.5 border-t border-slate-300/60 dark:border-slate-700/60 text-[10px] sm:text-[11px] font-medium text-[#475569] dark:text-[#94A3B8] truncate">
             {aggregates.attentionSchoolsCount === 0
               ? 'Seluruh Sekolah Terkendali'
               : 'Alpa Tinggi / Guru Rendah'}
@@ -619,17 +619,17 @@ export const DinasDashboard: React.FC<DinasDashboardProps> = ({
       {/* --------------------------------------------------------------------- */}
       {/* 3. SEARCH & FILTERS BAR (STRICTLY SCOPED TO REGION) (SCREEN ONLY)     */}
       {/* --------------------------------------------------------------------- */}
-      <ClayCard variant="default" rounded="2xl" className="p-4 no-print space-y-3">
-        <div className="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3">
+      <ClayCard variant="default" rounded="2xl" className="p-3 sm:p-4 no-print space-y-2.5 sm:space-y-3">
+        <div className="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-2 sm:gap-3">
           {/* Search Field */}
           <div className="relative flex-1">
-            <i className="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-[#475569] dark:text-[#94A3B8] text-xs"></i>
+            <i className="fa-solid fa-magnifying-glass absolute left-3 sm:left-3.5 top-1/2 -translate-y-1/2 text-[#475569] dark:text-[#94A3B8] text-[11px] sm:text-xs"></i>
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={`Cari nama sekolah / NPSN di ${assignedRegion}...`}
-              className="neu-input w-full pl-9 pr-8 py-2 text-xs sm:text-sm rounded-xl text-[#0F172A] dark:text-[#F1F5F9]"
+              className="neu-input w-full pl-8 sm:pl-9 pr-8 py-1.5 sm:py-2 text-xs sm:text-sm rounded-xl text-[#0F172A] dark:text-[#F1F5F9]"
             />
             {searchQuery && (
               <button
@@ -647,7 +647,7 @@ export const DinasDashboard: React.FC<DinasDashboardProps> = ({
             <button
               type="button"
               onClick={() => setStatusFilter('semua')}
-              className={`neu-btn px-3 py-2 min-h-[40px] rounded-xl text-xs font-bold transition-all ${
+              className={`neu-btn px-2.5 py-1.5 sm:px-3 sm:py-2 min-h-[34px] sm:min-h-[40px] rounded-xl text-[11px] sm:text-xs font-bold transition-all ${
                 statusFilter === 'semua'
                   ? 'neu-btn-primary text-white'
                   : 'text-[#334155] dark:text-[#CBD5E1]'
@@ -658,7 +658,7 @@ export const DinasDashboard: React.FC<DinasDashboardProps> = ({
             <button
               type="button"
               onClick={() => setStatusFilter('aktif')}
-              className={`neu-btn px-3 py-2 min-h-[40px] rounded-xl text-xs font-bold transition-all ${
+              className={`neu-btn px-2.5 py-1.5 sm:px-3 sm:py-2 min-h-[34px] sm:min-h-[40px] rounded-xl text-[11px] sm:text-xs font-bold transition-all ${
                 statusFilter === 'aktif'
                   ? 'neu-btn-primary text-white'
                   : 'text-emerald-700 dark:text-emerald-300'
@@ -669,7 +669,7 @@ export const DinasDashboard: React.FC<DinasDashboardProps> = ({
             <button
               type="button"
               onClick={() => setStatusFilter('perhatian')}
-              className={`neu-btn px-3 py-2 min-h-[40px] rounded-xl text-xs font-bold transition-all ${
+              className={`neu-btn px-2.5 py-1.5 sm:px-3 sm:py-2 min-h-[34px] sm:min-h-[40px] rounded-xl text-[11px] sm:text-xs font-bold transition-all ${
                 statusFilter === 'perhatian'
                   ? 'neu-tab-active text-rose-700 dark:text-rose-300 ring-1 ring-rose-500/40'
                   : 'text-rose-700 dark:text-rose-300'
@@ -681,7 +681,7 @@ export const DinasDashboard: React.FC<DinasDashboardProps> = ({
               <button
                 type="button"
                 onClick={() => setStatusFilter('nonaktif')}
-                className={`neu-btn px-3 py-2 min-h-[40px] rounded-xl text-xs font-bold transition-all ${
+                className={`neu-btn px-2.5 py-1.5 sm:px-3 sm:py-2 min-h-[34px] sm:min-h-[40px] rounded-xl text-[11px] sm:text-xs font-bold transition-all ${
                   statusFilter === 'nonaktif'
                     ? 'neu-tab-active text-[#0F766E] dark:text-teal-300'
                     : 'text-[#475569] dark:text-[#94A3B8]'
@@ -697,13 +697,13 @@ export const DinasDashboard: React.FC<DinasDashboardProps> = ({
       {/* --------------------------------------------------------------------- */}
       {/* 4. SCHOOL BREAKDOWN TABLE (SCREEN ONLY)                                */}
       {/* --------------------------------------------------------------------- */}
-      <ClayCard variant="default" rounded="3xl" className="p-4 sm:p-6 no-print space-y-4">
+      <ClayCard variant="default" rounded="3xl" className="p-3 sm:p-6 no-print space-y-3 sm:space-y-4">
         <div className="flex justify-between items-center">
           <div>
-            <h2 className="text-base sm:text-lg font-black text-[#0F172A] dark:text-[#F1F5F9]">
+            <h2 className="text-sm sm:text-lg font-black text-[#0F172A] dark:text-[#F1F5F9]">
               Daftar Satuan Pendidikan Binaan
             </h2>
-            <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
+            <p className="text-[11px] sm:text-xs text-[#475569] dark:text-[#94A3B8]">
               Menampilkan {filteredMetrics.length} sekolah terdaftar di wilayah {assignedRegion}
             </p>
           </div>

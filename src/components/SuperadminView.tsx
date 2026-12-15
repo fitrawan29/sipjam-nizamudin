@@ -1162,28 +1162,28 @@ export default function SuperadminView({
   // Render Tab Content
   // ----------------------------------------------------------------------------
   return (
-    <div className="space-y-6">
+    <div className="space-y-3.5 sm:space-y-6">
       {/* Superadmin Header Banner */}
-      <div className="neu-card rounded-3xl p-6 sm:p-8 relative overflow-hidden">
-        <i className="fa-solid fa-crown absolute -right-4 -bottom-4 text-7xl text-[#0F766E] dark:text-teal-400 opacity-[0.06] rotate-[-12deg] pointer-events-none"></i>
-        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="neu-card rounded-2xl sm:rounded-3xl p-4 sm:p-8 relative overflow-hidden">
+        <i className="fa-solid fa-crown absolute -right-4 -bottom-4 text-5xl sm:text-7xl text-[#0F766E] dark:text-teal-400 opacity-[0.06] rotate-[-12deg] pointer-events-none"></i>
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-4">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full neu-inset text-xs font-semibold text-[#0F766E] dark:text-teal-300 mb-2">
+            <div className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full neu-inset text-[10px] sm:text-xs font-semibold text-[#0F766E] dark:text-teal-300 mb-1.5 sm:mb-2">
               <i className="fa-solid fa-crown text-[#D97706] dark:text-amber-400"></i> Platform Operator
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-[#0F172A] dark:text-[#F1F5F9]">
+            <h1 className="text-lg sm:text-3xl font-black tracking-tight text-[#0F172A] dark:text-[#F1F5F9]">
               Superadmin Portal
             </h1>
-            <p className="text-xs sm:text-sm text-[#475569] dark:text-[#CBD5E1] mt-1 max-w-xl">
+            <p className="text-[11px] sm:text-sm text-[#475569] dark:text-[#CBD5E1] mt-0.5 sm:mt-1 max-w-xl line-clamp-2 sm:line-clamp-none">
               Pusat kendali multi-tenant SIPJAM. Pantau jaringan sekolah satelit, status live database, dan metrik lintas sekolah secara terpusat.
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-2.5 shrink-0">
+          <div className="flex flex-wrap gap-2 sm:gap-2.5 shrink-0">
             <button
               type="button"
               onClick={handleOpenAddSatelliteSchoolModal}
-              className="neu-btn neu-btn-primary btn-click font-bold px-4 py-2.5 rounded-2xl text-xs flex items-center gap-2 transition"
+              className="neu-btn neu-btn-primary btn-click font-bold px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl sm:rounded-2xl text-[11px] sm:text-xs flex items-center gap-1.5 sm:gap-2 transition"
             >
               <i className="fa-solid fa-plus-circle"></i> Tambah Sekolah Satelit
             </button>
@@ -1191,7 +1191,7 @@ export default function SuperadminView({
               type="button"
               onClick={() => checkSatelliteHealthAndMetrics(satelliteSchools)}
               disabled={isPingingAll}
-              className="neu-btn btn-click text-[#0F172A] dark:text-[#F1F5F9] font-bold px-4 py-2.5 rounded-2xl text-xs flex items-center gap-2 transition"
+              className="neu-btn btn-click text-[#0F172A] dark:text-[#F1F5F9] font-bold px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl sm:rounded-2xl text-[11px] sm:text-xs flex items-center gap-1.5 sm:gap-2 transition"
             >
               <i className={`fa-solid fa-wave-pulse ${isPingingAll ? 'animate-spin text-[#0F766E]' : 'text-[#0F766E] dark:text-teal-400'}`}></i>
               <span>{isPingingAll ? 'Memeriksa...' : 'Periksa Status Live'}</span>
@@ -1200,7 +1200,7 @@ export default function SuperadminView({
               type="button"
               onClick={fetchAllData}
               disabled={loading}
-              className="neu-btn btn-click text-[#334155] dark:text-[#CBD5E1] px-3.5 py-2.5 rounded-2xl text-xs flex items-center justify-center transition"
+              className="neu-btn btn-click text-[#334155] dark:text-[#CBD5E1] px-2.5 py-2 sm:px-3.5 sm:py-2.5 rounded-xl sm:rounded-2xl text-xs flex items-center justify-center transition"
               title="Refresh Data"
             >
               <i className={`fa-solid fa-rotate-right ${loading ? 'animate-spin' : ''}`}></i>
@@ -1210,17 +1210,17 @@ export default function SuperadminView({
       </div>
 
       {/* Target School Monitoring & Scope Switcher Bar */}
-      <div className="neu-card-sm rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-lg ${
+      <div className="neu-card-sm rounded-2xl p-3 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 sm:gap-3">
+        <div className="flex items-center gap-2.5 sm:gap-3">
+          <div className={`w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl flex items-center justify-center text-sm sm:text-lg shrink-0 ${
             activeTargetSchool
               ? 'neu-card-primary text-white'
               : 'neu-inset text-[#0F766E] dark:text-teal-400'
           }`}>
             <i className={`fa-solid ${activeTargetSchool ? 'fa-satellite-dish animate-pulse' : 'fa-network-wired'}`}></i>
           </div>
-          <div>
-            <div className="flex items-center gap-2">
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
               <span className="text-[10px] font-bold uppercase tracking-wider text-[#475569] dark:text-[#94A3B8]">
                 Sekolah yang Dipantau:
               </span>
@@ -1234,11 +1234,11 @@ export default function SuperadminView({
                 </span>
               )}
             </div>
-            <div className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+            <div className="text-xs sm:text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] truncate">
               {activeTargetSchool ? activeTargetSchool.nama : 'Pusat Multi-Sekolah (Seluruh Database)'}
             </div>
             {activeTargetSchool?.npsn && (
-              <div className="text-[11px] text-[#475569] dark:text-[#94A3B8] font-mono">
+              <div className="text-[10px] sm:text-[11px] text-[#475569] dark:text-[#94A3B8] font-mono">
                 NPSN: {activeTargetSchool.npsn} {activeTargetSchool.kota_kabupaten ? `• ${activeTargetSchool.kota_kabupaten}` : ''}
               </div>
             )}
@@ -1259,7 +1259,7 @@ export default function SuperadminView({
                   if (sch) handleSelectTargetSchool(sch);
                 }
               }}
-              className="neu-input w-full text-xs font-semibold py-2.5 px-3 rounded-xl text-[#0F172A] dark:text-[#F1F5F9] cursor-pointer"
+              className="neu-input w-full text-xs font-semibold py-2 px-2.5 sm:py-2.5 sm:px-3 rounded-xl text-[#0F172A] dark:text-[#F1F5F9] cursor-pointer"
             >
               <option value="">🌐 Database Pusat (Master)</option>
               {satelliteSchools.map(sch => (
@@ -1273,7 +1273,7 @@ export default function SuperadminView({
             <button
               type="button"
               onClick={() => handleSelectTargetSchool(null)}
-              className="neu-btn btn-click px-3 py-2.5 rounded-xl text-[#334155] dark:text-[#CBD5E1] text-xs font-bold transition flex items-center gap-1.5 shrink-0"
+              className="neu-btn btn-click px-2.5 py-2 sm:px-3 sm:py-2.5 rounded-xl text-[#334155] dark:text-[#CBD5E1] text-xs font-bold transition flex items-center gap-1.5 shrink-0"
               title="Kembali ke Database Master"
             >
               <i className="fa-solid fa-rotate-left"></i>
@@ -1284,11 +1284,11 @@ export default function SuperadminView({
       </div>
 
       {/* Tabs Navigation Bar: 3 tabs */}
-      <div className="flex neu-inset rounded-2xl p-1.5 gap-1.5 overflow-x-auto">
+      <div className="flex neu-inset rounded-xl sm:rounded-2xl p-1 sm:p-1.5 gap-1 sm:gap-1.5 overflow-x-auto">
         <button
           type="button"
           onClick={() => switchTab('overview')}
-          className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 shrink-0 ${
+          className={`flex-1 py-2 px-2.5 sm:py-2.5 sm:px-3 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1.5 sm:gap-2 shrink-0 ${
             activeTab === 'overview'
               ? 'neu-btn neu-btn-primary text-white'
               : 'text-[#334155] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
@@ -1300,7 +1300,7 @@ export default function SuperadminView({
         <button
           type="button"
           onClick={() => switchTab('jaringan')}
-          className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 shrink-0 ${
+          className={`flex-1 py-2 px-2.5 sm:py-2.5 sm:px-3 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1.5 sm:gap-2 shrink-0 ${
             activeTab === 'jaringan'
               ? 'neu-btn neu-btn-primary text-white'
               : 'text-[#334155] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
@@ -1312,7 +1312,7 @@ export default function SuperadminView({
         <button
           type="button"
           onClick={() => switchTab('dinas')}
-          className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 shrink-0 ${
+          className={`flex-1 py-2 px-2.5 sm:py-2.5 sm:px-3 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1.5 sm:gap-2 shrink-0 ${
             activeTab === 'dinas'
               ? 'neu-btn neu-btn-primary text-white'
               : 'text-[#334155] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
@@ -1325,23 +1325,23 @@ export default function SuperadminView({
 
       {/* TAB 1: OVERVIEW (RINGKASAN PLATFORM JARINGAN SATELIT) */}
       {activeTab === 'overview' && (
-        <div className="space-y-6">
+        <div className="space-y-3.5 sm:space-y-6">
           {/* Key Metrics Grid */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
             {/* Total Sekolah Satelit */}
-            <div className="glass-card p-5 rounded-2xl">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-[11px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider">
+            <div className="glass-card p-3 sm:p-5 rounded-xl sm:rounded-2xl">
+              <div className="flex items-center justify-between mb-1.5 sm:mb-2 gap-1">
+                <span className="text-[10px] sm:text-[11px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider truncate">
                   Total Satelit
                 </span>
-                <div className="w-8 h-8 rounded-xl neu-inset text-[#0F766E] dark:text-teal-300 flex items-center justify-center text-sm">
+                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl neu-inset text-[#0F766E] dark:text-teal-300 flex items-center justify-center text-xs sm:text-sm shrink-0">
                   <i className="fa-solid fa-network-wired"></i>
                 </div>
               </div>
-              <div className="text-2xl font-black font-num text-[#0F172A] dark:text-[#F1F5F9]">
+              <div className="text-xl sm:text-2xl font-black font-num text-[#0F172A] dark:text-[#F1F5F9] leading-tight">
                 {satelliteSchools.length}
               </div>
-              <div className="flex items-center gap-2 mt-2 text-[11px] font-num">
+              <div className="flex items-center gap-1.5 sm:gap-2 mt-1.5 sm:mt-2 text-[10px] sm:text-[11px] font-num truncate">
                 <span className="text-emerald-700 dark:text-emerald-400 font-bold">
                   {stats.sekolahAktif} Aktif
                 </span>
@@ -1353,85 +1353,85 @@ export default function SuperadminView({
             </div>
 
             {/* Status Live Database */}
-            <div className="glass-card p-5 rounded-2xl">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-[11px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider">
+            <div className="glass-card p-3 sm:p-5 rounded-xl sm:rounded-2xl">
+              <div className="flex items-center justify-between mb-1.5 sm:mb-2 gap-1">
+                <span className="text-[10px] sm:text-[11px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider truncate">
                   Database Online
                 </span>
-                <div className="w-8 h-8 rounded-xl neu-inset text-emerald-700 dark:text-emerald-300 flex items-center justify-center text-sm">
+                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl neu-inset text-emerald-700 dark:text-emerald-300 flex items-center justify-center text-xs sm:text-sm shrink-0">
                   <i className="fa-solid fa-database"></i>
                 </div>
               </div>
-              <div className="text-2xl font-black font-num text-[#0F766E] dark:text-teal-400">
+              <div className="text-xl sm:text-2xl font-black font-num text-[#0F766E] dark:text-teal-400 leading-tight">
                 {onlineDbCount}
               </div>
-              <div className="flex items-center gap-1.5 mt-2 text-[11px] font-num text-[#475569] dark:text-[#94A3B8]">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                <span>{pausedDbCount} Ter-pause / checking</span>
+              <div className="flex items-center gap-1.5 mt-1.5 sm:mt-2 text-[10px] sm:text-[11px] font-num text-[#475569] dark:text-[#94A3B8] truncate">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
+                <span className="truncate">{pausedDbCount} Ter-pause / checking</span>
               </div>
             </div>
 
             {/* Total Guru Lintas Jaringan */}
-            <div className="glass-card p-5 rounded-2xl">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-[11px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider">
+            <div className="glass-card p-3 sm:p-5 rounded-xl sm:rounded-2xl">
+              <div className="flex items-center justify-between mb-1.5 sm:mb-2 gap-1">
+                <span className="text-[10px] sm:text-[11px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider truncate">
                   Total Guru
                 </span>
-                <div className="w-8 h-8 rounded-xl neu-inset text-sky-700 dark:text-sky-300 flex items-center justify-center text-sm">
+                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl neu-inset text-sky-700 dark:text-sky-300 flex items-center justify-center text-xs sm:text-sm shrink-0">
                   <i className="fa-solid fa-chalkboard-user"></i>
                 </div>
               </div>
-              <div className="text-2xl font-black font-num text-[#0F172A] dark:text-[#F1F5F9]">
+              <div className="text-xl sm:text-2xl font-black font-num text-[#0F172A] dark:text-[#F1F5F9] leading-tight">
                 {totalGuruNetwork}
               </div>
-              <p className="text-[11px] text-[#475569] dark:text-[#94A3B8] mt-2">
+              <p className="text-[10px] sm:text-[11px] text-[#475569] dark:text-[#94A3B8] mt-1.5 sm:mt-2 truncate">
                 Tenaga pendidik lintas satelit
               </p>
             </div>
 
             {/* Total Siswa Lintas Jaringan */}
-            <div className="glass-card p-5 rounded-2xl">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-[11px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider">
+            <div className="glass-card p-3 sm:p-5 rounded-xl sm:rounded-2xl">
+              <div className="flex items-center justify-between mb-1.5 sm:mb-2 gap-1">
+                <span className="text-[10px] sm:text-[11px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider truncate">
                   Total Siswa
                 </span>
-                <div className="w-8 h-8 rounded-xl neu-inset text-amber-700 dark:text-amber-300 flex items-center justify-center text-sm">
+                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl neu-inset text-amber-700 dark:text-amber-300 flex items-center justify-center text-xs sm:text-sm shrink-0">
                   <i className="fa-solid fa-user-graduate"></i>
                 </div>
               </div>
-              <div className="text-2xl font-black font-num text-[#0F172A] dark:text-[#F1F5F9]">
+              <div className="text-xl sm:text-2xl font-black font-num text-[#0F172A] dark:text-[#F1F5F9] leading-tight">
                 {totalSiswaNetwork}
               </div>
-              <p className="text-[11px] text-[#475569] dark:text-[#94A3B8] mt-2">
+              <p className="text-[10px] sm:text-[11px] text-[#475569] dark:text-[#94A3B8] mt-1.5 sm:mt-2 truncate">
                 Siswa di seluruh jaringan satelit
               </p>
             </div>
           </div>
 
           {/* Quick Actions & Recent Satellite Schools */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
             {/* Quick Actions Panel */}
-            <div className="glass-card p-5 rounded-2xl space-y-3">
-              <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
+            <div className="glass-card p-3.5 sm:p-5 rounded-2xl space-y-2.5 sm:space-y-3">
+              <h3 className="text-xs sm:text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
                 <i className="fa-solid fa-bolt text-amber-500"></i> Aksi Cepat Jaringan
               </h3>
-              <p className="text-xs text-[#475569] dark:text-[#CBD5E1]">
+              <p className="text-[11px] sm:text-xs text-[#475569] dark:text-[#CBD5E1]">
                 Kelola infrastruktur satelit, validasi status koneksi live database, atau beralih target pemantauan.
               </p>
-              <div className="space-y-2.5 pt-2">
+              <div className="space-y-2 sm:space-y-2.5 pt-1 sm:pt-2">
                 <button
                   type="button"
                   onClick={handleOpenAddSatelliteSchoolModal}
-                  className="w-full text-left p-3 rounded-xl neu-card-sm hover:ring-2 hover:ring-[#0F766E]/40 transition flex items-center gap-3"
+                  className="w-full text-left p-2.5 sm:p-3 rounded-xl neu-card-sm hover:ring-2 hover:ring-[#0F766E]/40 transition flex items-center gap-2.5 sm:gap-3"
                 >
-                  <div className="w-9 h-9 rounded-xl neu-inset text-[#0F766E] dark:text-teal-300 flex items-center justify-center shrink-0">
+                  <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl neu-inset text-[#0F766E] dark:text-teal-300 flex items-center justify-center text-xs sm:text-sm shrink-0">
                     <i className="fa-solid fa-plus-circle"></i>
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                       Tambah Sekolah Satelit
                     </div>
-                    <div className="text-[10px] text-[#475569] dark:text-[#94A3B8]">
+                    <div className="text-[10px] text-[#475569] dark:text-[#94A3B8] truncate">
                       Daftarkan sekolah dan kredensial Supabase ke jaringan
                     </div>
                   </div>
@@ -1441,16 +1441,16 @@ export default function SuperadminView({
                   type="button"
                   onClick={() => checkSatelliteHealthAndMetrics(satelliteSchools)}
                   disabled={isPingingAll}
-                  className="w-full text-left p-3 rounded-xl neu-card-sm hover:ring-2 hover:ring-sky-500/40 transition flex items-center gap-3"
+                  className="w-full text-left p-2.5 sm:p-3 rounded-xl neu-card-sm hover:ring-2 hover:ring-sky-500/40 transition flex items-center gap-2.5 sm:gap-3"
                 >
-                  <div className="w-9 h-9 rounded-xl neu-inset text-sky-700 dark:text-sky-300 flex items-center justify-center shrink-0">
+                  <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl neu-inset text-sky-700 dark:text-sky-300 flex items-center justify-center text-xs sm:text-sm shrink-0">
                     <i className={`fa-solid fa-wave-pulse ${isPingingAll ? 'animate-spin' : ''}`}></i>
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                       Periksa Status Live Database
                     </div>
-                    <div className="text-[10px] text-[#475569] dark:text-[#94A3B8]">
+                    <div className="text-[10px] text-[#475569] dark:text-[#94A3B8] truncate">
                       Ping ketersediaan real-time seluruh database satelit
                     </div>
                   </div>
@@ -1459,16 +1459,16 @@ export default function SuperadminView({
                 <button
                   type="button"
                   onClick={() => switchTab('jaringan')}
-                  className="w-full text-left p-3 rounded-xl neu-card-sm hover:ring-2 hover:ring-slate-400/40 transition flex items-center gap-3"
+                  className="w-full text-left p-2.5 sm:p-3 rounded-xl neu-card-sm hover:ring-2 hover:ring-slate-400/40 transition flex items-center gap-2.5 sm:gap-3"
                 >
-                  <div className="w-9 h-9 rounded-xl neu-inset text-[#334155] dark:text-[#CBD5E1] flex items-center justify-center shrink-0">
+                  <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl neu-inset text-[#334155] dark:text-[#CBD5E1] flex items-center justify-center text-xs sm:text-sm shrink-0">
                     <i className="fa-solid fa-network-wired"></i>
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                       Kelola Jaringan Sekolah
                     </div>
-                    <div className="text-[10px] text-[#475569] dark:text-[#94A3B8]">
+                    <div className="text-[10px] text-[#475569] dark:text-[#94A3B8] truncate">
                       Beralih target aktif, buka Vercel, dan manajemen sekolah
                     </div>
                   </div>
@@ -1477,22 +1477,22 @@ export default function SuperadminView({
             </div>
 
             {/* Satellite Schools Summary List */}
-            <div className="glass-card p-5 rounded-2xl lg:col-span-2 space-y-3">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
+            <div className="glass-card p-3.5 sm:p-5 rounded-2xl lg:col-span-2 space-y-2.5 sm:space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-xs sm:text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
                   <i className="fa-solid fa-building-columns text-[#0F766E] dark:text-teal-400"></i> Jaringan Sekolah Satelit Terbaru
                 </h3>
                 <button
                   type="button"
                   onClick={() => switchTab('jaringan')}
-                  className="text-xs text-[#0F766E] dark:text-teal-400 font-bold hover:underline"
+                  className="text-[11px] sm:text-xs text-[#0F766E] dark:text-teal-400 font-bold hover:underline shrink-0"
                 >
                   Lihat Semua ({satelliteSchools.length}) <i className="fa-solid fa-arrow-right ml-1"></i>
                 </button>
               </div>
 
               {satelliteSchools.length === 0 ? (
-                <div className="text-center py-8 text-xs text-[#475569] dark:text-[#94A3B8] italic">
+                <div className="text-center py-6 sm:py-8 text-xs text-[#475569] dark:text-[#94A3B8] italic">
                   Belum ada sekolah satelit yang terdaftar di jaringan platform.
                 </div>
               ) : (
@@ -1503,20 +1503,20 @@ export default function SuperadminView({
                     const isCurrentlyActive = activeTargetSchool?.id === sch.id;
 
                     return (
-                      <div key={sch.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                      <div key={sch.id} className="py-2 sm:py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2.5">
+                        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                          <div className={`w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl flex items-center justify-center shrink-0 ${
                             isCurrentlyActive
                               ? 'neu-card-primary text-white'
                               : 'neu-inset text-[#0F766E] dark:text-teal-300'
                           }`}>
-                            <i className="fa-solid fa-school text-xs"></i>
+                            <i className="fa-solid fa-school text-[11px] sm:text-xs"></i>
                           </div>
                           <div className="min-w-0">
                             <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] truncate">
                               {sch.nama}
                             </div>
-                            <div className="text-[11px] text-[#475569] dark:text-[#94A3B8] flex items-center gap-1.5 flex-wrap">
+                            <div className="text-[10px] sm:text-[11px] text-[#475569] dark:text-[#94A3B8] flex items-center gap-1.5 flex-wrap">
                               <span>NPSN: {sch.npsn || '-'}</span>
                               <span>•</span>
                               <span className="truncate">{sch.kota_kabupaten || 'Sulawesi Utara'}</span>
@@ -1524,7 +1524,7 @@ export default function SuperadminView({
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap shrink-0 pl-12 sm:pl-0">
+                        <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap shrink-0 pl-9 sm:pl-0">
                           <span className="text-[10px] bg-sky-500/15 text-sky-800 dark:text-sky-300 px-2 py-0.5 rounded-full font-bold font-num">
                             {metrics.guruCount} Guru
                           </span>
