@@ -286,9 +286,9 @@ export default function HomeViewAdmin({
         getCachedJadwalPiket(dayName, sekolahId),
         piketLaporanQ,
         getCachedPenugasanPiket(dayName, sekolahId),
-        getCachedKalenderToday(todayStr, sekolahId),
-        getCachedPengaturan(sekolahId),
-        getCachedSistemBlokToday(todayStr, sekolahId),
+        getCachedKalenderToday(todayStr, sekolahId, { forceFresh }),
+        getCachedPengaturan(sekolahId, { forceFresh }),
+        getCachedSistemBlokToday(todayStr, sekolahId, { forceFresh }),
         safeJurnalBkPromise,
         safeUsersPromise
       ]);
@@ -392,19 +392,21 @@ export default function HomeViewAdmin({
         (waktuMulai && todayStr < waktuMulai) ||
         (waktuAkhir && todayStr > waktuAkhir)
       );
+      const hasExplicitActivity = Boolean(isExplicitMasuk || calStatus.kegiatan || activeBlok);
+      const effectiveOutsideSemester = isOutsideEffectiveSemester && !hasExplicitActivity;
 
-      const isSchoolDayOff = isLiburKalender || isWeekendOff || isOutsideEffectiveSemester;
+      const isSchoolDayOff = isLiburKalender || isWeekendOff || effectiveOutsideSemester;
       setActiveBlokToday(isSchoolDayOff ? null : activeBlok);
       const holidayKeterangan = isSchoolDayOff
         ? (dayName === 'Minggu'
             ? 'Hari Minggu (Libur Akhir Pekan)'
             : (hariSekolah === 5 && dayName === 'Sabtu')
               ? 'Hari Sabtu (Libur Sekolah 5 Hari)'
-              : (calStatus.keterangan || (isOutsideEffectiveSemester ? 'Di Luar Waktu Efektif KBM Semester' : 'Libur Kalender Pendidikan')))
+              : (calStatus.keterangan || (effectiveOutsideSemester ? 'Di Luar Waktu Efektif KBM Semester' : 'Libur Kalender Pendidikan')))
         : undefined;
       setDayMeta({
         hariSekolah: hariSekolah === 5 ? 5 : 6,
-        isOutsideEffectiveSemester,
+        isOutsideEffectiveSemester: effectiveOutsideSemester,
         kalenderKegiatan: isSchoolDayOff ? null : calStatus.kegiatan,
       });
 

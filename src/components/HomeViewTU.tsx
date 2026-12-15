@@ -288,10 +288,12 @@ export default function HomeViewTU({
         keteranganLibur = 'Hari Sabtu (Libur 5 Hari Kerja)';
       }
 
+      let isExplicitMasukFromCal = false;
       if (!isLibur) {
         const cal = await getCachedKalenderToday(todayStr, user?.sekolah_id);
         if (cal && cal.length > 0) {
           const calStatus = resolveCalendarDayStatus(cal, todayStr, user?.sekolah_id);
+          isExplicitMasukFromCal = Boolean(calStatus.isExplicitMasuk);
           if (calStatus.isHoliday) {
             isLibur = true;
             keteranganLibur = calStatus.keterangan || 'Hari Libur Kalender Pendidikan';
@@ -304,6 +306,8 @@ export default function HomeViewTU({
       if (isLibur) {
         activeKegiatanName = null;
         kalenderKegiatan = null;
+      } else if (kalenderKegiatan || activeKegiatanName || isExplicitMasukFromCal) {
+        isOutsideEffectiveSemester = false;
       }
 
       // 1.5 Resolve data_guru profile & identity filters for TU (shared cache)

@@ -15,6 +15,7 @@ import {
   computePersonalAttendanceStatsSync,
 } from '../src/lib/personalAttendanceStats';
 import { evaluateAndApplyAutoCheckout } from '../src/lib/attendanceAlpa';
+import { resolveDashboardDayTheme } from '../src/lib/dashboardDayTheme';
 
 const SCHOOL_A = '11111111-1111-1111-1111-111111111111';
 const SCHOOL_B = '22222222-2222-2222-2222-222222222222';
@@ -209,6 +210,78 @@ async function runTests() {
   assert.ok(adminDataSrc.includes("sipjam:kalender_updated"), 'AdminDataView.tsx harus mengirim event sipjam:kalender_updated');
 
   console.log('PASS 6: Integritas source-level di cache, workflow, presensi, dan AdminDataView');
+
+  // 7. Regression: Hari Kegiatan (mis. Penyerahan Rapor / LHB) tidak boleh ditandai Libur / Liburan Semester
+  const raporRows = [
+    {
+      id: 'cal-rapor-16',
+      sekolah_id: SCHOOL_A,
+      tanggal: '2026-12-16',
+      tanggal_mulai: '2026-12-16',
+      tanggal_selesai: '2026-12-16',
+      tipe: 'Kegiatan',
+      keterangan: 'Penyerahan Laporan Hasil Belajar (LHB) Akhir Semester',
+    },
+    {
+      id: 'cal-rapor-17',
+      sekolah_id: SCHOOL_A,
+      tanggal: '2026-12-17',
+      tanggal_mulai: '2026-12-17',
+      tanggal_selesai: '2026-12-17',
+      tipe: 'Kegiatan',
+      keterangan: 'Penyerahan Laporan Hasil Belajar (LHB) Akhir Semester',
+    },
+  ];
+  const statusRapor16 = resolveCalendarDayStatus(raporRows, '2026-12-16', SCHOOL_A);
+  assert.equal(statusRapor16.isHoliday, false, 'Tanggal Penyerahan Rapor (Kegiatan) tidak boleh isHoliday');
+  assert.equal(statusRapor16.kegiatan?.tipe, 'Kegiatan');
+  assert.ok((statusRapor16.kegiatan?.keterangan || '').includes('Penyerahan Laporan Hasil Belajar'));
+
+  const statusRapor17 = resolveCalendarDayStatus(raporRows, '2026-12-17', SCHOOL_A);
+  assert.equal(statusRapor17.isHoliday, false);
+  assert.equal(statusRapor17.kegiatan?.tipe, 'Kegiatan');
+
+  const themeRaporOutsideEffective = resolveDashboardDayTheme({
+    dayName: 'Kamis',
+    hariSekolah: 6,
+    isLibur: false,
+    isOutsideEffectiveSemester: true,
+    kalenderKegiatan: statusRapor17.kegiatan,
+  });
+  assert.equal(themeRaporOutsideEffective.category, 'kegiatan', 'Hari Kegiatan di luar waktu_efektif_akhir harus bertema kegiatan, bukan liburan');
+  assert.ok(themeRaporOutsideEffective.badgeLabel.startsWith('Hari Kegiatan'), `Badge harus Hari Kegiatan, dapat: ${themeRaporOutsideEffective.badgeLabel}`);
+
+  const themeBlokOutsideEffective = resolveDashboardDayTheme({
+    dayName: 'Rabu',
+    hariSekolah: 6,
+    isLibur: false,
+    isOutsideEffectiveSemester: true,
+    activeKegiatanName: 'Penerimaan Rapor Semester Gasal Tahun Pelajaran 2026',
+  });
+  assert.equal(themeBlokOutsideEffective.category, 'kegiatan', 'Hari Sistem Blok aktif di luar waktu_efektif_akhir harus bertema kegiatan, bukan liburan');
+
+  const themeTrueLiburan = resolveDashboardDayTheme({
+    dayName: 'Senin',
+    hariSekolah: 6,
+    isLibur: false,
+    isOutsideEffectiveSemester: true,
+    kalenderKegiatan: null,
+    activeKegiatanName: null,
+  });
+  assert.equal(themeTrueLiburan.category, 'liburan', 'Hari di luar waktu efektif tanpa kegiatan tetap bertema liburan');
+
+  assert.ok(workflowSrc.includes('todayCacheDate'), 'workflow.ts harus menyertakan tanggal WITA di cacheKey dailyStateBrowserCache');
+  assert.ok(workflowSrc.includes("window.addEventListener('sipjam:kalender_updated'"), 'workflow.ts harus menginvalidasi cache saat sipjam:kalender_updated');
+  assert.ok(workflowSrc.includes('hasExplicitActivity'), 'workflow.ts harus mengecualikan hari kegiatan eksplisit dari isOutsideEffectiveSemester');
+
+  const homeAdminSrc = readSrc('src/components/HomeViewAdmin.tsx');
+  assert.ok(homeAdminSrc.includes('effectiveOutsideSemester'), 'HomeViewAdmin.tsx harus memakai effectiveOutsideSemester agar Kegiatan tidak dianggap Libur');
+  assert.ok(homeAdminSrc.includes('getCachedKalenderToday(todayStr, sekolahId, { forceFresh })'), 'HomeViewAdmin.tsx harus meneruskan forceFresh ke getCachedKalenderToday');
+
+  const homeTuSrc = readSrc('src/components/HomeViewTU.tsx');
+  assert.ok(homeTuSrc.includes('isExplicitMasukFromCal'), 'HomeViewTU.tsx harus membersihkan isOutsideEffectiveSemester saat ada kegiatan/masuk');
+
+  console.log('PASS 7: Regresi hari Kegiatan (Penyerahan Rapor) tidak dianggap Libur & higienitas cache');
   console.log('ALL TESTS PASSED!');
 }
 

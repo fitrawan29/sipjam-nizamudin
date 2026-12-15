@@ -2288,6 +2288,10 @@ if (typeof window !== 'undefined') {
     invalidateSchoolDataCache('data_guru');
   });
   window.addEventListener('sipjam:state_mutated', () => invalidateGuruDailyStateCache());
+  window.addEventListener('sipjam:kalender_updated', () => {
+    invalidateGuruDailyStateCache();
+    invalidateSchoolDataCache('kalender');
+  });
   window.addEventListener('sipjam:config_updated', (e: any) => {
     invalidateGuruDailyStateCache();
     if (e?.detail?.config || e?.detail?.fromRealtime || e?.detail?.source === 'sistem_blok') {
@@ -2314,7 +2318,8 @@ export async function getGuruDailyState(
   options?: { forceFresh?: boolean }
 ): Promise<GuruDailyState> {
   const isBrowser = typeof window !== 'undefined';
-  const cacheKey = `${sekolahId || 'default'}_${userId || ''}_${username || ''}_${(namaGuru || '').trim().toLowerCase()}`;
+  const todayCacheDate = getWitaDateStr();
+  const cacheKey = `${todayCacheDate}_${sekolahId || 'default'}_${userId || ''}_${username || ''}_${(namaGuru || '').trim().toLowerCase()}`;
 
   if (isBrowser && !options?.forceFresh) {
     const cached = dailyStateBrowserCache.get(cacheKey);
@@ -2328,7 +2333,7 @@ export async function getGuruDailyState(
     }
   }
 
-  const runPromise = computeGuruDailyState(namaGuru, username, userId, sekolahId);
+  const runPromise = computeGuruDailyState(namaGuru, username, userId, sekolahId, options?.forceFresh);
   if (isBrowser) {
     inFlightDailyState.set(cacheKey, runPromise);
   }
@@ -2349,7 +2354,7 @@ export async function getGuruDailyState(
   }
 }
 
-async function computeGuruDailyState(namaGuru: string, username?: string, userId?: string, sekolahId?: string): Promise<GuruDailyState> {
+async function computeGuruDailyState(namaGuru: string, username?: string, userId?: string, sekolahId?: string, forceFresh?: boolean): Promise<GuruDailyState> {
   const now = new Date();
   const todayStr = getWitaDateStr(now);
   const cleanTeacherName = (namaGuru || '').split(',')[0].trim();
@@ -2432,8 +2437,9 @@ async function computeGuruDailyState(namaGuru: string, username?: string, userId
 
     // 1. Cek Hari Libur dari kalender_pendidikan (berlaku seharian penuh 00:00-23:59 WITA)
     let cal: any[] | null = null;
+    let isExplicitMasukFromCal = false;
     if (isBrowserRuntime) {
-      cal = await getCachedKalenderToday(todayStr, sekolahId);
+      cal = await getCachedKalenderToday(todayStr, sekolahId, { forceFresh });
     } else {
       let calQuery = supabase
         .from('kalender_pendidikan')
@@ -2458,6 +2464,7 @@ async function computeGuruDailyState(namaGuru: string, username?: string, userId
     if (cal && cal.length > 0) {
       const calStatus = resolveCalendarDayStatus(cal, todayStr, sekolahId);
       const isExplicitMasuk = calStatus.isExplicitMasuk || cal.some((c: any) => (c.tipe === 'Masuk' || c.tipe === 'Efektif') && isCalendarRowForSchool(c, sekolahId) && isCalendarRowCoveringDate(c, todayStr));
+      isExplicitMasukFromCal = isExplicitMasuk;
       if (!isExplicitMasuk && calStatus.isHoliday) {
         state.isLibur = true;
         state.bebasAlpa = true;
@@ -2483,7 +2490,7 @@ async function computeGuruDailyState(namaGuru: string, username?: string, userId
     // 2. Cek Libur Akhir Pekan & Aturan Kehadiran dari tabel pengaturan
     let pengaturanRows: any[] | null = null;
     if (isBrowserRuntime) {
-      pengaturanRows = await getCachedPengaturan(sekolahId);
+      pengaturanRows = await getCachedPengaturan(sekolahId, { forceFresh });
     } else {
       let pengaturanQuery = supabase
         .from('pengaturan')
@@ -2516,7 +2523,8 @@ async function computeGuruDailyState(namaGuru: string, username?: string, userId
       const waRow = findCfg('waktu_efektif_akhir');
       const wm = (wmRow?.value || '').trim();
       const wa = (waRow?.value || '').trim();
-      if ((wm && todayStr < wm) || (wa && todayStr > wa)) {
+      const hasExplicitActivity = Boolean(state.kalenderKegiatan || state.isBlok || isExplicitMasukFromCal);
+      if (!hasExplicitActivity && ((wm && todayStr < wm) || (wa && todayStr > wa))) {
         state.isOutsideEffectiveSemester = true;
       }
       aturanKehadiran = resolveSchoolAturanKehadiran(pengaturanRows);

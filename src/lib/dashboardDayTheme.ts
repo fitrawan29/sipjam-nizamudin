@@ -76,10 +76,21 @@ export function resolveDashboardDayTheme(input: DashboardDayInput): DashboardDay
   const hariSekolah: 5 | 6 = input.hariSekolah === 5 ? 5 : 6;
   const workPatternLabel = `${hariSekolah} Hari Kerja`;
   const ketLibur = (input.keteranganLibur || '').trim();
+  const blokName = (input.activeKegiatanName || '').trim();
+  const calTipe = (input.kalenderKegiatan?.tipe || '').trim();
+  const calKet = (input.kalenderKegiatan?.keterangan || '').trim();
+  const calTipeLower = calTipe.toLowerCase();
+  const hasKalenderKegiatan = Boolean(
+    (calTipe || calKet) &&
+      !calTipeLower.includes('libur') &&
+      calTipeLower !== 'masuk' &&
+      calTipeLower !== 'efektif'
+  );
+  const hasExplicitActivity = Boolean(blokName || hasKalenderKegiatan);
 
-  // 1. PRIORITAS 1: Liburan Panjang / Liburan Semester
-  if (input.isOutsideEffectiveSemester || (input.isLibur && LIBURAN_KEYWORDS_RE.test(ketLibur))) {
-    const label = input.isOutsideEffectiveSemester
+  // 1. PRIORITAS 1: Liburan Panjang / Liburan Semester (jangan menimpa hari Kegiatan / Sistem Blok aktif)
+  if ((input.isOutsideEffectiveSemester && !hasExplicitActivity) || (input.isLibur && LIBURAN_KEYWORDS_RE.test(ketLibur))) {
+    const label = input.isOutsideEffectiveSemester && !input.isLibur
       ? 'Liburan Semester'
       : `Liburan · ${truncateLabel(ketLibur, 22)}`;
     return {
@@ -140,18 +151,7 @@ export function resolveDashboardDayTheme(input: DashboardDayInput): DashboardDay
   }
 
   // 3. PRIORITAS 3: Hari Kegiatan Khusus (Sistem Blok / Agenda Kalender Kegiatan & Ujian)
-  const blokName = (input.activeKegiatanName || '').trim();
-  const calTipe = (input.kalenderKegiatan?.tipe || '').trim();
-  const calKet = (input.kalenderKegiatan?.keterangan || '').trim();
-  const calTipeLower = calTipe.toLowerCase();
-  const hasKalenderKegiatan = Boolean(
-    (calTipe || calKet) &&
-      !calTipeLower.includes('libur') &&
-      calTipeLower !== 'masuk' &&
-      calTipeLower !== 'efektif'
-  );
-
-  if (blokName || hasKalenderKegiatan) {
+  if (hasExplicitActivity) {
     const kegiatanLabel = blokName || calKet || calTipe || 'Kegiatan Sekolah';
     const isUjian = UJIAN_KEYWORDS_RE.test(kegiatanLabel) || UJIAN_KEYWORDS_RE.test(calTipe);
     if (isUjian) {
