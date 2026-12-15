@@ -2015,6 +2015,84 @@ html[data-ui-preset="glass-teal"] .splash-canvas {
   transform-origin: left center;
 }
 
+/* SIPJAM Login Signature Scene Motion (Gate Check-In QR/GPS, GPU-Only) */
+@keyframes loginSigBeam {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.7;
+  }
+  50% {
+    transform: translate3d(0, 12px, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes loginSigRadar {
+  0% {
+    transform: scale(0.65);
+    opacity: 0.75;
+  }
+  100% {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+}
+
+@keyframes loginSigCheck {
+  0%, 100% {
+    transform: scale(0.95);
+    opacity: 0.88;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+}
+
+@keyframes loginSigPulse {
+  0% {
+    stroke-dashoffset: 16;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes loginSigHand {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-6deg);
+  }
+}
+
+.login-sig-beam {
+  animation: loginSigBeam 2.2s ease-in-out infinite;
+}
+
+.login-sig-radar {
+  animation: loginSigRadar 2.4s ease-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.login-sig-check {
+  animation: loginSigCheck 2.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.login-sig-pulse {
+  animation: loginSigPulse 1.8s linear infinite;
+}
+
+.login-sig-hand {
+  animation: loginSigHand 2.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: left center;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .day-anim-flag,
   .day-anim-float,
@@ -2035,7 +2113,12 @@ html[data-ui-preset="glass-teal"] .splash-canvas {
   .day-char-walk,
   .day-char-sway,
   .day-char-cheer,
-  .day-char-sip {
+  .day-char-sip,
+  .login-sig-beam,
+  .login-sig-radar,
+  .login-sig-check,
+  .login-sig-pulse,
+  .login-sig-hand {
     animation: none !important;
   }
 }

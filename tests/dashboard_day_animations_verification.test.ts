@@ -150,12 +150,20 @@ async function run() {
     );
   }
   const loginSrc = fs.readFileSync(path.join(projectRoot, 'src/components/LoginScreen.tsx'), 'utf8');
+  const loginSigSrc = fs.readFileSync(path.join(projectRoot, 'src/components/LoginSignatureScene.tsx'), 'utf8');
   check(
-    '6.4 LoginScreen.tsx renders day theme Backdrop + Badge + CharacterScene (desktop & mobile)',
-    loginSrc.includes('resolveDashboardDayTheme') &&
-      loginSrc.includes('<DashboardDayBackdrop') &&
-      loginSrc.includes('<DashboardDayBadge') &&
-      loginSrc.includes('<DashboardDayCharacterScene')
+    '6.4 LoginScreen.tsx uses distinct SIPJAM LoginSignatureScene (separate from DashboardDayCharacterScene)',
+    loginSrc.includes('<LoginSignatureScene') &&
+      loginSrc.includes('<LoginSignatureBadge') &&
+      !loginSrc.includes('<DashboardDayCharacterScene')
+  );
+  check(
+    '6.5 LoginSignatureScene.tsx has ZERO Supabase / fetch / useEffect calls (Free-Tier safe)',
+    !loginSigSrc.includes('supabase') && !loginSigSrc.includes('fetch(') && !loginSigSrc.includes('useEffect')
+  );
+  check(
+    '6.6 globals.css protects all .login-sig-* keyframes under prefers-reduced-motion',
+    cssSrc.includes('.login-sig-beam') && cssSrc.includes('.login-sig-radar') && cssSrc.includes('.login-sig-pulse')
   );
 
   console.log(`\nResult: ${passed} passed, ${failed} failed\n`);

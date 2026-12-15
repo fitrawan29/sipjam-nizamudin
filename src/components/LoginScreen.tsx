@@ -5,10 +5,9 @@ import { supabase } from '@/lib/supabaseClient';
 import Swal from 'sweetalert2';
 import showToast from '@/lib/toast';
 import { AppUser } from '@/types/user';
-import { getWitaDateLong, getWitaDateStr, getWitaDayName, getWitaGreeting, getWitaTimeStr } from '@/lib/wita';
+import { getWitaDateLong, getWitaGreeting, getWitaTimeStr } from '@/lib/wita';
 import { getGoogleDriveThumbnailUrl } from '@/lib/imageUrl';
-import { resolveDashboardDayTheme, type DashboardDayTheme } from '@/lib/dashboardDayTheme';
-import { DashboardDayBackdrop, DashboardDayBadge, DashboardDayCharacterScene } from './DashboardDayAtmosphere';
+import { LoginSignatureBadge, LoginSignatureScene, type LoginTimeMood } from './LoginSignatureScene';
 
 const DEFAULT_SCHOOL_BG = '/images/school-campus-bg.jpg';
 const WEATHER_CACHE_KEY = 'sipjam_weather_cache_v1';
@@ -146,41 +145,19 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
   const [schoolBgUrl, setSchoolBgUrl] = useState<string>(DEFAULT_SCHOOL_BG);
   const [witaLabel, setWitaLabel] = useState<string>('');
   const [weather, setWeather] = useState<WeatherState>(() => ({ mood: 'morning', label: 'Pagi Cerah' }));
-  const [dayTheme, setDayTheme] = useState<DashboardDayTheme>(() =>
-    resolveDashboardDayTheme({ dayName: 'Senin', hariSekolah: 6 })
-  );
+  const loginTimeMood: LoginTimeMood =
+    weather.mood === 'night'
+      ? 'night'
+      : weather.mood === 'sunset'
+      ? 'sunset'
+      : weather.mood === 'day'
+      ? 'day'
+      : 'morning';
 
   useEffect(() => {
     setWitaLabel(`${getWitaGreeting()} · ${getWitaDateLong()}`);
     const fallbackWeather = getWitaFallbackWeather();
     setWeather(fallbackWeather);
-
-    // Client-only day theme resolution (0 DB queries, reads localStorage config cache if present)
-    try {
-      let hariSekolah: 5 | 6 = 6;
-      let isOutsideEffectiveSemester = false;
-      const syncRaw = localStorage.getItem('sipjam_config_sync');
-      if (syncRaw) {
-        const parsed = JSON.parse(syncRaw);
-        const cfg = parsed?.config || {};
-        if (String(cfg.hari_sekolah) === '5') hariSekolah = 5;
-        const todayStr = getWitaDateStr();
-        const wm = String(cfg.waktu_efektif_mulai || '').trim();
-        const wa = String(cfg.waktu_efektif_akhir || '').trim();
-        if ((wm && todayStr < wm) || (wa && todayStr > wa)) {
-          isOutsideEffectiveSemester = true;
-        }
-      }
-      setDayTheme(
-        resolveDashboardDayTheme({
-          dayName: getWitaDayName(),
-          hariSekolah,
-          isOutsideEffectiveSemester,
-        })
-      );
-    } catch (_) {
-      setDayTheme(resolveDashboardDayTheme({ dayName: getWitaDayName(), hariSekolah: 6 }));
-    }
 
     let active = true;
     let lastSekolahId = '';
@@ -372,11 +349,13 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
             aria-label="Informasi Lingkungan Sekolah SIPJAM"
             className="hidden lg:flex lg:col-span-6 flex-col gap-4 select-none"
           >
-            <div className={`portal-hero-banner ${dayTheme.bannerClass} p-6 xl:p-7 relative overflow-hidden login-fade-up`}>
-              <DashboardDayBackdrop theme={dayTheme} />
+            <div className="portal-hero-banner p-6 xl:p-7 relative overflow-hidden login-fade-up">
+              <div className="pointer-events-none select-none absolute inset-0 overflow-hidden" aria-hidden="true">
+                <div className="absolute -right-12 -top-16 w-60 h-60 rounded-full bg-white/10 blur-2xl day-anim-float" />
+              </div>
               <div className="relative z-10 space-y-3">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <DashboardDayBadge theme={dayTheme} />
+                  <LoginSignatureBadge />
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/12 border border-white/15 text-[11px] font-semibold text-white/95">
                     <AnimatedWeatherIcon mood={weather.mood} />
                     <span className="font-num">
@@ -394,7 +373,7 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
                       Kelola presensi gerbang pagi, pencatatan jurnal kelas, koordinasi piket, layanan BK, hingga e-rapor dalam satu ruang kerja terpadu.
                     </p>
                   </div>
-                  <DashboardDayCharacterScene theme={dayTheme} />
+                  <LoginSignatureScene timeMood={loginTimeMood} />
                 </div>
 
                 {/* Subtle Framed Campus Atmosphere Strip */}
@@ -441,17 +420,16 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
 
           {/* RIGHT: Crisp White Login Card */}
           <div className="lg:col-span-6 flex flex-col items-center lg:items-end justify-center w-full gap-4">
-            {/* Compact Mobile & Tablet Welcome Strip (<1024px) with Moving Character */}
-            <div className={`flex lg:hidden w-full max-w-md portal-hero-banner ${dayTheme.bannerClass} p-3.5 sm:p-4 items-center justify-between gap-3 relative overflow-hidden select-none login-fade-up`}>
-              <DashboardDayBackdrop theme={dayTheme} />
+            {/* Compact Mobile & Tablet Welcome Strip (<1024px) with SIPJAM Signature Scene */}
+            <div className="flex lg:hidden w-full max-w-md portal-hero-banner p-3.5 sm:p-4 items-center justify-between gap-3 relative overflow-hidden select-none login-fade-up">
               <div className="relative z-10 min-w-0 space-y-1">
-                <DashboardDayBadge theme={dayTheme} />
+                <LoginSignatureBadge />
                 <p className="text-xs sm:text-sm font-extrabold text-white leading-snug">
                   Presensi, Jurnal Mengajar, Piket, BK &amp; E-Rapor terpadu.
                 </p>
               </div>
               <div className="relative z-10 shrink-0">
-                <DashboardDayCharacterScene theme={dayTheme} />
+                <LoginSignatureScene timeMood={loginTimeMood} compact />
               </div>
             </div>
             <div
