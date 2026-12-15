@@ -268,6 +268,17 @@ export async function processPendingUploads(): Promise<{ processed: number; succ
 
     for (const task of tasks) {
       try {
+        // Discard legacy camera selfie tasks without uploading to Google Drive
+        if (task.prefix === 'Selfie') {
+          await removePendingUpload(task.id);
+          await supabase
+            .from('presensi_guru')
+            .update({ link_bukti: '' })
+            .eq('id', task.id)
+            .eq('link_bukti', 'pending:uploading');
+          continue;
+        }
+
         // Construct File from stored Blob/ArrayBuffer
         const mime = task.mimeType || 'application/octet-stream';
         const rawBlob = task.blob;

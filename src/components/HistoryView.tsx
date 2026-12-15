@@ -101,7 +101,7 @@ export default function HistoryView({
     if (activeTab === 'presensi') {
       let base = supabase
         .from('presensi_guru')
-        .select('id, timestamp, nama_guru, user_id, tipe_absen, jenis_presensi, detail_izin, status_verifikasi, catatan_admin, link_bukti, tanggal_mulai, tanggal_selesai, sekolah_id');
+        .select('id, timestamp, nama_guru, user_id, tipe_absen, jenis_presensi, detail_izin, status_verifikasi, catatan_admin, link_bukti, lokasi, jarak, latitude, longitude, tanggal_mulai, tanggal_selesai, sekolah_id');
       if (user?.sekolah_id) base = base.eq('sekolah_id', user.sekolah_id);
       if (monthStart && monthEnd) {
         base = base.gte('timestamp', getWitaStartOfDay(monthStart)).lte('timestamp', getWitaEndOfDay(monthEnd));
@@ -230,6 +230,15 @@ export default function HistoryView({
               {formatTimestampWita(item.timestamp)}
               {item.jenis_presensi ? ` • ${item.jenis_presensi}` : ''}
             </p>
+            {item.lokasi && item.lokasi !== '-' && (
+              <p className="flex items-start gap-1 text-[10px] text-[#475569] dark:text-[#94A3B8]">
+                <i className="fa-solid fa-location-dot text-[#0F766E] dark:text-teal-400 mt-0.5 shrink-0 text-[9px]"></i>
+                <span>
+                  {item.lokasi}
+                  {item.jarak && item.jarak !== 'Unknown' && item.jarak !== '-' ? ` • Jarak: ${item.jarak}` : ''}
+                </span>
+              </p>
+            )}
             {item.detail_izin && (
               <p><span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">Keterangan:</span> {item.detail_izin}</p>
             )}

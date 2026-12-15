@@ -290,59 +290,49 @@ runTest('R3.6: Multi-state checkout permits toggling between Hadir di Sekolah an
 });
 
 // ============================================================================
-// SECTION 4: R4 - Folder Routing & Upload Google Drive
+// SECTION 4: R4 - Kebijakan Tanpa Upload Foto Kamera (Simpan Bukti Lokasi & Waktu)
 // ============================================================================
-console.log('\n━━━ SECTION 4: R4 - Google Drive Storage Routing ━━━');
+console.log('\n━━━ SECTION 4: R4 - Camera Photo Discard & Document Upload Separation ━━━');
 
-runTest('R4.1: Background upload routes Dinas Luar photos to "Presensi_DinasLuar"', () => {
+runTest('R4.1: Camera selfie/location photos (including Dinas Luar) are NOT uploaded to Google Drive', () => {
   assert.ok(
-    code.includes("'Presensi_DinasLuar' : 'Presensi_Guru'"),
-    'Folder routing must target Presensi_DinasLuar for Dinas Luar'
+    code.includes('const shouldUploadDocument = Boolean(file && !isSelfieRequired);'),
+    'Must gate Drive upload strictly to non-selfie document uploads'
+  );
+  assert.ok(
+    code.includes("link_bukti: shouldUploadDocument ? 'pending:uploading' : '',"),
+    'Camera presensi must store empty link_bukti instead of pending:uploading'
   );
 });
 
-runTest('R4.2: Photo upload sets prefix to "Selfie" for camera-based captures including Dinas Luar', () => {
+runTest('R4.2: Document uploads (Izin/Sakit) remain queued and routed to Presensi_Guru with Dokumen prefix', () => {
   assert.ok(
-    code.includes("const prefix = isSelfie ? 'Selfie' : 'Dokumen';"),
-    'Upload prefix must be Selfie for camera captures'
+    code.includes("const folderName = 'Presensi_Guru';") && code.includes("const prefix = 'Dokumen';"),
+    'Document uploads must use Presensi_Guru folder and Dokumen prefix'
   );
 });
 
-runTest('R4.3: Functional simulation of Google Drive folder and prefix routing', () => {
-  const getUploadParams = (jenis: string, isSelfieRequired: boolean) => {
-    const folderName = (jenis === 'Dinas Luar') ? 'Presensi_DinasLuar' : 'Presensi_Guru';
-    const prefix = isSelfieRequired ? 'Selfie' : 'Dokumen';
-    return { folderName, prefix };
+runTest('R4.3: Functional simulation of photo discard vs document upload decision', () => {
+  const shouldUpload = (jenis: string, hasFile: boolean) => {
+    const isSelfie = jenis === 'Sekolah' || jenis === 'Dinas Luar' || jenis === 'Izin Terlambat' || jenis === 'Terlambat';
+    return Boolean(hasFile && !isSelfie);
   };
 
-  const dinasLuarParams = getUploadParams('Dinas Luar', true);
-  assert.strictEqual(dinasLuarParams.folderName, 'Presensi_DinasLuar');
-  assert.strictEqual(dinasLuarParams.prefix, 'Selfie');
-
-  const sekolahParams = getUploadParams('Sekolah', true);
-  assert.strictEqual(sekolahParams.folderName, 'Presensi_Guru');
-  assert.strictEqual(sekolahParams.prefix, 'Selfie');
-
-  const izinParams = getUploadParams('Izin', false);
-  assert.strictEqual(izinParams.folderName, 'Presensi_Guru');
-  assert.strictEqual(izinParams.prefix, 'Dokumen');
+  assert.strictEqual(shouldUpload('Dinas Luar', true), false, 'Dinas Luar camera photo must be discarded (no Drive upload)');
+  assert.strictEqual(shouldUpload('Sekolah', true), false, 'Sekolah camera photo must be discarded (no Drive upload)');
+  assert.strictEqual(shouldUpload('Izin Terlambat', true), false, 'Izin Terlambat camera photo must be discarded (no Drive upload)');
+  assert.strictEqual(shouldUpload('Izin', true), true, 'Izin document attachment must still upload to Drive');
+  assert.strictEqual(shouldUpload('Sakit', true), true, 'Sakit document attachment must still upload to Drive');
 });
 
-runTest('R4.4: Storage folder routing strictly checks currentJenis === "Dinas Luar"', () => {
-  assert.ok(
-    code.includes("const folderName = currentJenis === 'Dinas Luar' ? 'Presensi_DinasLuar' : 'Presensi_Guru';"),
-    'Folder name must strictly resolve based on submitted currentJenis'
-  );
-});
-
-runTest('R4.5: Storage error handling resilience: errors update link_bukti to "gagal_upload" without losing Supabase attendance record', () => {
+runTest('R4.4: Document upload error handling updates link_bukti to "gagal_upload" without losing Supabase record', () => {
   assert.ok(
     code.includes(".update({ link_bukti: 'gagal_upload' })"),
-    'Must record gagal_upload fallback status on drive upload rejection'
+    'Must record gagal_upload fallback status on document Drive upload rejection'
   );
   assert.ok(
-    code.includes("showToast('Upload Foto Tertunda'"),
-    'Must inform teacher with warning toast when background upload fails'
+    code.includes("showToast('Upload Dokumen Tertunda'"),
+    'Must inform teacher with warning toast when document upload fails'
   );
 });
 

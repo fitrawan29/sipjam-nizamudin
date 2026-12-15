@@ -17,7 +17,7 @@ import {
 } from '@/lib/presensiUploadPersistence';
 import { getWitaTimestamp, getWitaDayName, getWitaDateStr } from '@/lib/wita';
 import CameraSelfieCapture from '@/components/CameraSelfieCapture';
-import { WatermarkCoordinates } from '@/lib/watermarkCanvas';
+import { WatermarkCoordinates, reverseGeocodeNominatim } from '@/lib/watermarkCanvas';
 import { AppUser } from '@/types/user';
 import ClayTabs, { TabItem } from '@/components/ClayTabs';
 import HistoryView from '@/components/HistoryView';
@@ -203,6 +203,14 @@ export default function GuruPresensi({
           
           const jarak = getDistanceFromLatLonInM(lat, lng, config.lat, config.lng);
           setJarakAktual(jarak);
+          reverseGeocodeNominatim(lat, lng)
+            .then((locName) => {
+              if (!isMountedRef.current) return;
+              if (locName && !locName.startsWith('[GPS:') && locName !== '[Lokasi Tidak Terdeteksi]') {
+                setLokasi(`${locName} (GPS: ${lat.toFixed(5)}, ${lng.toFixed(5)})`);
+              }
+            })
+            .catch(() => {});
         },
         (error) => {
           setLokasi('Gagal mendapatkan GPS. Pastikan izin lokasi aktif.');
@@ -633,11 +641,12 @@ export default function GuruPresensi({
     }
 
     const presensiId = crypto.randomUUID();
+    const shouldUploadDocument = Boolean(file && !isSelfieRequired);
 
-    // Non-blocking Asynchronous GAS Upload:
+    // Non-blocking Asynchronous GAS Upload (Dokumen Izin/Sakit only; camera selfie photos are discarded without Drive/DB storage):
     // 1. Immediately insert presensi record into Supabase
     // 2. Show instant UI feedback without waiting for GAS
-    // 3. Fire background uploadToDrive and update link_bukti upon completion
+    // 3. Fire background uploadToDrive ONLY for document attachments (Izin/Sakit)
     const newPresensi: any = {
       id: presensiId,
       timestamp: getWitaTimestamp(),
@@ -653,7 +662,7 @@ export default function GuruPresensi({
       is_auto_checkout: false,
       lokasi: lokasi,
       jarak: jarakAktual !== null ? `${jarakAktual} m` : 'Unknown',
-      link_bukti: file ? 'pending:uploading' : '',
+      link_bukti: shouldUploadDocument ? 'pending:uploading' : '',
       status_verifikasi: statusVerif,
       keterlambatan_detik: keterlambatanDetik,
       latitude: userCoords?.latitude ?? null,
@@ -781,23 +790,22 @@ export default function GuruPresensi({
       await supabase.from('presensi_guru').delete().eq('id', rejectedRecord.id);
     }
 
-    // Keep references for upload task
-    const fileToUpload = file;
+    // Keep references for upload task (only for non-selfie document uploads like Izin/Sakit)
+    const fileToUpload = shouldUploadDocument ? file : null;
     const currentTeacher = (user.nama || '').trim();
-    const isSelfie = isSelfieRequired;
     const currentJenis = jenisPresensi;
 
-    // Queue pending upload task in persistent IndexedDB so that even if the page refreshes (F5 / swipe down),
-    // the upload survives and resumes immediately upon page reload
-    if (fileToUpload) {
+    // Queue pending upload task in persistent IndexedDB only for document attachments (Izin/Sakit).
+    // Camera photos for Datang/Pulang are intentionally discarded without uploading to Drive or storing in DB.
+    if (shouldUploadDocument && fileToUpload) {
       await queuePendingUpload({
         id: presensiId,
         blob: fileToUpload,
         name: fileToUpload.name,
         mimeType: detectMimeType(fileToUpload),
         teacherName: currentTeacher,
-        folderName: currentJenis === 'Dinas Luar' ? 'Presensi_DinasLuar' : 'Presensi_Guru',
-        prefix: isSelfie ? 'Selfie' : 'Dokumen',
+        folderName: 'Presensi_Guru',
+        prefix: 'Dokumen',
         tanggalMulai: tanggalMulai || getWitaDateStr(),
         durasiHari: durasiHari || 1,
         currentJenis: currentJenis,
@@ -808,11 +816,10 @@ export default function GuruPresensi({
     }
 
     let driveUrl: string | null = null;
-    if (fileToUpload) {
+    if (shouldUploadDocument && fileToUpload) {
       try {
-        // Storage folder routing: jenisPresensi === 'Dinas Luar' ? 'Presensi_DinasLuar' : 'Presensi_Guru'
-        const folderName = currentJenis === 'Dinas Luar' ? 'Presensi_DinasLuar' : 'Presensi_Guru';
-        const prefix = isSelfie ? 'Selfie' : 'Dokumen';
+        const folderName = 'Presensi_Guru';
+        const prefix = 'Dokumen';
         const normalizedTeacher = normalizeDriveTeacherFolder(currentTeacher);
         setUploadProgress({
           active: true,
@@ -849,7 +856,7 @@ export default function GuruPresensi({
         // Upload succeeded: remove from persistent pending queue
         await removePendingUpload(presensiId);
 
-        if (currentJenis === 'Sakit' || currentJenis === 'Izin' || currentJenis === 'Dinas Luar') {
+        if (currentJenis === 'Sakit' || currentJenis === 'Izin') {
           const startD = tanggalMulai || getWitaDateStr();
           const daysCount = durasiHari || 1;
           for (let dayOffset = 0; dayOffset < daysCount; dayOffset++) {
@@ -866,7 +873,7 @@ export default function GuruPresensi({
         setUploadProgress({
           active: true,
           percent: 100,
-          status: isSelfie ? 'Foto berhasil tersimpan di Google Drive!' : 'Dokumen berhasil tersimpan di Google Drive!'
+          status: 'Dokumen berhasil tersimpan di Google Drive!'
         });
         await new Promise((resolve) => setTimeout(resolve, 600));
 
@@ -886,19 +893,19 @@ export default function GuruPresensi({
           .from('presensi_guru')
           .update({ link_bukti: 'gagal_upload' })
           .eq('id', presensiId);
-        showToast('Upload Foto Tertunda', 'Data presensi telah tersimpan di cloud Supabase, namun berkas bukti gagal diunggah ke Google Drive.', 'warning');
+        showToast('Upload Dokumen Tertunda', 'Data presensi telah tersimpan di cloud Supabase, namun berkas bukti gagal diunggah ke Google Drive.', 'warning');
       } finally {
         setUploadProgress({ active: false, percent: 0, status: '' });
       }
     }
 
-    // Instant UI Success Feedback (Only when upload succeeded or presensi without upload)
-    if (!fileToUpload || driveUrl) {
+    // Instant UI Success Feedback (Only when upload succeeded or presensi without Drive upload)
+    if (!shouldUploadDocument || driveUrl) {
       showToast(
         'Presensi Berhasil Dicatat!',
-        fileToUpload 
-          ? 'Data presensi dan file bukti berhasil disimpan ke cloud.' 
-          : 'Presensi berhasil direkam!',
+        shouldUploadDocument
+          ? 'Data presensi dan file bukti berhasil disimpan ke cloud.'
+          : 'Bukti presensi (waktu & lokasi) berhasil disimpan.',
         'success',
         { toast: true, position: 'top-end', timer: 3000, showConfirmButton: false }
       );
@@ -932,7 +939,7 @@ export default function GuruPresensi({
           { nama_guru: (user.nama || '').trim(), user_id: user.id, sekolah_id: user.sekolah_id },
           targetD,
           leaveType,
-          { detail_izin: detailIzin, keterangan: keterangan, link_bukti: driveUrl || (fileToUpload ? undefined : '-') }
+          { detail_izin: detailIzin, keterangan: keterangan, link_bukti: shouldUploadDocument ? (driveUrl || undefined) : '-' }
         ).catch(e => console.warn('[GuruPresensi] Auto-fill KBM journal on leave error:', e));
       }
     }
@@ -1485,6 +1492,8 @@ export default function GuruPresensi({
                         setPhotoPreviewUrl(previewUrl);
                         if (coords && typeof coords.latitude === 'number' && typeof coords.longitude === 'number') {
                           setUserCoords(coords);
+                          const jarak = getDistanceFromLatLonInM(coords.latitude, coords.longitude, gpsConfig.lat, gpsConfig.lng);
+                          setJarakAktual(jarak);
                           if (locName) {
                             setLokasi(`${locName} (GPS: ${coords.latitude.toFixed(5)}, ${coords.longitude.toFixed(5)})`);
                           } else {
@@ -1588,7 +1597,7 @@ export default function GuruPresensi({
                       disabled={loading || isPulangLocked || dailyState?.isLibur} 
                       className="clay-btn clay-btn-primary btn-click w-full text-white font-bold py-2.5 sm:py-3.5 rounded-2xl text-sm flex items-center justify-center gap-2 disabled:opacity-50"
                     >
-                        {loading ? (uploadProgress.active ? (isSelfieRequired ? `Mengunggah Foto (${uploadProgress.percent}%)...` : `Mengunggah Dokumen (${uploadProgress.percent}%)...`) : 'Menyimpan & Mengunggah File...') : isPulangLocked ? 'Terkunci' : <><i className="fa-solid fa-paper-plane"></i> Kirim Presensi</>}
+                        {loading ? (uploadProgress.active ? `Mengunggah Dokumen (${uploadProgress.percent}%)...` : (isSelfieRequired ? 'Menyimpan Presensi...' : 'Menyimpan & Mengunggah File...')) : isPulangLocked ? 'Terkunci' : <><i className="fa-solid fa-paper-plane"></i> Kirim Presensi</>}
                     </button>
                 </div>
             </form>

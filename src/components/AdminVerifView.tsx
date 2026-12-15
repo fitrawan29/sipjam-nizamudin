@@ -317,7 +317,7 @@ export default function AdminVerifView({
     };
   }, [user?.sekolah_id]);
 
-  const VERIF_PRESENSI_COLS = 'id, timestamp, nama_guru, user_id, tipe_absen, jenis_presensi, detail_izin, status_verifikasi, catatan_admin, keterlambatan_detik, durasi_hari, memerlukan_persetujuan_admin, tanggal_mulai, tanggal_selesai, is_auto_checkout, link_bukti, sekolah_id';
+  const VERIF_PRESENSI_COLS = 'id, timestamp, nama_guru, user_id, tipe_absen, jenis_presensi, detail_izin, status_verifikasi, catatan_admin, keterlambatan_detik, durasi_hari, memerlukan_persetujuan_admin, tanggal_mulai, tanggal_selesai, is_auto_checkout, link_bukti, lokasi, jarak, latitude, longitude, sekolah_id';
   const VERIF_JURNAL_COLS = 'id, tanggal, timestamp, nama_guru, user_id, mapel, kelas, jam_ke, materi, materi_pembelajaran, kegiatan, kegiatan_pembelajaran, konten, keterangan, status_verifikasi, catatan_admin, link_bukti_foto, foto_kegiatan, lokasi, latitude, longitude, sekolah_id';
   const VERIF_BK_COLS = 'id, tanggal, waktu, nama_guru, guru_id, user_id, nama_siswa, kelas, bidang_bimbingan, jenis_layanan, tempat_layanan, catatan, tindak_lanjut, status, status_verifikasi, catatan_admin, link_dokumen, created_at, updated_at, sekolah_id';
   const VERIF_PIKET_COLS = 'id, tanggal, timestamp, guru_pelapor, kehadiran_guru_piket, user_id, status_verifikasi, catatan_admin, catatan_apel, link_foto, sekolah_id';
@@ -1614,6 +1614,12 @@ export default function AdminVerifView({
                       })()}
                     </div>
                     <p><span className="font-semibold">Jenis:</span> {item.jenis_presensi} {item.detail_izin && `(${item.detail_izin})`}</p>
+                    {item.lokasi && item.lokasi !== '-' && (
+                      <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
+                        <span className="font-semibold text-[#334155] dark:text-[#CBD5E1]">Lokasi:</span> {item.lokasi}
+                        {item.jarak && item.jarak !== 'Unknown' && item.jarak !== '-' ? ` (${item.jarak})` : ''}
+                      </p>
+                    )}
                     {item.keterlambatan_detik > 0 && (
                       <p><span className="font-semibold">Terlambat:</span> <span className="font-num font-bold text-amber-700 dark:text-amber-300">{Math.ceil(item.keterlambatan_detik / 60)} menit</span></p>
                     )}

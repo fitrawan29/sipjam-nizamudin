@@ -57,7 +57,8 @@ export async function POST(req: NextRequest) {
     const detail_izin = body.detail_izin || body.detail || body.keterangan || (isTerlambat ? 'Izin Datang Terlambat' : '');
     const lokasi = body.lokasi || '';
     const jarak = body.jarak ? String(body.jarak) : '';
-    const link_bukti = body.link_bukti || body.foto_url || '';
+    const rawLinkBukti = String(body.link_bukti || body.foto_url || '').trim();
+    const link_bukti = rawLinkBukti.startsWith('data:image/') ? '' : rawLinkBukti;
     const rawKeterlambatan = typeof body.keterlambatan_detik === 'number' ? body.keterlambatan_detik : 0;
     // ponytail: naive cap to prevent negative or > 12h test values, tighten if people bypass it
     const keterlambatan_detik = Math.max(0, Math.min(rawKeterlambatan, 43200));
