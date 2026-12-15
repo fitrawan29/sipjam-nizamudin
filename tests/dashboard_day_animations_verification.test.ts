@@ -137,7 +137,7 @@ async function run() {
     !compSrc.includes('hidden md:flex') && compSrc.includes('flex items-center justify-center shrink-0')
   );
 
-  // 6. All 3 dashboard views integrate DashboardDayBackdrop, DashboardDayIcon, DashboardDayBadge, and DashboardDayCharacterScene
+  // 6. All 3 dashboard views + LoginScreen integrate DashboardDayBackdrop, DashboardDayBadge, and DashboardDayCharacterScene
   for (const viewFile of ['src/components/HomeViewGuru.tsx', 'src/components/HomeViewAdmin.tsx', 'src/components/HomeViewTU.tsx']) {
     const src = fs.readFileSync(path.join(projectRoot, viewFile), 'utf8');
     check(
@@ -149,6 +149,14 @@ async function run() {
         src.includes('<DashboardDayCharacterScene')
     );
   }
+  const loginSrc = fs.readFileSync(path.join(projectRoot, 'src/components/LoginScreen.tsx'), 'utf8');
+  check(
+    '6.4 LoginScreen.tsx renders day theme Backdrop + Badge + CharacterScene (desktop & mobile)',
+    loginSrc.includes('resolveDashboardDayTheme') &&
+      loginSrc.includes('<DashboardDayBackdrop') &&
+      loginSrc.includes('<DashboardDayBadge') &&
+      loginSrc.includes('<DashboardDayCharacterScene')
+  );
 
   console.log(`\nResult: ${passed} passed, ${failed} failed\n`);
   assert.strictEqual(failed, 0, `${failed} verification check(s) failed`);

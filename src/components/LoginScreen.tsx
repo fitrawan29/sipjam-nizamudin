@@ -5,8 +5,10 @@ import { supabase } from '@/lib/supabaseClient';
 import Swal from 'sweetalert2';
 import showToast from '@/lib/toast';
 import { AppUser } from '@/types/user';
-import { getWitaDateLong, getWitaGreeting, getWitaTimeStr } from '@/lib/wita';
+import { getWitaDateLong, getWitaDateStr, getWitaDayName, getWitaGreeting, getWitaTimeStr } from '@/lib/wita';
 import { getGoogleDriveThumbnailUrl } from '@/lib/imageUrl';
+import { resolveDashboardDayTheme, type DashboardDayTheme } from '@/lib/dashboardDayTheme';
+import { DashboardDayBackdrop, DashboardDayBadge, DashboardDayCharacterScene } from './DashboardDayAtmosphere';
 
 const DEFAULT_SCHOOL_BG = '/images/school-campus-bg.jpg';
 const WEATHER_CACHE_KEY = 'sipjam_weather_cache_v1';
@@ -144,11 +146,41 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
   const [schoolBgUrl, setSchoolBgUrl] = useState<string>(DEFAULT_SCHOOL_BG);
   const [witaLabel, setWitaLabel] = useState<string>('');
   const [weather, setWeather] = useState<WeatherState>(() => ({ mood: 'morning', label: 'Pagi Cerah' }));
+  const [dayTheme, setDayTheme] = useState<DashboardDayTheme>(() =>
+    resolveDashboardDayTheme({ dayName: 'Senin', hariSekolah: 6 })
+  );
 
   useEffect(() => {
     setWitaLabel(`${getWitaGreeting()} · ${getWitaDateLong()}`);
     const fallbackWeather = getWitaFallbackWeather();
     setWeather(fallbackWeather);
+
+    // Client-only day theme resolution (0 DB queries, reads localStorage config cache if present)
+    try {
+      let hariSekolah: 5 | 6 = 6;
+      let isOutsideEffectiveSemester = false;
+      const syncRaw = localStorage.getItem('sipjam_config_sync');
+      if (syncRaw) {
+        const parsed = JSON.parse(syncRaw);
+        const cfg = parsed?.config || {};
+        if (String(cfg.hari_sekolah) === '5') hariSekolah = 5;
+        const todayStr = getWitaDateStr();
+        const wm = String(cfg.waktu_efektif_mulai || '').trim();
+        const wa = String(cfg.waktu_efektif_akhir || '').trim();
+        if ((wm && todayStr < wm) || (wa && todayStr > wa)) {
+          isOutsideEffectiveSemester = true;
+        }
+      }
+      setDayTheme(
+        resolveDashboardDayTheme({
+          dayName: getWitaDayName(),
+          hariSekolah,
+          isOutsideEffectiveSemester,
+        })
+      );
+    } catch (_) {
+      setDayTheme(resolveDashboardDayTheme({ dayName: getWitaDayName(), hariSekolah: 6 }));
+    }
 
     let active = true;
     let lastSekolahId = '';
@@ -340,13 +372,11 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
             aria-label="Informasi Lingkungan Sekolah SIPJAM"
             className="hidden lg:flex lg:col-span-6 flex-col gap-4 select-none"
           >
-            <div className="portal-hero-banner p-6 xl:p-7 relative overflow-hidden login-fade-up">
+            <div className={`portal-hero-banner ${dayTheme.bannerClass} p-6 xl:p-7 relative overflow-hidden login-fade-up`}>
+              <DashboardDayBackdrop theme={dayTheme} />
               <div className="relative z-10 space-y-3">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/20 text-[11px] font-semibold text-blue-50">
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-300 animate-pulse" />
-                    Portal Lingkungan Sekolah
-                  </span>
+                  <DashboardDayBadge theme={dayTheme} />
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/12 border border-white/15 text-[11px] font-semibold text-white/95">
                     <AnimatedWeatherIcon mood={weather.mood} />
                     <span className="font-num">
@@ -355,12 +385,17 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
                     </span>
                   </span>
                 </div>
-                <h2 className="text-2xl xl:text-[28px] font-extrabold leading-tight tracking-tight text-white">
-                  Satu portal harian untuk seluruh aktivitas sekolah.
-                </h2>
-                <p className="text-[13px] text-blue-100/95 leading-relaxed">
-                  Kelola presensi gerbang pagi, pencatatan jurnal kelas, koordinasi piket, layanan BK, hingga e-rapor dalam satu ruang kerja terpadu.
-                </p>
+                <div className="flex items-center justify-between gap-4">
+                  <div className="min-w-0 space-y-2">
+                    <h2 className="text-2xl xl:text-[26px] font-extrabold leading-tight tracking-tight text-white">
+                      Satu portal harian untuk seluruh aktivitas sekolah.
+                    </h2>
+                    <p className="text-[13px] text-blue-100/95 leading-relaxed">
+                      Kelola presensi gerbang pagi, pencatatan jurnal kelas, koordinasi piket, layanan BK, hingga e-rapor dalam satu ruang kerja terpadu.
+                    </p>
+                  </div>
+                  <DashboardDayCharacterScene theme={dayTheme} />
+                </div>
 
                 {/* Subtle Framed Campus Atmosphere Strip */}
                 <div className="pt-2">
@@ -406,16 +441,17 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
 
           {/* RIGHT: Crisp White Login Card */}
           <div className="lg:col-span-6 flex flex-col items-center lg:items-end justify-center w-full gap-4">
-            {/* Compact Tablet Welcome Strip (768px-1023px) */}
-            <div className="hidden md:flex lg:hidden w-full max-w-md portal-hero-banner p-4 items-center gap-3.5 select-none">
-              <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center text-white shrink-0">
-                <i className="fa-solid fa-building-columns text-base"></i>
-              </div>
-              <div className="min-w-0">
-                <p className="text-[11px] font-semibold text-blue-100/90">Portal Lingkungan Sekolah</p>
-                <p className="text-sm font-extrabold text-white leading-snug">
+            {/* Compact Mobile & Tablet Welcome Strip (<1024px) with Moving Character */}
+            <div className={`flex lg:hidden w-full max-w-md portal-hero-banner ${dayTheme.bannerClass} p-3.5 sm:p-4 items-center justify-between gap-3 relative overflow-hidden select-none login-fade-up`}>
+              <DashboardDayBackdrop theme={dayTheme} />
+              <div className="relative z-10 min-w-0 space-y-1">
+                <DashboardDayBadge theme={dayTheme} />
+                <p className="text-xs sm:text-sm font-extrabold text-white leading-snug">
                   Presensi, Jurnal Mengajar, Piket, BK &amp; E-Rapor terpadu.
                 </p>
+              </div>
+              <div className="relative z-10 shrink-0">
+                <DashboardDayCharacterScene theme={dayTheme} />
               </div>
             </div>
             <div
