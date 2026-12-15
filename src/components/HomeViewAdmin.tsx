@@ -177,7 +177,7 @@ export default function HomeViewAdmin({
   });
 
 
-    const loadAdminMatrix = useCallback(async () => {
+    const loadAdminMatrix = useCallback(async (forceFresh = false) => {
     setAdminLoading(true);
     try {
       const todayStr = getWitaDateStr();
@@ -277,12 +277,12 @@ export default function HomeViewAdmin({
         jurnalBkRes,
         usersRes
       ] = await Promise.all([
-        getCachedDataGuru(sekolahId),
+        getCachedDataGuru(sekolahId, { forceFresh }),
         presensiRecentQ,
         safeMultiLeavePromise,
         safePresensiTodayPromise,
         jurnalQ,
-        getCachedJadwalPelajaran(sekolahId),
+        getCachedJadwalPelajaran(sekolahId, { forceFresh }),
         getCachedJadwalPiket(dayName, sekolahId),
         piketLaporanQ,
         getCachedPenugasanPiket(dayName, sekolahId),
@@ -1570,7 +1570,7 @@ export default function HomeViewAdmin({
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={loadAdminMatrix}
+                  onClick={() => loadAdminMatrix(true)}
                   disabled={adminLoading}
                   className="clay-btn btn-click px-3 py-1.5 sm:px-3.5 sm:py-2 min-h-[36px] sm:min-h-[44px] text-[#334155] dark:text-[#F1F5F9] rounded-xl text-[11px] sm:text-xs font-bold flex items-center gap-1.5 transition"
                 >

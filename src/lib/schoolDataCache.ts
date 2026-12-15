@@ -216,31 +216,40 @@ export async function getCachedDataGuru(
   options?: { forceFresh?: boolean }
 ): Promise<any[]> {
   const sid = sekolahId || 'global';
-  return fetchWithCache(
-    `data_guru:${sid}`,
-    TTL_5M,
-    async () => {
-      let query = supabase
-        .from('data_guru')
-        .select('id, nip, nama_guru, mata_pelajaran, no_hp, status, email, sekolah_id, wajib_hadir_hanya_mengajar, user_id')
-        .order('nama_guru', { ascending: true });
-      if (sekolahId) {
-        query = query.eq('sekolah_id', sekolahId);
-      }
-      const { data, error } = await query;
-      if (error && isSchemaCacheOrMissingTableError(error)) {
-        let fb = supabase
+  try {
+    return await fetchWithCache(
+      `data_guru:${sid}`,
+      TTL_5M,
+      async () => {
+        let query = supabase
           .from('data_guru')
-          .select('id, nip, nama_guru, mata_pelajaran, no_hp, status, email, sekolah_id, user_id')
+          .select('id, nip, nama_guru, mata_pelajaran, no_hp, status, email, sekolah_id, wajib_hadir_hanya_mengajar, user_id')
           .order('nama_guru', { ascending: true });
-        if (sekolahId) fb = fb.eq('sekolah_id', sekolahId);
-        const fbRes = await fb;
-        return fbRes.data || [];
-      }
-      return data || [];
-    },
-    options
-  );
+        if (sekolahId) {
+          query = query.eq('sekolah_id', sekolahId);
+        }
+        const { data, error } = await query;
+        if (error) {
+          if (isSchemaCacheOrMissingTableError(error)) {
+            let fb = supabase
+              .from('data_guru')
+              .select('*')
+              .order('nama_guru', { ascending: true });
+            if (sekolahId) fb = fb.eq('sekolah_id', sekolahId);
+            const fbRes = await fb;
+            if (fbRes.error) throw fbRes.error;
+            return fbRes.data || [];
+          }
+          throw error;
+        }
+        return data || [];
+      },
+      options
+    );
+  } catch (err) {
+    console.warn('[schoolDataCache] Failed fetching data_guru (not cached):', err);
+    return [];
+  }
 }
 
 export async function getCachedJadwalPelajaran(
@@ -248,31 +257,40 @@ export async function getCachedJadwalPelajaran(
   options?: { forceFresh?: boolean }
 ): Promise<any[]> {
   const sid = sekolahId || 'global';
-  return fetchWithCache(
-    `jadwal_pelajaran:${sid}`,
-    TTL_5M,
-    async () => {
-      let query = supabase
-        .from('jadwal_pelajaran')
-        .select('id, hari, jam_mulai, jam_selesai, kelas, mata_pelajaran, mapel, nama_guru, user_id, sekolah_id')
-        .order('kelas', { ascending: true });
-      if (sekolahId) {
-        query = query.eq('sekolah_id', sekolahId);
-      }
-      const { data, error } = await query;
-      if (error && isSchemaCacheOrMissingTableError(error)) {
-        let fb = supabase
+  try {
+    return await fetchWithCache(
+      `jadwal_pelajaran:${sid}`,
+      TTL_5M,
+      async () => {
+        let query = supabase
           .from('jadwal_pelajaran')
-          .select('id, hari, jam_mulai, jam_selesai, kelas, mata_pelajaran, nama_guru, user_id, sekolah_id')
+          .select('id, hari, jam_mulai, jam_selesai, kelas, mata_pelajaran, mapel, nama_guru, user_id, sekolah_id')
           .order('kelas', { ascending: true });
-        if (sekolahId) fb = fb.eq('sekolah_id', sekolahId);
-        const fbRes = await fb;
-        return fbRes.data || [];
-      }
-      return data || [];
-    },
-    options
-  );
+        if (sekolahId) {
+          query = query.eq('sekolah_id', sekolahId);
+        }
+        const { data, error } = await query;
+        if (error) {
+          if (isSchemaCacheOrMissingTableError(error)) {
+            let fb = supabase
+              .from('jadwal_pelajaran')
+              .select('*')
+              .order('kelas', { ascending: true });
+            if (sekolahId) fb = fb.eq('sekolah_id', sekolahId);
+            const fbRes = await fb;
+            if (fbRes.error) throw fbRes.error;
+            return fbRes.data || [];
+          }
+          throw error;
+        }
+        return data || [];
+      },
+      options
+    );
+  } catch (err) {
+    console.warn('[schoolDataCache] Failed fetching jadwal_pelajaran (not cached):', err);
+    return [];
+  }
 }
 
 export async function getCachedKalenderToday(

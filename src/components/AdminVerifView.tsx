@@ -29,6 +29,7 @@ import {
 } from '@/lib/workflow';
 import { isInvalidMapel, normalizeScheduleMapel } from '@/lib/dataIntegrityGuard';
 import { resolveCalendarDayStatus } from '@/lib/kalenderHoliday';
+import { getCachedDataGuru, getCachedJadwalPelajaran } from '@/lib/schoolDataCache';
 import DokumenView from './DokumenView';
 import NeuTabs, { TabItem } from '@/components/neu/NeuTabs';
 
@@ -163,17 +164,13 @@ export default function AdminVerifView({
       }
 
       let usersQ = supabase.from('users').select('id, nama, username, role');
-      let teachersQ = supabase.from('data_guru').select('id, nip, nama_guru, mata_pelajaran, status, user_id, sekolah_id, wajib_hadir_hanya_mengajar').order('nama_guru', { ascending: true });
       let piketQ = supabase.from('jadwal_piket').select('id, hari, daftar_guru, sekolah_id');
-      let jadwalQ = supabase.from('jadwal_pelajaran').select('id, hari, jam_mulai, jam_selesai, kelas, mata_pelajaran, mapel, nama_guru, user_id, sekolah_id');
       let penugasanQ = supabase.from('penugasan_piket').select('id, hari, guru_nama, guru_nip, guru_id, tipe_petugas, sekolah_id');
       let pengaturanQ = supabase.from('pengaturan').select('id, key, value, aturan_kehadiran_guru, guru_hanya_mengajar, sekolah_id');
 
       if (user?.sekolah_id) {
         usersQ = usersQ.eq('sekolah_id', user.sekolah_id);
-        teachersQ = teachersQ.eq('sekolah_id', user.sekolah_id);
         piketQ = piketQ.eq('sekolah_id', user.sekolah_id);
-        jadwalQ = jadwalQ.eq('sekolah_id', user.sekolah_id);
         penugasanQ = penugasanQ.eq('sekolah_id', user.sekolah_id);
         pengaturanQ = pengaturanQ.eq('sekolah_id', user.sekolah_id);
       }
@@ -182,15 +179,18 @@ export default function AdminVerifView({
         () => ({ data: [] })
       );
 
-      const [teachersRes, piketRes, jadwalRes, penugasanRes, pengaturanRes, kalenderRes, usersRes] = await Promise.all([
-        teachersQ,
+      const [teacherData, piketRes, jadwalData, penugasanRes, pengaturanRes, kalenderRes, usersRes] = await Promise.all([
+        getCachedDataGuru(user?.sekolah_id),
         piketQ,
-        jadwalQ,
+        getCachedJadwalPelajaran(user?.sekolah_id),
         penugasanQ,
         pengaturanQ,
         kalenderQ,
         safeUsersPromise
       ]);
+
+      const teachersRes = { data: teacherData };
+      const jadwalRes = { data: jadwalData };
 
       const baseTeachers = teachersRes.data || [];
       const usersList = (usersRes as any)?.data || [];

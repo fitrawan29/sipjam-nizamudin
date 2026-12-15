@@ -15,7 +15,7 @@ import {
   resolveTeacherAttendancePolicy,
   parseBlokItem
 } from '@/lib/workflow';
-import { getCachedPengaturan, getCachedSistemBlokToday } from '@/lib/schoolDataCache';
+import { getCachedDataGuru, getCachedPengaturan, getCachedSistemBlokToday } from '@/lib/schoolDataCache';
 import { isBeforeCutoff } from '@/lib/attendanceAlpa';
 import { computePersonalAttendanceStatsSync, buildHolidaySet } from '@/lib/personalAttendanceStats';
 import { isInvalidMapel } from '@/lib/dataIntegrityGuard';
@@ -210,19 +210,8 @@ export default function AdminRekapView({
       };
 
       // 1. Fetch all teachers from data_guru to seed the map (ensures 0 attendance teachers appear)
-      const [{ data: guruList }, { data: userAccounts }] = await Promise.all([
-        fetchAllRows(() => {
-          let guruQuery = supabase
-            .from('data_guru')
-            .select('id, nip, nama_guru, mata_pelajaran, status, user_id, sekolah_id, wajib_hadir_hanya_mengajar')
-            .not('nama_guru', 'ilike', '%test guru%')
-            .not('nama_guru', 'ilike', '%guru test%')
-            .order('nama_guru', { ascending: true });
-          if (user?.sekolah_id) {
-            guruQuery = guruQuery.eq('sekolah_id', user.sekolah_id);
-          }
-          return guruQuery;
-        }),
+      const [rawGuruList, { data: userAccounts }] = await Promise.all([
+        getCachedDataGuru(user?.sekolah_id),
         fetchAllRows(() => {
           let userQuery = supabase
             .from('users')
@@ -236,6 +225,10 @@ export default function AdminRekapView({
           () => ({ data: [] })
         )
       ]);
+      const guruList = (rawGuruList || []).filter((g: any) => {
+        const lower = String(g?.nama_guru || '').toLowerCase();
+        return !lower.includes('test guru') && !lower.includes('guru test');
+      });
 
       // 2. Fetch presensi_guru (both single-day and multi-day spans)
       let allPulangRows: any[] = [];
