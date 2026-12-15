@@ -2054,10 +2054,10 @@ export default function PiketView({ user, statusKepalaSekolah }: { user: any; st
   return (
     <section id="view-piket" className="view-section page-enter w-full max-w-full overflow-x-auto">
       <div className="p-1.5 sm:p-2 w-full max-w-full">
-        <div className="neu-card p-4 sm:p-6 w-full max-w-full">
-            <div className="flex justify-between items-center mb-4 no-print">
-                <h2 className="text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2.5">
-                    <span className="w-9 h-9 rounded-xl neu-inset text-[#0F766E] dark:text-[#14B8A6] flex items-center justify-center shrink-0">
+        <div className="neu-card p-3 sm:p-6 w-full max-w-full">
+            <div className="flex justify-between items-center mb-3 sm:mb-4 no-print">
+                <h2 className="text-base sm:text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2 sm:gap-2.5">
+                    <span className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl neu-inset text-[#0F766E] dark:text-[#14B8A6] flex items-center justify-center shrink-0">
                       <i className="fa-solid fa-shield-halved text-sm"></i>
                     </span>
                     {isAdmin ? 'Manajemen & Penugasan Piket' : 'Modul Piket Guru'}
@@ -2304,9 +2304,9 @@ export default function PiketView({ user, statusKepalaSekolah }: { user: any; st
             {/* TAB: PRESENSI SISWA (QR & MANUAL) */}
             {activeTab === 'scan' && (
               isAdmin ? (
-                <div id="piket-content-scan" className="space-y-6 fade-in p-1">
+                <div id="piket-content-scan" className="space-y-3.5 sm:space-y-6 fade-in p-1">
                 {/* 1. Kiosk Station & Mode Switcher Controls */}
-                <div className="neu-card-sm p-4 sm:p-5 rounded-2xl space-y-4">
+                <div className="neu-card-sm p-3 sm:p-5 rounded-2xl space-y-3 sm:space-y-4">
                   <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                     <div>
                       <h3 className="text-sm sm:text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
@@ -2351,20 +2351,20 @@ export default function PiketView({ user, statusKepalaSekolah }: { user: any; st
                     <label className="text-[11px] font-bold text-[#475569] dark:text-[#CBD5E1] uppercase tracking-wide block mb-2">
                       Pilih Status Presensi:
                     </label>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-xl">
+                    <div className="grid grid-cols-2 gap-2 sm:gap-3 max-w-xl">
                       <button
                         type="button"
                         onClick={() => setScanMode('datang')}
-                        className={`neu-btn py-3 px-4 min-h-[56px] rounded-2xl text-left transition-all flex items-center gap-3 cursor-pointer ${
+                        className={`neu-btn py-2 px-2.5 sm:py-3 sm:px-4 min-h-[44px] sm:min-h-[56px] rounded-2xl text-left transition-all flex items-center gap-2 sm:gap-3 cursor-pointer ${
                           scanMode === 'datang'
                             ? 'neu-btn-primary text-white'
                             : 'text-[#334155] dark:text-[#CBD5E1]'
                         }`}
                       >
-                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                        <div className={`w-8 h-8 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0 ${
                           scanMode === 'datang' ? 'bg-white/20 text-white' : 'neu-inset text-[#0F766E] dark:text-[#14B8A6]'
                         }`}>
-                          <i className="fa-solid fa-right-to-bracket text-lg"></i>
+                          <i className="fa-solid fa-right-to-bracket text-sm sm:text-lg"></i>
                         </div>
                         <div>
                           <div className="font-bold text-xs sm:text-sm">PRESENSI DATANG</div>
@@ -2377,16 +2377,16 @@ export default function PiketView({ user, statusKepalaSekolah }: { user: any; st
                       <button
                         type="button"
                         onClick={() => setScanMode('pulang')}
-                        className={`neu-btn py-3 px-4 min-h-[56px] rounded-2xl text-left transition-all flex items-center gap-3 cursor-pointer ${
+                        className={`neu-btn py-2 px-2.5 sm:py-3 sm:px-4 min-h-[44px] sm:min-h-[56px] rounded-2xl text-left transition-all flex items-center gap-2 sm:gap-3 cursor-pointer ${
                           scanMode === 'pulang'
                             ? 'neu-btn-primary text-white'
                             : 'text-[#334155] dark:text-[#CBD5E1]'
                         }`}
                       >
-                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                        <div className={`w-8 h-8 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0 ${
                           scanMode === 'pulang' ? 'bg-white/20 text-white' : 'neu-inset text-sky-600 dark:text-sky-400'
                         }`}>
-                          <i className="fa-solid fa-right-from-bracket text-lg"></i>
+                          <i className="fa-solid fa-right-from-bracket text-sm sm:text-lg"></i>
                         </div>
                         <div>
                           <div className="font-bold text-xs sm:text-sm">PRESENSI PULANG</div>
@@ -2943,40 +2943,40 @@ export default function PiketView({ user, statusKepalaSekolah }: { user: any; st
                 </div>
 
                 {/* 3. Real-Time Stat Cards */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-0.5">
-                  <div className="neu-card-sm p-4 rounded-2xl flex items-center gap-3.5">
-                    <div className="w-12 h-12 rounded-xl neu-inset text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xl shrink-0">
+                <div className="grid grid-cols-3 gap-2 sm:gap-3 p-0.5">
+                  <div className="neu-card-sm p-2.5 sm:p-4 rounded-2xl flex items-center gap-2 sm:gap-3.5">
+                    <div className="w-8 h-8 sm:w-12 sm:h-12 rounded-xl neu-inset text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-sm sm:text-xl shrink-0">
                       <i className="fa-solid fa-right-to-bracket"></i>
                     </div>
-                    <div>
-                      <div className="font-num text-2xl font-black text-emerald-700 dark:text-emerald-400">
+                    <div className="min-w-0">
+                      <div className="font-num text-lg sm:text-2xl font-black text-emerald-700 dark:text-emerald-400">
                         {scanSummary.totalDatang}
                       </div>
-                      <div className="text-xs font-semibold text-[#475569] dark:text-[#CBD5E1]">Total Hadir Datang</div>
+                      <div className="text-[10px] sm:text-xs font-semibold text-[#475569] dark:text-[#CBD5E1] leading-tight">Total Hadir Datang</div>
                     </div>
                   </div>
 
-                  <div className="neu-card-sm p-4 rounded-2xl flex items-center gap-3.5">
-                    <div className="w-12 h-12 rounded-xl neu-inset text-sky-600 dark:text-sky-400 flex items-center justify-center text-xl shrink-0">
+                  <div className="neu-card-sm p-2.5 sm:p-4 rounded-2xl flex items-center gap-2 sm:gap-3.5">
+                    <div className="w-8 h-8 sm:w-12 sm:h-12 rounded-xl neu-inset text-sky-600 dark:text-sky-400 flex items-center justify-center text-sm sm:text-xl shrink-0">
                       <i className="fa-solid fa-right-from-bracket"></i>
                     </div>
-                    <div>
-                      <div className="font-num text-2xl font-black text-sky-700 dark:text-sky-400">
+                    <div className="min-w-0">
+                      <div className="font-num text-lg sm:text-2xl font-black text-sky-700 dark:text-sky-400">
                         {scanSummary.totalPulang}
                       </div>
-                      <div className="text-xs font-semibold text-[#475569] dark:text-[#CBD5E1]">Total Pulang</div>
+                      <div className="text-[10px] sm:text-xs font-semibold text-[#475569] dark:text-[#CBD5E1] leading-tight">Total Pulang</div>
                     </div>
                   </div>
 
-                  <div className="neu-card-sm p-4 rounded-2xl flex items-center gap-3.5">
-                    <div className="w-12 h-12 rounded-xl neu-inset text-[#0F766E] dark:text-[#14B8A6] flex items-center justify-center text-xl shrink-0">
+                  <div className="neu-card-sm p-2.5 sm:p-4 rounded-2xl flex items-center gap-2 sm:gap-3.5">
+                    <div className="w-8 h-8 sm:w-12 sm:h-12 rounded-xl neu-inset text-[#0F766E] dark:text-[#14B8A6] flex items-center justify-center text-sm sm:text-xl shrink-0">
                       <i className="fa-solid fa-users"></i>
                     </div>
-                    <div>
-                      <div className="font-num text-2xl font-black text-[#0F766E] dark:text-[#14B8A6]">
+                    <div className="min-w-0">
+                      <div className="font-num text-lg sm:text-2xl font-black text-[#0F766E] dark:text-[#14B8A6]">
                         {scanSummary.totalUnik}
                       </div>
-                      <div className="text-xs font-semibold text-[#475569] dark:text-[#CBD5E1]">Total Unik Siswa</div>
+                      <div className="text-[10px] sm:text-xs font-semibold text-[#475569] dark:text-[#CBD5E1] leading-tight">Total Unik Siswa</div>
                     </div>
                   </div>
                 </div>
@@ -3123,9 +3123,9 @@ export default function PiketView({ user, statusKepalaSekolah }: { user: any; st
               </div>
             ) : (
                 /* GURU VIEW: Tampilan Ringkas, Pill Mode, Scanner Compact, Roster Sentuh Cepat, Badge Metrik Inline */
-                <div id="piket-content-scan-guru" className="space-y-5 fade-in p-1">
+                <div id="piket-content-scan-guru" className="space-y-3 sm:space-y-5 fade-in p-1">
                   {/* 1. Header Bar Ringkas (Guru) */}
-                  <div className="neu-card-sm p-4 sm:p-5 rounded-2xl space-y-3">
+                  <div className="neu-card-sm p-3 sm:p-5 rounded-2xl space-y-2.5 sm:space-y-3">
                     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                       <div>
                         <h3 className="text-sm sm:text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
@@ -3560,7 +3560,7 @@ export default function PiketView({ user, statusKepalaSekolah }: { user: any; st
 
             {/* TAB: PENUGASAN PIKET (ADMIN ONLY) */}
             {activeTab === 'penugasan' && isAdmin && (
-              <div id="piket-content-penugasan" className="space-y-5 fade-in p-1">
+              <div id="piket-content-penugasan" className="space-y-3 sm:space-y-5 fade-in p-1">
                 {/* Day selector pills */}
                 <div className="neu-inset p-3.5 rounded-2xl">
                   <div className="text-[10px] font-bold text-[#0F766E] dark:text-[#14B8A6] mb-2 uppercase tracking-wide">
@@ -4178,7 +4178,7 @@ export default function PiketView({ user, statusKepalaSekolah }: { user: any; st
 
                   {/* Print & Export Actions */}
                   {filteredRekap.length > 0 && (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-slate-300/40 dark:border-slate-700/60 no-print">
+                      <div className="grid grid-cols-2 gap-2 sm:gap-3 pt-3 border-t border-slate-300/40 dark:border-slate-700/60 no-print">
                           <button 
                             type="button" 
                             onClick={exportRekapPiketCSV} 

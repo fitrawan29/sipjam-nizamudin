@@ -1661,11 +1661,11 @@ export default function RekapJurnalView({
 
   return (
     <section id="view-guru-rekap-jurnal" className="view-section fade-in">
-        <div className="clay-card p-4 sm:p-5 rounded-3xl">
+        <div className="clay-card p-3 sm:p-5 rounded-2xl sm:rounded-3xl">
             <PrintHeader user={user} sekolahId={user?.sekolah_id} />
             
             {/* View Header with Tab Toggle */}
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-5 no-print">
+            <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 mb-3 sm:mb-5 no-print">
               <h2 className="text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
                 <i className={`fa-solid ${tabMode === 'pribadi' ? 'fa-book-open text-sky-600 dark:text-sky-400' : 'fa-chalkboard-user text-[#0F766E] dark:text-teal-400'} text-base`}></i>
                 {tabMode === 'pribadi' ? 'Rekap Jurnal Pribadi' : 'Rekapan Jurnal Per Kelas'}
@@ -1706,28 +1706,28 @@ export default function RekapJurnalView({
 
             {/* Summary Metric Cards */}
             {jurnalData && (
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4 no-print">
-                  <div className="clay-card clay-card-blue p-3.5 rounded-2xl text-center">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 mb-3 sm:mb-4 no-print">
+                  <div className="clay-card clay-card-blue p-2.5 sm:p-3.5 rounded-2xl text-center">
                       <div className="text-xs font-bold text-sky-700 dark:text-sky-300">Total Jurnal</div>
-                      <div className="text-xl font-black font-num text-[#0F172A] dark:text-[#F1F5F9]">{totalJurnal}</div>
+                      <div className="text-lg sm:text-xl font-black font-num text-[#0F172A] dark:text-[#F1F5F9]">{totalJurnal}</div>
                   </div>
-                  <div className="clay-card clay-card-mint p-3.5 rounded-2xl text-center">
+                  <div className="clay-card clay-card-mint p-2.5 sm:p-3.5 rounded-2xl text-center">
                       <div className="text-xs font-bold text-[#0F766E] dark:text-teal-300">Disetujui</div>
-                      <div className="text-xl font-black font-num text-[#0F766E] dark:text-teal-400">{totalDisetujui}</div>
+                      <div className="text-lg sm:text-xl font-black font-num text-[#0F766E] dark:text-teal-400">{totalDisetujui}</div>
                   </div>
-                  <div className="clay-card clay-card-amber p-3.5 rounded-2xl text-center">
+                  <div className="clay-card clay-card-amber p-2.5 sm:p-3.5 rounded-2xl text-center">
                       <div className="text-xs font-bold text-amber-700 dark:text-amber-300">Menunggu</div>
-                      <div className="text-xl font-black font-num text-[#D97706] dark:text-amber-400">{totalMenunggu}</div>
+                      <div className="text-lg sm:text-xl font-black font-num text-[#D97706] dark:text-amber-400">{totalMenunggu}</div>
                   </div>
-                  <div className="clay-card clay-card-rose p-3.5 rounded-2xl text-center">
+                  <div className="clay-card clay-card-rose p-2.5 sm:p-3.5 rounded-2xl text-center">
                       <div className="text-xs font-bold text-rose-700 dark:text-rose-300">Ditolak</div>
-                      <div className="text-xl font-black font-num text-rose-600 dark:text-rose-400">{totalDitolak}</div>
+                      <div className="text-lg sm:text-xl font-black font-num text-rose-600 dark:text-rose-400">{totalDitolak}</div>
                   </div>
               </div>
             )}
 
-            <div className="neu-inset p-4 rounded-2xl mb-4 space-y-3 no-print">
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="neu-inset p-3 sm:p-4 rounded-2xl mb-3 sm:mb-4 space-y-2.5 sm:space-y-3 no-print">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3">
                     <div>
                       <label className="block text-[10px] font-bold text-[#334155] dark:text-[#CBD5E1] mb-1">PILIH BULAN</label>
                       <input
@@ -1750,7 +1750,7 @@ export default function RekapJurnalView({
                         className="w-full px-2.5 py-2 text-xs rounded-xl input-premium text-[#0F172A] dark:text-[#F1F5F9]"
                       />
                     </div>
-                    <div>
+                    <div className="col-span-2 sm:col-span-1">
                       <label className="block text-[10px] font-bold text-[#334155] dark:text-[#CBD5E1] mb-1">SAMPAI TANGGAL (OPSIONAL)</label>
                       <input
                         type="date"
@@ -1760,7 +1760,7 @@ export default function RekapJurnalView({
                       />
                     </div>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3">
                     <div className="flex-1">
                       <label className="block text-[10px] font-bold text-[#334155] dark:text-[#CBD5E1] mb-1">
                         KELAS / ANGKATAN {tabMode === 'kelas' && !isAdmin && !isKepalaSekolah && waliClasses.length > 0 ? '(Wali Kelas)' : (!isAdmin && !isKepalaSekolah && assignedKelasList.length > 0 ? '(Ditugaskan)' : '')}
@@ -1836,7 +1836,7 @@ export default function RekapJurnalView({
                         )}
                       </select>
                     </div>
-                    <div className="flex-1">
+                    <div className="flex-1 col-span-2 sm:col-span-1">
                       <label className="block text-[10px] font-bold text-[#334155] dark:text-[#CBD5E1] mb-1">CARI MATERI / TOPIK KBM</label>
                       <div className="relative">
                         <input 
@@ -2576,16 +2576,16 @@ export default function RekapJurnalView({
             onClick={() => setSelectedJurnal(null)}
           >
             <div 
-              className="neu-card bg-[var(--neu-surface)] rounded-3xl p-5 sm:p-6 max-w-2xl w-full max-h-[90dvh] overflow-y-auto space-y-4"
+              className="neu-card bg-[var(--neu-surface)] rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 max-w-2xl w-full max-h-[90dvh] overflow-y-auto space-y-3 sm:space-y-4"
               onClick={e => e.stopPropagation()}
             >
               <div className="flex items-center justify-between pb-3 border-b border-slate-300/60 dark:border-slate-700/60">
                 <div className="flex items-center gap-2.5">
-                  <div className="neu-inset w-10 h-10 rounded-2xl text-[#0F766E] dark:text-teal-400 flex items-center justify-center text-lg">
+                  <div className="neu-inset w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl text-[#0F766E] dark:text-teal-400 flex items-center justify-center text-base sm:text-lg">
                     <i className="fa-solid fa-book-open"></i>
                   </div>
                   <div>
-                    <h3 className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                    <h3 className="text-sm sm:text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                       Detail Jurnal Pembelajaran
                     </h3>
                     <p className="text-xs font-num text-[#475569] dark:text-[#94A3B8]">
@@ -2597,7 +2597,7 @@ export default function RekapJurnalView({
                   type="button"
                   aria-label="Tutup detail jurnal"
                   onClick={() => setSelectedJurnal(null)}
-                  className="neu-btn w-11 h-11 rounded-full text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] flex items-center justify-center transition shrink-0"
+                  className="neu-btn w-9 h-9 sm:w-11 sm:h-11 rounded-full text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] flex items-center justify-center transition shrink-0"
                 >
                   <i className="fa-solid fa-xmark text-sm"></i>
                 </button>
@@ -2832,17 +2832,17 @@ export default function RekapJurnalView({
             }}
           >
             <div 
-              className="neu-card bg-[var(--neu-surface)] rounded-3xl p-5 sm:p-6 max-w-2xl w-full max-h-[92dvh] overflow-y-auto space-y-4"
+              className="neu-card bg-[var(--neu-surface)] rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 max-w-2xl w-full max-h-[92dvh] overflow-y-auto space-y-3 sm:space-y-4"
               onClick={e => e.stopPropagation()}
             >
               {/* Modal Header */}
               <div className="flex items-center justify-between pb-3 border-b border-slate-300/60 dark:border-slate-700/60">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-10 h-10 rounded-2xl neu-inset text-[#D97706] dark:text-amber-400 flex items-center justify-center text-lg">
+                  <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl neu-inset text-[#D97706] dark:text-amber-400 flex items-center justify-center text-base sm:text-lg">
                     <i className="fa-solid fa-pen-to-square"></i>
                   </div>
                   <div>
-                    <h3 className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+                    <h3 className="text-sm sm:text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                       Edit Jurnal KBM
                     </h3>
                     <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
@@ -2858,7 +2858,7 @@ export default function RekapJurnalView({
                     setIsEditModalOpen(false);
                     setEditingJurnal(null);
                   }}
-                  className="neu-btn w-11 h-11 rounded-full text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] flex items-center justify-center transition disabled:opacity-50 shrink-0"
+                  className="neu-btn w-9 h-9 sm:w-11 sm:h-11 rounded-full text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] flex items-center justify-center transition disabled:opacity-50 shrink-0"
                 >
                   <i className="fa-solid fa-xmark text-sm"></i>
                 </button>
@@ -3152,7 +3152,7 @@ export default function RekapJurnalView({
                   </div>
 
                   {/* Dua Opsi: Live Camera & Upload Foto */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
                     <label className="neu-btn btn-click px-3 py-2.5 min-h-[40px] text-sky-700 dark:text-sky-300 rounded-xl cursor-pointer flex items-center justify-center gap-1.5 font-bold text-xs transition">
                       <i className="fa-solid fa-camera"></i>
                       <span>Kamera Langsung</span>

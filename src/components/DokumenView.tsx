@@ -1316,7 +1316,7 @@ export default function DokumenView({ user, isReadOnly = false, statusKepalaSeko
 
   return (
     <section id="view-dokumen" className="view-section page-enter">
-      <div className="neu-card bg-[var(--neu-surface)] p-4 sm:p-6 mb-6 print:bg-white print:text-black print:shadow-none print:border-none print:p-0 print:mb-0">
+      <div className="neu-card bg-[var(--neu-surface)] p-3 sm:p-6 mb-4 sm:mb-6 print:bg-white print:text-black print:shadow-none print:border-none print:p-0 print:mb-0">
         {/* Print Header (Official School Kop) */}
         <PrintHeader user={user} sekolahId={user?.sekolah_id} />
 
@@ -1348,11 +1348,11 @@ export default function DokumenView({ user, isReadOnly = false, statusKepalaSeko
         </div>
 
         {/* Header Title */}
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-5 border-b border-slate-300/60 dark:border-slate-700/60 pb-4 no-print">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2.5 sm:gap-4 mb-3 sm:mb-5 border-b border-slate-300/60 dark:border-slate-700/60 pb-3 sm:pb-4 no-print">
           <div className="min-w-0">
-            <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white flex items-center gap-2.5 min-w-0">
-              <span className="w-11 h-11 shrink-0 rounded-2xl neu-inset text-[#0F766E] dark:text-[#14B8A6] flex items-center justify-center">
-                <i className="fa-solid fa-folder-open text-base"></i>
+            <h2 className="text-base sm:text-xl font-black text-slate-900 dark:text-white flex items-center gap-2 sm:gap-2.5 min-w-0">
+              <span className="w-8 h-8 sm:w-11 sm:h-11 shrink-0 rounded-xl sm:rounded-2xl neu-inset text-[#0F766E] dark:text-[#14B8A6] flex items-center justify-center">
+                <i className="fa-solid fa-folder-open text-sm sm:text-base"></i>
               </span>
               <span className="min-w-0 break-words">Perangkat Pembelajaran Kurikulum Merdeka</span>
             </h2>
@@ -1380,7 +1380,7 @@ export default function DokumenView({ user, isReadOnly = false, statusKepalaSeko
         <div
           role="tablist"
           aria-label="Navigasi Perangkat Pembelajaran"
-          className="neu-inset p-2 rounded-2xl flex flex-wrap gap-2 mb-6 no-print"
+          className="neu-inset p-1.5 sm:p-2 rounded-2xl flex flex-wrap gap-1.5 sm:gap-2 mb-3.5 sm:mb-6 no-print"
         >
           {isAdmin ? (
             <>
@@ -1451,23 +1451,23 @@ export default function DokumenView({ user, isReadOnly = false, statusKepalaSeko
         {/* ADMIN VIEW: TEACHER MATRIX CARD SYSTEM (R4.2)                             */}
         {/* ========================================================================= */}
         {isAdmin && activeTab === 'matrix' && (
-          <div className="space-y-6 fade-in no-print">
+          <div className="space-y-3.5 sm:space-y-6 fade-in no-print">
             {/* KPI Summary Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              <div className="neu-card-sm bg-[var(--neu-surface)] p-4 rounded-2xl min-w-0">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
+              <div className="neu-card-sm bg-[var(--neu-surface)] p-2.5 sm:p-4 rounded-2xl min-w-0">
                 <div className="text-[10px] font-bold text-[#0F766E] dark:text-[#14B8A6] uppercase tracking-wide">
                   Total Dewan Guru
                 </div>
-                <div className="text-xl font-black font-num text-slate-900 dark:text-white mt-1">
+                <div className="text-lg sm:text-xl font-black font-num text-slate-900 dark:text-white mt-0.5 sm:mt-1">
                   {totalGuru} <span className="text-xs font-normal text-slate-500 dark:text-slate-400">Guru</span>
                 </div>
               </div>
 
-              <div className="neu-card-sm bg-[var(--neu-surface)] p-4 rounded-2xl min-w-0">
+              <div className="neu-card-sm bg-[var(--neu-surface)] p-2.5 sm:p-4 rounded-2xl min-w-0">
                 <div className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wide">
                   Dokumen Lengkap (<span className="font-num">6/6</span>)
                 </div>
-                <div className="text-xl font-black font-num text-emerald-700 dark:text-emerald-400 mt-1">
+                <div className="text-lg sm:text-xl font-black font-num text-emerald-700 dark:text-emerald-400 mt-0.5 sm:mt-1">
                   {totalLengkap}{' '}
                   <span className="text-xs font-normal text-slate-500 dark:text-slate-400">
                     ({totalGuru > 0 ? Math.round((totalLengkap / totalGuru) * 100) : 0}%)
@@ -1475,20 +1475,20 @@ export default function DokumenView({ user, isReadOnly = false, statusKepalaSeko
                 </div>
               </div>
 
-              <div className="neu-card-sm bg-[var(--neu-surface)] p-4 rounded-2xl min-w-0">
+              <div className="neu-card-sm bg-[var(--neu-surface)] p-2.5 sm:p-4 rounded-2xl min-w-0">
                 <div className="text-[10px] font-bold text-rose-700 dark:text-rose-400 uppercase tracking-wide">
                   Belum Lengkap (<span className="font-num">&lt;6</span>)
                 </div>
-                <div className="text-xl font-black font-num text-rose-700 dark:text-rose-400 mt-1">
+                <div className="text-lg sm:text-xl font-black font-num text-rose-700 dark:text-rose-400 mt-0.5 sm:mt-1">
                   {totalBelumLengkap} <span className="text-xs font-normal text-slate-500 dark:text-slate-400">Guru</span>
                 </div>
               </div>
 
-              <div className="neu-card-sm bg-[var(--neu-surface)] p-4 rounded-2xl min-w-0">
+              <div className="neu-card-sm bg-[var(--neu-surface)] p-2.5 sm:p-4 rounded-2xl min-w-0">
                 <div className="text-[10px] font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wide">
                   Menunggu Verifikasi
                 </div>
-                <div className="text-xl font-black font-num text-amber-700 dark:text-amber-400 mt-1">
+                <div className="text-lg sm:text-xl font-black font-num text-amber-700 dark:text-amber-400 mt-0.5 sm:mt-1">
                   {totalMenungguVerif} <span className="text-xs font-normal text-slate-500 dark:text-slate-400">Dokumen</span>
                 </div>
               </div>
@@ -1701,7 +1701,7 @@ export default function DokumenView({ user, isReadOnly = false, statusKepalaSeko
         {/* ADMIN VIEW: KELOLA SYARAT DOKUMEN PER MAPEL (R2.1)                        */}
         {/* ========================================================================= */}
         {isAdmin && activeTab === 'syarat' && (
-          <div className="space-y-6 fade-in no-print">
+          <div className="space-y-3.5 sm:space-y-6 fade-in no-print">
             {/* Header & Filter Toolbar */}
             <div className="neu-inset bg-[var(--neu-inset)] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 p-4 rounded-2xl">
               <div className="min-w-0">
@@ -1842,7 +1842,7 @@ export default function DokumenView({ user, isReadOnly = false, statusKepalaSeko
         {/* TEACHER VIEW: MY DOCUMENTS LIST & PERSONAL COMPLETENESS CHECKLIST         */}
         {/* ========================================================================= */}
         {!isAdmin && activeTab === 'list' && (
-          <div className="space-y-6 fade-in no-print">
+          <div className="space-y-3.5 sm:space-y-6 fade-in no-print">
             {/* Subject-Grouped 6-Document Matrix for Teacher */}
             <div className="space-y-4">
               <div className="flex flex-wrap justify-between items-center gap-2">
@@ -1893,7 +1893,7 @@ export default function DokumenView({ user, isReadOnly = false, statusKepalaSeko
                     </div>
 
                     {/* 6-Document Status Matrix Cards */}
-                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5">
+                    <div className="grid grid-cols-3 md:grid-cols-6 gap-2 sm:gap-2.5">
                       {KURIKULUM_DOCS.map(doc => {
                         const matchDoc = matchDocToTypeForSubject(dokumenList, doc.id, sub.nama_mapel, sub.kelas);
                         const isUploaded = Boolean(matchDoc);
@@ -1901,7 +1901,7 @@ export default function DokumenView({ user, isReadOnly = false, statusKepalaSeko
                         return (
                           <div
                             key={doc.id}
-                            className={`neu-inset bg-[var(--neu-inset)] p-3 rounded-xl flex flex-col justify-between min-h-[115px] min-w-0 gap-2 transition ${
+                            className={`neu-inset bg-[var(--neu-inset)] p-2 sm:p-3 rounded-xl flex flex-col justify-between min-h-[88px] sm:min-h-[115px] min-w-0 gap-1.5 sm:gap-2 transition ${
                               isUploaded ? 'ring-1 ring-emerald-500/40 dark:ring-emerald-400/30' : ''
                             }`}
                           >
@@ -2027,7 +2027,7 @@ export default function DokumenView({ user, isReadOnly = false, statusKepalaSeko
         {/* ========================================================================= */}
         {!isAdmin && activeTab === 'upload' && (
           <div id="dokumen-content-upload" className="fade-in max-w-xl mx-auto no-print">
-            <div className="neu-card-sm bg-[var(--neu-surface)] p-5 sm:p-6 rounded-2xl">
+            <div className="neu-card-sm bg-[var(--neu-surface)] p-3.5 sm:p-6 rounded-2xl">
               <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
                 <i className="fa-solid fa-cloud-arrow-up text-[#0F766E] dark:text-[#14B8A6]"></i>
                 Upload Perangkat Pembelajaran Baru
@@ -2053,7 +2053,7 @@ export default function DokumenView({ user, isReadOnly = false, statusKepalaSeko
                   </select>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-2 sm:gap-3">
                   <div>
                     <label htmlFor="upload-mapel-input" className="block text-[11px] font-bold text-slate-900 dark:text-white mb-1.5 ml-1">
                       Mata Pelajaran
@@ -2273,7 +2273,7 @@ export default function DokumenView({ user, isReadOnly = false, statusKepalaSeko
             aria-modal="true"
             aria-label={`Pratinjau dokumen ${previewDoc.judul || previewDoc.jenis_dokumen}`}
             onClick={e => e.stopPropagation()}
-            className="neu-card bg-[var(--neu-surface)] rounded-2xl w-full max-w-lg p-5 sm:p-6 modal-pop space-y-4 max-h-[90vh] overflow-y-auto custom-scroll"
+            className="neu-card bg-[var(--neu-surface)] rounded-2xl w-full max-w-lg p-3.5 sm:p-6 modal-pop space-y-4 max-h-[90vh] overflow-y-auto custom-scroll"
           >
             <div className="flex justify-between items-start gap-3 pb-3 border-b border-slate-300/60 dark:border-slate-700/60">
               <div className="min-w-0">
@@ -2387,7 +2387,7 @@ export default function DokumenView({ user, isReadOnly = false, statusKepalaSeko
             aria-modal="true"
             aria-label={editingSyarat ? 'Edit Syarat Dokumen' : 'Tambah Syarat Dokumen Baru'}
             onClick={e => e.stopPropagation()}
-            className="neu-card bg-[var(--neu-surface)] rounded-2xl w-full max-w-md p-5 sm:p-6 modal-pop space-y-4 max-h-[90vh] overflow-y-auto custom-scroll"
+            className="neu-card bg-[var(--neu-surface)] rounded-2xl w-full max-w-md p-3.5 sm:p-6 modal-pop space-y-4 max-h-[90vh] overflow-y-auto custom-scroll"
           >
             <div className="flex justify-between items-center gap-3 pb-3 border-b border-slate-300/60 dark:border-slate-700/60">
               <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2 min-w-0">
@@ -2426,7 +2426,7 @@ export default function DokumenView({ user, isReadOnly = false, statusKepalaSeko
                 <span className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 block">Gunakan &quot;Semua Mapel&quot; untuk standar global seluruh guru.</span>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-2 sm:gap-3">
                 <div>
                   <label htmlFor="syarat-kode-input" className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
                     Kode Singkat <span className="text-rose-500">*</span>

@@ -1229,7 +1229,7 @@ export default function AdminVerifView({
 
   return (
     <section id="view-admin-verif" className="view-section fade-in">
-      <div className="neu-card p-4 sm:p-5">
+      <div className="neu-card p-3 sm:p-5">
         {/* View Header */}
         <div className="flex justify-between items-center mb-4">
           <h2 className="text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
@@ -1240,7 +1240,7 @@ export default function AdminVerifView({
             <button 
               type="button" 
               onClick={loadData} 
-              className="neu-btn text-[#334155] dark:text-[#CBD5E1] min-w-[40px] min-h-[40px] w-10 h-10 rounded-xl text-xs font-bold flex justify-center items-center transition"
+              className="neu-btn text-[#334155] dark:text-[#CBD5E1] min-w-[36px] min-h-[36px] sm:min-w-[40px] sm:min-h-[40px] w-9 h-9 sm:w-10 sm:h-10 rounded-xl text-xs font-bold flex justify-center items-center transition"
               title="Muat ulang data"
             >
               <i className={`fa-solid fa-rotate-right ${loading ? 'animate-spin' : ''}`}></i>
@@ -1296,7 +1296,7 @@ export default function AdminVerifView({
           )}
 
           {/* Filter Bar Controls */}
-          <div className="neu-inset p-3.5 rounded-2xl mb-4 space-y-3">
+          <div className="neu-inset p-2.5 sm:p-3.5 rounded-2xl mb-3 sm:mb-4 space-y-2.5 sm:space-y-3">
           {/* Date Picker Row */}
           <div className="flex flex-wrap sm:flex-nowrap gap-2">
             <div className="relative flex-grow min-w-[160px]">
@@ -1333,7 +1333,7 @@ export default function AdminVerifView({
           </div>
 
           {/* Reactive Dropdown Filters (Sudah/Belum & Status Verifikasi) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+          <div className="grid grid-cols-2 gap-2 sm:gap-2.5 pt-1">
             {/* Filter 1: Penyelesaian Tugas */}
             <div>
               <label className="block text-[10px] font-bold uppercase tracking-wider text-[#475569] dark:text-[#CBD5E1] mb-1 ml-1">
@@ -1416,7 +1416,7 @@ export default function AdminVerifView({
         </div>
 
         {/* Verification Items List Grid */}
-        <div id="verif-list-area" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 min-h-[300px]">
+        <div id="verif-list-area" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-4 min-h-[300px]">
           {loading && displayList.length === 0 ? (
             <div className="col-span-full text-center py-10 text-[#64748B] dark:text-[#94A3B8] text-xs italic">
               <i className="fa-solid fa-circle-notch fa-spin mr-2"></i> Memuat data verifikasi...
@@ -1451,7 +1451,7 @@ export default function AdminVerifView({
               return (
                 <div 
                   key={item.id} 
-                  className={`neu-card-sm p-3.5 rounded-2xl flex flex-col justify-between gap-2.5 transition ${isPresensiUnsubmitted ? 'ring-1 ring-red-500/35' : ''}`}
+                  className={`neu-card-sm p-3 sm:p-3.5 rounded-2xl flex flex-col justify-between gap-2.5 transition ${isPresensiUnsubmitted ? 'ring-1 ring-red-500/35' : ''}`}
                 >
                   <div className="space-y-2">
                     <div className="flex justify-between items-start gap-2">
@@ -1551,7 +1551,7 @@ export default function AdminVerifView({
 
             // Render Standard Submitted Verification Card
             return (
-              <div key={item.id} className="neu-card-sm p-3.5 rounded-2xl flex flex-col gap-2.5">
+              <div key={item.id} className="neu-card-sm p-3 sm:p-3.5 rounded-2xl flex flex-col gap-2.5">
                 <div className="flex justify-between items-start gap-2 mb-0.5">
                   <h3 className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] truncate">
                     {activeTab === 'Piket' ? item.guru_pelapor : item.nama_guru}
@@ -1916,7 +1916,7 @@ export default function AdminVerifView({
         </div>
 
         {/* Footer Summary */}
-        <div className="flex justify-between items-center mt-5 pt-4 border-t border-slate-300/60 dark:border-slate-700/60">
+        <div className="flex justify-between items-center mt-3.5 pt-3 sm:mt-5 sm:pt-4 border-t border-slate-300/60 dark:border-slate-700/60">
           <span className="text-xs text-[#475569] dark:text-[#CBD5E1] font-medium">
             <span className="font-num font-bold text-[#0F172A] dark:text-[#F1F5F9]">{displayList.length}</span> Data {taskFilter === 'Belum' ? 'Guru Belum Menyelesaikan' : taskFilter === 'Semua' ? 'Guru (Sudah & Belum)' : 'Diverifikasi'}
           </span>

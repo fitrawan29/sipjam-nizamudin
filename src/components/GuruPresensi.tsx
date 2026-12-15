@@ -1034,7 +1034,7 @@ export default function GuruPresensi({
       {/* Sub-Navigasi ClayTabs */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-2 no-print">
         <div>
-          <h1 className="text-xl font-black text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
+          <h1 className="text-base sm:text-xl font-black text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
             <i className="fa-solid fa-user-clock text-[#0F766E] dark:text-teal-400"></i>
             <span>Presensi Kehadiran Guru</span>
           </h1>
@@ -1057,18 +1057,18 @@ export default function GuruPresensi({
         className={activeTab === 'live' ? 'block' : 'hidden'}
       >
         <div className="clay-card p-5 sm:p-6 rounded-3xl">
-            <h2 className="text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9] mb-5 flex items-center gap-2">
+            <h2 className="text-sm sm:text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9] mb-3 sm:mb-5 flex items-center gap-2">
                 <i className="fa-solid fa-right-to-bracket text-[#0F766E] dark:text-teal-400"></i> Form Presensi
             </h2>
 
             {dailyState?.isLibur && (
-              <div className="neu-inset border border-rose-500/30 text-rose-700 dark:text-rose-300 p-4 rounded-xl mb-4 text-sm font-bold">
+              <div className="neu-inset border border-rose-500/30 text-rose-700 dark:text-rose-300 p-3 sm:p-4 rounded-xl mb-3 sm:mb-4 text-sm font-bold">
                 <i className="fa-solid fa-lock mr-2"></i> Akses Terkunci: {dailyState.lockedReason}
               </div>
             )}
 
             {dailyState?.jamOverrideInfo && (
-              <div className="neu-inset border border-sky-500/30 rounded-xl p-3.5 mb-4 space-y-1">
+              <div className="neu-inset border border-sky-500/30 rounded-xl p-3 sm:p-3.5 mb-3 sm:mb-4 space-y-1">
                 <div className="flex items-center gap-2 text-sky-800 dark:text-sky-300 font-bold text-xs sm:text-sm">
                   <i className="fa-solid fa-clock-rotate-left text-sky-600 dark:text-sky-400 shrink-0"></i>
                   <span>Penyesuaian Jam Kegiatan: {dailyState.jamOverrideInfo.nama_kegiatan}</span>
@@ -1082,7 +1082,7 @@ export default function GuruPresensi({
 
             {/* Auto-Checkout (Lupa Checkout) Warning Banner */}
             {dailyState?.lastAutoCheckout && (
-              <div className="neu-inset border border-amber-500/30 rounded-xl p-4 mb-4 space-y-1">
+              <div className="neu-inset border border-amber-500/30 rounded-xl p-3 sm:p-4 mb-3 sm:mb-4 space-y-1">
                 <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300 font-bold text-sm">
                   <i className="fa-solid fa-triangle-exclamation text-base shrink-0 text-[#D97706] dark:text-amber-400"></i>
                   <span>{(dailyState.lastAutoCheckout.status_verifikasi === 'Pulang Cepat' || dailyState.lastAutoCheckout.jenis_presensi === 'Pulang Cepat') ? 'Peringatan Presensi: Tercatat Pulang Cepat' : 'Peringatan Presensi: Tercatat Lupa Checkout'}</span>
@@ -1099,7 +1099,7 @@ export default function GuruPresensi({
 
             {/* Rejection Alert — Presensi Datang Ditolak */}
             {dailyState?.presensiDatangDitolak && (
-              <div className="neu-inset border border-rose-500/30 rounded-xl p-4 mb-4 space-y-2">
+              <div className="neu-inset border border-rose-500/30 rounded-xl p-3 sm:p-4 mb-3 sm:mb-4 space-y-2">
                 <div className="flex items-center gap-2 text-rose-700 dark:text-rose-400 font-bold text-sm">
                   <i className="fa-solid fa-circle-xmark text-base shrink-0"></i>
                   <span>Presensi Datang Anda Ditolak oleh Admin</span>
@@ -1118,7 +1118,7 @@ export default function GuruPresensi({
 
             {/* Rejection Alert — Presensi Pulang Ditolak */}
             {dailyState?.presensiPulangDitolak && (
-              <div className="neu-inset border border-rose-500/30 rounded-xl p-4 mb-4 space-y-2">
+              <div className="neu-inset border border-rose-500/30 rounded-xl p-3 sm:p-4 mb-3 sm:mb-4 space-y-2">
                 <div className="flex items-center gap-2 text-rose-700 dark:text-rose-400 font-bold text-sm">
                   <i className="fa-solid fa-circle-xmark text-base shrink-0"></i>
                   <span>Presensi Pulang Anda Ditolak oleh Admin</span>
@@ -1137,7 +1137,7 @@ export default function GuruPresensi({
             
             {/* Status Izin/Sakit Banner */}
             {dailyState?.isIzinSakit && (
-              <div className="neu-inset border border-amber-500/30 rounded-2xl p-4 sm:p-5 mb-4 space-y-2">
+              <div className="neu-inset border border-amber-500/30 rounded-2xl p-3 sm:p-5 mb-3 sm:mb-4 space-y-2">
                 <div className="flex items-center gap-2.5 text-amber-800 dark:text-amber-300 font-bold text-sm">
                   <i className="fa-solid fa-bed text-base shrink-0 text-[#D97706] dark:text-amber-400"></i>
                   <span>Status Kehadiran Hari Ini: {dailyState.presensiDatang?.detail_izin || dailyState.presensiDatang?.jenis_presensi || dailyState.activeLeaveRecord?.detail_izin || 'Izin / Sakit'}</span>
@@ -1188,8 +1188,8 @@ export default function GuruPresensi({
               </div>
             )}
             
-<form onSubmit={handlePresensiSubmit} className={`space-y-4 ${dailyState?.isLibur || dailyState?.isIzinSakit ? 'opacity-50 pointer-events-none' : ''}`}>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+<form onSubmit={handlePresensiSubmit} className={`space-y-3 sm:space-y-4 ${dailyState?.isLibur || dailyState?.isIzinSakit ? 'opacity-50 pointer-events-none' : ''}`}>
+                <div className="grid grid-cols-2 gap-2 sm:gap-3">
                     <div>
                         <label className="block text-[11px] font-bold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5 ml-1">Tipe Absen</label>
                         <select 
@@ -1271,7 +1271,7 @@ export default function GuruPresensi({
                       </div>
 
                       {/* Durasi & Tanggal Izin / Sakit */}
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 neu-inset p-3.5 rounded-2xl">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 neu-inset p-3 sm:p-3.5 rounded-2xl">
                         <div>
                           <label className="block text-[11px] font-bold text-[#0F172A] dark:text-[#F1F5F9] mb-1 ml-1">
                             Durasi (Hari)
@@ -1339,7 +1339,7 @@ export default function GuruPresensi({
                         </div>
                       )}
                       
-                      <div className="neu-inset border border-amber-500/25 p-4 rounded-2xl">
+                      <div className="neu-inset border border-amber-500/25 p-3 sm:p-4 rounded-2xl">
                           <label className="block text-[11px] font-bold text-[#0F172A] dark:text-[#F1F5F9] mb-2 flex justify-between items-center">
                               <span><i className="fa-solid fa-pen mr-1 text-[#D97706] dark:text-amber-400"></i> Penjelasan Detail</span>
                               <span className="text-[9px] text-rose-600 dark:text-rose-400 uppercase tracking-wide">Wajib Minimal</span>
@@ -1358,7 +1358,7 @@ export default function GuruPresensi({
                 )}
 
                 {(jenisPresensi === 'Izin Terlambat' || jenisPresensi === 'Terlambat') && tipeAbsen === 'Datang' && (
-                  <div id="row-keterangan-terlambat" className="fade-in space-y-2 neu-inset border border-amber-500/25 p-4 rounded-2xl">
+                  <div id="row-keterangan-terlambat" className="fade-in space-y-2 neu-inset border border-amber-500/25 p-3 sm:p-4 rounded-2xl">
                     <label className="block text-[11px] font-bold text-[#0F172A] dark:text-[#F1F5F9] flex justify-between items-center">
                       <span><i className="fa-solid fa-clock mr-1 text-[#D97706] dark:text-amber-400"></i> Alasan Keterlambatan (Opsional)</span>
                       <span className="text-[10px] text-[#D97706] dark:text-amber-400 font-medium">Menunggu Verifikasi Admin</span>
@@ -1414,7 +1414,7 @@ export default function GuruPresensi({
                         className="w-full px-3 py-2 text-sm rounded-xl input-premium text-[#0F172A] dark:text-[#F1F5F9]" 
                       />
                       {file && (
-                        <div className="p-3.5 rounded-2xl neu-inset border border-teal-500/25 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 transition-all">
+                        <div className="p-3 sm:p-3.5 rounded-2xl neu-inset border border-teal-500/25 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 transition-all">
                           <div className="flex items-center gap-2.5 text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] min-w-0 flex-1">
                             <i className="fa-solid fa-file-circle-check text-[#0F766E] dark:text-teal-400 text-lg shrink-0"></i>
                             <div className="min-w-0 flex-1">
@@ -1560,7 +1560,7 @@ export default function GuruPresensi({
 
                 {/* Indikator Progres Pengunggahan Dokumen */}
                 {uploadProgress.active && (
-                  <div className="p-4 rounded-2xl neu-inset border border-teal-500/25 space-y-2 fade-in">
+                  <div className="p-3 sm:p-4 rounded-2xl neu-inset border border-teal-500/25 space-y-2 fade-in">
                     <div className="flex items-center justify-between text-xs font-bold text-[#0F766E] dark:text-teal-300">
                       <span className="flex items-center gap-2">
                         <i className="fa-solid fa-cloud-arrow-up text-[#0F766E] dark:text-teal-400 animate-pulse text-sm"></i>
@@ -1586,7 +1586,7 @@ export default function GuruPresensi({
                     <button 
                       type="submit" 
                       disabled={loading || isPulangLocked || dailyState?.isLibur} 
-                      className="clay-btn clay-btn-primary btn-click w-full text-white font-bold py-3.5 rounded-2xl text-sm flex items-center justify-center gap-2 disabled:opacity-50"
+                      className="clay-btn clay-btn-primary btn-click w-full text-white font-bold py-2.5 sm:py-3.5 rounded-2xl text-sm flex items-center justify-center gap-2 disabled:opacity-50"
                     >
                         {loading ? (uploadProgress.active ? (isSelfieRequired ? `Mengunggah Foto (${uploadProgress.percent}%)...` : `Mengunggah Dokumen (${uploadProgress.percent}%)...`) : 'Menyimpan & Mengunggah File...') : isPulangLocked ? 'Terkunci' : <><i className="fa-solid fa-paper-plane"></i> Kirim Presensi</>}
                     </button>

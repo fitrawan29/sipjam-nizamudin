@@ -881,7 +881,7 @@ export default function AdminRekapView({
 
   return (
     <section id="view-admin-rekap" className="view-section fade-in">
-        <div className="clay-card p-4 sm:p-5 rounded-3xl">
+        <div className="clay-card p-3 sm:p-5 rounded-2xl sm:rounded-3xl">
             {/* Header & Sub-Navigasi ClayTabs */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 no-print">
               <div>
@@ -922,7 +922,7 @@ export default function AdminRekapView({
             )}
 
             {/* Filter Periode */}
-            <div className="neu-inset p-4 rounded-2xl mb-5 no-print">
+            <div className="neu-inset p-3 sm:p-4 rounded-2xl mb-3.5 sm:mb-5 no-print">
                 <label className="block text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] mb-2">Pilih Bulan</label>
                 <div className="flex gap-2">
                     <input type="month" value={bulan} onChange={e => setBulan(e.target.value)} className="flex-grow px-3 py-2.5 rounded-xl input-premium neu-input text-sm text-[#0F172A] dark:text-[#F1F5F9]" />
@@ -936,7 +936,7 @@ export default function AdminRekapView({
                     <i className="fa-solid fa-caret-right transition-transform group-open:rotate-90"></i> Filter Rentang Khusus
                 </summary>
                 <div className="p-3.5 neu-inset rounded-xl mt-2 space-y-3">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="grid grid-cols-2 gap-2 sm:gap-3">
                         <div className="flex-1">
                           <label className="block text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9] mb-1">DARI</label>
                           <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} className="w-full px-2.5 py-2 text-xs rounded-xl neu-input text-[#0F172A] dark:text-[#F1F5F9]" />
@@ -951,37 +951,37 @@ export default function AdminRekapView({
             </details>
             
             {rekapData ? (
-              <div id="hasil-rekap" className="space-y-5 fade-in">
+              <div id="hasil-rekap" className="space-y-3.5 sm:space-y-5 fade-in">
                   {/* ================================================================= */}
                   {/* SUB-TAB 1: ANALITIK & LEADERBOARD                                */}
                   {/* ================================================================= */}
-                  <div className={`${activeTab === 'analitik' ? 'block' : 'hidden'} no-print space-y-5`}>
+                  <div className={`${activeTab === 'analitik' ? 'block' : 'hidden'} no-print space-y-3.5 sm:space-y-5`}>
                       {/* KPI Summary Metric Cards */}
-                      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
-                          <div className="clay-card clay-card-mint p-3.5 rounded-2xl text-center">
+                      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-3">
+                          <div className="clay-card clay-card-mint p-2.5 sm:p-3.5 rounded-2xl text-center">
                               <div className="text-xs font-bold text-[#0F766E] dark:text-teal-300">Total Hadir</div>
                               <div className="text-xl font-black font-num text-[#0F172A] dark:text-[#F1F5F9]">{totalHadirSemua}</div>
                           </div>
-                          <div className="clay-card clay-card-purple p-3.5 rounded-2xl text-center">
+                          <div className="clay-card clay-card-purple p-2.5 sm:p-3.5 rounded-2xl text-center">
                               <div className="text-xs font-bold text-sky-700 dark:text-sky-300">Jurnal KBM</div>
                               <div className="text-xl font-black font-num text-[#0F172A] dark:text-[#F1F5F9]">{totalJurnalSemua}</div>
                           </div>
-                          <div className="clay-card clay-card-amber p-3.5 rounded-2xl text-center">
+                          <div className="clay-card clay-card-amber p-2.5 sm:p-3.5 rounded-2xl text-center">
                               <div className="text-xs font-bold text-teal-700 dark:text-teal-300">Tugas Piket</div>
                               <div className="text-xl font-black font-num text-[#0F172A] dark:text-[#F1F5F9]">{totalPiketSemua}</div>
                           </div>
-                          <div className="clay-card clay-card-blue p-3.5 rounded-2xl text-center">
+                          <div className="clay-card clay-card-blue p-2.5 sm:p-3.5 rounded-2xl text-center">
                               <div className="text-xs font-bold text-sky-700 dark:text-sky-300">Dinas Luar</div>
                               <div className="text-xl font-black font-num text-[#0F172A] dark:text-[#F1F5F9]">{totalDinasSemua}</div>
                           </div>
-                          <div className="clay-card clay-card-peach p-3.5 rounded-2xl text-center">
+                          <div className="clay-card clay-card-peach p-2.5 sm:p-3.5 rounded-2xl text-center">
                               <div className="text-xs font-bold text-amber-700 dark:text-amber-300">Izin &amp; Sakit</div>
                               <div className="text-xl font-black font-num text-[#0F172A] dark:text-[#F1F5F9]">{totalIzinSemua + totalSakitSemua}</div>
                           </div>
                       </div>
 
                       {/* Attendance Composition Progress Bars */}
-                      <div className="neu-card-sm rounded-2xl p-5 space-y-4">
+                      <div className="neu-card-sm rounded-2xl p-3.5 sm:p-5 space-y-3 sm:space-y-4">
                           <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-slate-300/60 dark:border-slate-700/60 gap-2">
                               <div>
                                   <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
@@ -1040,7 +1040,7 @@ export default function AdminRekapView({
                       </div>
 
                       {/* Leaderboard Card with Top 5 / Top 10 Toggle */}
-                      <div className="neu-card rounded-2xl p-5">
+                      <div className="neu-card rounded-2xl p-3.5 sm:p-5">
                           <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 mb-4 border-b border-slate-300/60 dark:border-slate-700/60 gap-3">
                               <div>
                                   <div className="flex flex-wrap items-center gap-2">
@@ -1130,26 +1130,26 @@ export default function AdminRekapView({
                   {/* ================================================================= */}
                   {/* SUB-TAB 2: TABEL REKAPITULASI                                    */}
                   {/* ================================================================= */}
-                  <div className={`${activeTab === 'tabel' ? 'block' : 'hidden'} space-y-5`}>
+                  <div className={`${activeTab === 'tabel' ? 'block' : 'hidden'} space-y-3.5 sm:space-y-5`}>
                       {/* Summary Metric Badges */}
-                      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 no-print">
-                          <div className="clay-card clay-card-blue p-3.5 rounded-2xl text-center">
+                      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-3 no-print">
+                          <div className="clay-card clay-card-blue p-2.5 sm:p-3.5 rounded-2xl text-center">
                               <div className="text-xs font-bold text-sky-700 dark:text-sky-300">Total Guru</div>
                               <div className="text-xl font-black font-num text-[#0F172A] dark:text-[#F1F5F9]">{totalGuru}</div>
                           </div>
-                          <div className="clay-card clay-card-peach p-3.5 rounded-2xl text-center">
+                          <div className="clay-card clay-card-peach p-2.5 sm:p-3.5 rounded-2xl text-center">
                               <div className="text-xs font-bold text-amber-700 dark:text-amber-300">Hari Kerja</div>
                               <div className="text-xl font-black font-num text-[#0F172A] dark:text-[#F1F5F9]">{totalHariKerjaBadge}</div>
                           </div>
-                          <div className="clay-card clay-card-mint p-3.5 rounded-2xl text-center">
+                          <div className="clay-card clay-card-mint p-2.5 sm:p-3.5 rounded-2xl text-center">
                               <div className="text-xs font-bold text-[#0F766E] dark:text-teal-300">Total Hadir</div>
                               <div className="text-xl font-black font-num text-[#0F172A] dark:text-[#F1F5F9]">{totalHadirSemua}</div>
                           </div>
-                          <div className="clay-card clay-card-purple p-3.5 rounded-2xl text-center">
+                          <div className="clay-card clay-card-purple p-2.5 sm:p-3.5 rounded-2xl text-center">
                               <div className="text-xs font-bold text-sky-700 dark:text-sky-300">Jurnal Disetujui</div>
                               <div className="text-xl font-black font-num text-[#0F172A] dark:text-[#F1F5F9]">{totalJurnalSemua}</div>
                           </div>
-                          <div className="clay-card clay-card-amber p-3.5 rounded-2xl text-center">
+                          <div className="clay-card clay-card-amber p-2.5 sm:p-3.5 rounded-2xl text-center">
                               <div className="text-xs font-bold text-teal-700 dark:text-teal-300">Piket Disetujui</div>
                               <div className="text-xl font-black font-num text-[#0F172A] dark:text-[#F1F5F9]">{totalPiketSemua}</div>
                           </div>
@@ -1346,7 +1346,7 @@ export default function AdminRekapView({
                         </div>
                       </div>
 
-                      <div className="pt-2 border-t dark:border-gray-800 grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2 no-print">
+                      <div className="pt-2 border-t dark:border-gray-800 grid grid-cols-2 gap-2 sm:gap-3 mt-2 no-print">
                           <button type="button" onClick={handleExportCsv} className="btn-click w-full bg-green-600 text-white py-3 rounded-xl text-xs font-bold shadow-md flex items-center justify-center gap-2 hover:bg-green-700 transition">
                             <i className="fa-solid fa-file-excel"></i> Excel
                           </button>

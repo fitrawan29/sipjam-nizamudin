@@ -2253,13 +2253,13 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
   };
 
   return (
-    <section id="view-rapor" className="space-y-6 pb-12 print:pb-0 print:space-y-0">
-      <div className="neu-card bg-[var(--neu-surface)] rounded-2xl p-4 sm:p-6 space-y-6 print:bg-white print:text-black print:p-0 print:border-none print:shadow-none print:rounded-none">
+    <section id="view-rapor" className="space-y-3 sm:space-y-6 pb-8 sm:pb-12 print:pb-0 print:space-y-0">
+      <div className="neu-card bg-[var(--neu-surface)] rounded-2xl p-3 sm:p-6 space-y-3 sm:space-y-6 print:bg-white print:text-black print:p-0 print:border-none print:shadow-none print:rounded-none">
         {/* HEADER & CONTROLS */}
-        <div className="neu-card-sm bg-[var(--neu-surface)] rounded-2xl p-4 sm:p-5 no-print">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-12 h-12 shrink-0 rounded-2xl neu-inset flex items-center justify-center text-[#0F766E] dark:text-[#14B8A6] text-xl">
+        <div className="neu-card-sm bg-[var(--neu-surface)] rounded-2xl p-3 sm:p-5 no-print">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4">
+            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+              <div className="w-9 h-9 sm:w-12 sm:h-12 shrink-0 rounded-xl sm:rounded-2xl neu-inset flex items-center justify-center text-[#0F766E] dark:text-[#14B8A6] text-base sm:text-xl">
                 <i className="fa-solid fa-file-lines"></i>
               </div>
               <div className="min-w-0">
@@ -2370,11 +2370,11 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
           </div>
 
           {/* TABS & SEARCH */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mt-5 pt-4 border-t border-slate-300/60 dark:border-slate-700/60">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 mt-3 pt-3 sm:mt-5 sm:pt-4 border-t border-slate-300/60 dark:border-slate-700/60">
             <div
               role="tablist"
               aria-label="Navigasi Tampilan E-Rapor"
-              className="neu-inset p-2 rounded-2xl flex flex-wrap items-center gap-2"
+              className="neu-inset p-1.5 sm:p-2 rounded-2xl flex flex-wrap items-center gap-1.5 sm:gap-2"
             >
               <button
                 type="button"
@@ -2625,9 +2625,9 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
         ) : (
           /* TAB 2: CETAK INDIVIDU RAPOR KURIKULUM MERDEKA */
           selectedStudent ? (
-            <div className="neu-card-sm bg-[var(--neu-surface)] rounded-2xl p-4 sm:p-8 lg:p-10 print:bg-white print:text-black print:p-0 print:border-none print:shadow-none print:rounded-none">
+            <div className="neu-card-sm bg-[var(--neu-surface)] rounded-2xl p-3 sm:p-8 lg:p-10 print:bg-white print:text-black print:p-0 print:border-none print:shadow-none print:rounded-none">
               {/* PRINT SECTION TOGGLES */}
-              <div className="no-print mb-6 pb-4 border-b border-slate-300/60 dark:border-slate-700/60 flex flex-wrap items-center justify-between gap-3">
+              <div className="no-print mb-4 pb-3 sm:mb-6 sm:pb-4 border-b border-slate-300/60 dark:border-slate-700/60 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
                 <div className="flex flex-wrap items-center gap-4 text-xs font-semibold text-slate-700 dark:text-slate-200">
                   <span className="font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-[11px]">
                     Bagian Cetak:
@@ -2723,7 +2723,7 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
               {/* SCHOOL PRINT HEADER */}
               <PrintHeader sekolahId={sekolahId} user={user} />
 
-              <div className="text-center my-6">
+              <div className="text-center my-4 sm:my-6">
                 <h2 className="text-base sm:text-lg font-black uppercase tracking-wider text-slate-900 dark:text-white print:text-black">
                   LAPORAN HASIL BELAJAR (RAPOR)
                 </h2>
@@ -2733,7 +2733,7 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
               </div>
 
               {/* STUDENT IDENTITY GRID (OFFICIAL KURIKULUM MERDEKA) */}
-              <div className="neu-inset bg-[var(--neu-inset)] grid grid-cols-1 sm:grid-cols-2 print:grid-cols-2 gap-x-6 gap-y-2 text-xs p-4 rounded-xl mb-6 print:bg-white print:text-black print:border print:border-black print:shadow-none print:rounded-none">
+              <div className="neu-inset bg-[var(--neu-inset)] grid grid-cols-1 sm:grid-cols-2 print:grid-cols-2 gap-x-6 gap-y-2 text-xs p-3 sm:p-4 rounded-xl mb-4 sm:mb-6 print:bg-white print:text-black print:border print:border-black print:shadow-none print:rounded-none">
                 <div className="flex flex-wrap sm:flex-nowrap min-w-0 gap-1">
                   <span className="w-32 shrink-0 font-bold text-slate-600 dark:text-slate-400 print:text-black">Nama Peserta Didik</span>
                   <span className="font-extrabold text-slate-900 dark:text-white print:text-black min-w-0 break-words">: {selectedStudent.nama_siswa}</span>
@@ -2773,7 +2773,7 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
               </div>
 
               {/* SUBJECT SCORES & CAPAIAN KOMPETENSI TABLE */}
-              <div className="mb-6">
+              <div className="mb-4 sm:mb-6">
                 <h3 className="text-xs font-black uppercase text-slate-900 dark:text-white print:text-black mb-2">
                   A. Nilai dan Capaian Kompetensi
                 </h3>
@@ -2820,7 +2820,7 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
               </div>
 
               {/* B. KOKURIKULER */}
-              <div className="mb-6">
+              <div className="mb-4 sm:mb-6">
                 <h3 className="text-xs font-black uppercase text-slate-900 dark:text-white print:text-black mb-2">
                   B. Kokurikuler
                 </h3>
@@ -2842,7 +2842,7 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
               </div>
 
               {/* C. EKSTRAKURIKULER */}
-              <div className="mb-6">
+              <div className="mb-4 sm:mb-6">
                 <div className="flex items-center justify-between gap-2 mb-2">
                   <h3 className="text-xs font-black uppercase text-slate-900 dark:text-white print:text-black">
                     C. Ekstrakurikuler
@@ -2974,7 +2974,7 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
               </div>
 
               {/* D. KETIDAKHADIRAN */}
-              <div className="mb-6">
+              <div className="mb-4 sm:mb-6">
                 <h3 className="text-xs font-black uppercase text-slate-900 dark:text-white print:text-black mb-2">
                   D. Ketidakhadiran
                 </h3>
@@ -3001,7 +3001,7 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
               </div>
 
               {/* E. CATATAN WALI KELAS */}
-              <div className="mb-6">
+              <div className="mb-4 sm:mb-6">
                 <h3 className="text-xs font-black uppercase text-slate-900 dark:text-white print:text-black mb-2">
                   E. Catatan Wali Kelas
                 </h3>
@@ -3033,7 +3033,7 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
                     : null;
 
                 return (
-                  <div className="mb-8 print:break-inside-avoid">
+                  <div className="mb-5 sm:mb-8 print:break-inside-avoid">
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                       <h3 className="text-xs font-black uppercase text-slate-900 dark:text-white print:text-black">
                         F. Grafik Perkembangan Murid Berdasarkan Nilai Rata-Rata Kelas
@@ -3150,7 +3150,7 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
 
               {/* KETERANGAN KENAIKAN KELAS / KELULUSAN (KHUSUS SEMESTER GENAP) */}
               {selectedSemester === 'Genap' && (
-                <div className="mb-6 print-avoid-break">
+                <div className="mb-4 sm:mb-6 print-avoid-break">
                   <h3 className="text-xs font-black uppercase text-slate-900 dark:text-white print:text-black mb-2">
                     Keterangan Kenaikan Kelas / Kelulusan
                   </h3>
@@ -3232,7 +3232,7 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
               })()}
 
               {/* ACTION BAR AT BOTTOM */}
-              <div className="mt-8 pt-4 border-t border-slate-300/60 dark:border-slate-700/60 flex flex-wrap justify-between items-center gap-3 no-print">
+              <div className="mt-5 pt-3 sm:mt-8 sm:pt-4 border-t border-slate-300/60 dark:border-slate-700/60 flex flex-wrap justify-between items-center gap-2.5 sm:gap-3 no-print">
                 <button
                   type="button"
                   onClick={() => setActiveTab('ringkasan')}
@@ -3294,7 +3294,7 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
             aria-label={`Ekstrakurikuler ${editingEkskulStudent.nama_siswa}`}
             className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 dark:bg-black/65 no-print"
           >
-            <div className="neu-card bg-[var(--neu-surface)] rounded-2xl w-full max-w-2xl p-5 space-y-4">
+            <div className="neu-card bg-[var(--neu-surface)] rounded-2xl w-full max-w-2xl p-3.5 sm:p-5 space-y-3 sm:space-y-4">
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <h3 className="text-sm font-black text-slate-900 dark:text-white">

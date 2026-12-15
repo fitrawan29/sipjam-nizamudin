@@ -77,7 +77,7 @@ function BlokModeAndJamSection({
               key={opt.id}
               type="button"
               onClick={() => onModeChange(opt.id as ModeBlokType)}
-              className={`neu-btn btn-click ${compact ? 'p-2 min-h-[48px]' : 'p-2.5 min-h-[56px]'} rounded-xl text-left flex items-start gap-2 transition ${
+              className={`neu-btn btn-click ${compact ? 'p-2 min-h-[44px] sm:min-h-[48px]' : 'p-2 sm:p-2.5 min-h-[44px] sm:min-h-[56px]'} rounded-xl text-left flex items-start gap-2 transition ${
                 mode === opt.id
                   ? 'neu-btn-amber'
                   : 'text-[#334155] dark:text-[#CBD5E1]'
@@ -107,7 +107,7 @@ function BlokModeAndJamSection({
             </span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5">
             <div>
               <label className="block text-[10px] font-bold text-[#0F172A] dark:text-[#F1F5F9] mb-1 ml-1">
                 Datang Mulai
@@ -143,7 +143,7 @@ function BlokModeAndJamSection({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 border-t border-slate-300/40 dark:border-slate-700/40">
+          <div className="grid grid-cols-2 gap-2 sm:gap-2.5 pt-1 border-t border-slate-300/40 dark:border-slate-700/40">
             <div>
               <label className="block text-[10px] font-bold text-[#0F172A] dark:text-[#F1F5F9] mb-1 ml-1">
                 Pulang Mulai (Pulang Cepat / Khusus)
@@ -847,10 +847,10 @@ export default function SistemBlokView({ user }: { user: any }) {
   return (
     <div id="view-sistem-blok" className="fade-in space-y-4">
       {/* Header Banner */}
-      <div className="glass-card p-5 ring-1 ring-amber-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="glass-card p-3.5 sm:p-5 ring-1 ring-amber-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
         <div>
-          <div className="flex items-center gap-2.5 mb-1">
-            <span className="w-9 h-9 rounded-xl neu-inset text-[#D97706] dark:text-amber-400 flex items-center justify-center text-sm font-bold shrink-0">
+          <div className="flex items-center gap-2 sm:gap-2.5 mb-1">
+            <span className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl neu-inset text-[#D97706] dark:text-amber-400 flex items-center justify-center text-xs sm:text-sm font-bold shrink-0">
               <i className="fa-solid fa-layer-group"></i>
             </span>
             <h2 className="text-base sm:text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9] leading-tight">
@@ -876,7 +876,7 @@ export default function SistemBlokView({ user }: { user: any }) {
 
       {/* Form Tambah Periode Blok (R1) */}
       {isAdmin ? (
-        <div className="glass-card p-5">
+        <div className="glass-card p-3.5 sm:p-5">
           <h3 className="text-sm font-bold text-gray-900 dark:text-white mb-3 flex items-center gap-2">
             <i className="fa-solid fa-calendar-plus text-amber-500"></i>
             <span>Tambah Periode Sistem Blok Baru</span>
@@ -898,7 +898,7 @@ export default function SistemBlokView({ user }: { user: any }) {
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
                 <div>
                   <label className="block text-[11px] font-bold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5 ml-1">
                     Tanggal Mulai <span className="text-red-500">*</span>
@@ -946,7 +946,7 @@ export default function SistemBlokView({ user }: { user: any }) {
                     onClick={() => {
                       setTipeTarget(tgt.id as TargetBlokType);
                     }}
-                    className={`neu-btn btn-click p-2.5 min-h-[56px] rounded-xl text-xs font-bold flex flex-col items-center justify-center gap-1.5 transition ${
+                    className={`neu-btn btn-click p-2 sm:p-2.5 min-h-[44px] sm:min-h-[56px] rounded-xl text-xs font-bold flex flex-col items-center justify-center gap-1 sm:gap-1.5 transition ${
                       tipeTarget === tgt.id
                         ? 'neu-btn-amber'
                         : 'text-[#334155] dark:text-[#CBD5E1]'
@@ -1061,7 +1061,7 @@ export default function SistemBlokView({ user }: { user: any }) {
               </div>
 
               {!isFullDay && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 neu-inset border border-amber-500/25 rounded-xl">
+                <div className="grid grid-cols-2 gap-2 sm:gap-3 p-2.5 sm:p-3 neu-inset border border-amber-500/25 rounded-xl">
                   <div>
                     <label className="block text-[11px] font-bold text-[#0F172A] dark:text-[#F1F5F9] mb-1 ml-1">
                       Jam Mulai <span className="text-red-500">*</span>
@@ -1133,7 +1133,7 @@ export default function SistemBlokView({ user }: { user: any }) {
       )}
 
       {/* Filter & Daftar Periode Blok */}
-      <div className="glass-card p-5 space-y-4">
+      <div className="glass-card p-3.5 sm:p-5 space-y-3 sm:space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
@@ -1255,7 +1255,7 @@ export default function SistemBlokView({ user }: { user: any }) {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-3.5">
             {filteredList.map(item => {
               const status = getStatus(item.tanggal_mulai, item.tanggal_selesai);
               const duration = getDurationDays(item.tanggal_mulai, item.tanggal_selesai);
@@ -1270,7 +1270,7 @@ export default function SistemBlokView({ user }: { user: any }) {
               return (
                 <div
                   key={item.id}
-                  className={`p-4 rounded-2xl neu-card-sm transition flex flex-col justify-between gap-3 ${
+                  className={`p-3 sm:p-4 rounded-2xl neu-card-sm transition flex flex-col justify-between gap-2.5 sm:gap-3 ${
                     status === 'Aktif'
                       ? 'ring-2 ring-amber-500/45'
                       : ''
@@ -1427,7 +1427,7 @@ export default function SistemBlokView({ user }: { user: any }) {
             role="dialog"
             aria-modal="true"
             aria-label="Edit Periode Sistem Blok"
-            className="neu-card bg-[#E6ECF2] dark:bg-[#1F242D] rounded-2xl max-w-lg w-full p-5 space-y-4 max-h-[90dvh] overflow-y-auto"
+            className="neu-card bg-[#E6ECF2] dark:bg-[#1F242D] rounded-2xl max-w-lg w-full p-3.5 sm:p-5 space-y-3 sm:space-y-4 max-h-[90dvh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-3 border-b border-slate-300/60 dark:border-slate-700/60">
@@ -1442,7 +1442,7 @@ export default function SistemBlokView({ user }: { user: any }) {
                   setIsEditModalOpen(false);
                   setEditingItem(null);
                 }}
-                className="neu-btn w-11 h-11 rounded-full text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] flex items-center justify-center text-sm"
+                className="neu-btn w-9 h-9 sm:w-11 sm:h-11 rounded-full text-[#475569] dark:text-[#CBD5E1] hover:text-[#0F172A] dark:hover:text-[#F1F5F9] flex items-center justify-center text-sm"
               >
                 <i className="fa-solid fa-xmark"></i>
               </button>
@@ -1462,7 +1462,7 @@ export default function SistemBlokView({ user }: { user: any }) {
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
                 <div>
                   <label className="block text-[11px] font-bold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5 ml-1">
                     Tanggal Mulai <span className="text-red-500">*</span>
@@ -1623,7 +1623,7 @@ export default function SistemBlokView({ user }: { user: any }) {
                 </div>
 
                 {!editIsFullDay && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-2.5 neu-inset rounded-xl">
+                  <div className="grid grid-cols-2 gap-2 sm:gap-3 p-2.5 neu-inset rounded-xl">
                     <div>
                       <label className="block text-[11px] font-bold text-[#0F172A] dark:text-[#F1F5F9] mb-1 ml-1">
                         Jam Mulai <span className="text-red-500">*</span>

@@ -145,8 +145,8 @@ function AccessDeniedCard({
   onFallback?: () => void;
 }) {
   return (
-    <div className="neu-card p-8 text-center max-w-lg mx-auto mt-6 rounded-2xl">
-      <div className="neu-inset w-16 h-16 text-rose-600 dark:text-rose-400 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl">
+    <div className="neu-card p-5 sm:p-8 text-center max-w-lg mx-auto mt-4 sm:mt-6 rounded-2xl">
+      <div className="neu-inset w-10 h-10 sm:w-16 sm:h-16 text-rose-600 dark:text-rose-400 rounded-full flex items-center justify-center mx-auto mb-3 sm:mb-4 text-lg sm:text-2xl">
         <i className="fa-solid fa-lock"></i>
       </div>
       <h2 className="text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9] mb-2">{title}</h2>
@@ -3620,10 +3620,10 @@ export default function GradebookView({
         
 
         {/* HEADER CARD */}
-        <div className="neu-card rounded-2xl p-5 no-print">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5">
-            <div className="neu-inset w-12 h-12 rounded-2xl text-[#0F766E] dark:text-teal-400 flex items-center justify-center text-xl shrink-0">
+        <div className="neu-card rounded-2xl p-3.5 sm:p-5 no-print">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
+          <div className="flex items-center gap-2.5 sm:gap-3.5">
+            <div className="neu-inset w-9 h-9 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl text-[#0F766E] dark:text-teal-400 flex items-center justify-center text-base sm:text-xl shrink-0">
               <i className="fa-solid fa-graduation-cap"></i>
             </div>
             <div>
@@ -3714,7 +3714,7 @@ export default function GradebookView({
         </div>
 
         {/* FILTER CONTROLS */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 pt-5 mt-5 border-t border-slate-300/60 dark:border-slate-700/60">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-3 pt-3 mt-3 sm:pt-5 sm:mt-5 border-t border-slate-300/60 dark:border-slate-700/60">
           {/* Guru Filter (Admin & TU Mode) */}
           {canAccessAllTeachers ? (
             <div>
@@ -3839,8 +3839,8 @@ export default function GradebookView({
 
       {/* ADMIN UNSELECTED GURU INITIAL EMPTY STATE */}
       {isAdmin && !selectedGuru ? (
-        <div className="neu-card rounded-2xl p-8 md:p-14 text-center mt-4 no-print animate-in fade-in duration-200">
-          <div className="neu-inset w-16 h-16 mx-auto rounded-2xl text-[#0F766E] dark:text-teal-400 flex items-center justify-center text-2xl mb-4">
+        <div className="neu-card rounded-2xl p-5 sm:p-8 md:p-14 text-center mt-4 no-print animate-in fade-in duration-200">
+          <div className="neu-inset w-10 h-10 sm:w-16 sm:h-16 mx-auto rounded-xl sm:rounded-2xl text-[#0F766E] dark:text-teal-400 flex items-center justify-center text-lg sm:text-2xl mb-3 sm:mb-4">
             <i className="fa-solid fa-chalkboard-user"></i>
           </div>
           <h3 className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] mb-2">
@@ -4925,8 +4925,8 @@ export default function GradebookView({
 
           {/* SPREADSHEET MATRIX TABLE */}
           {!currentTP ? (
-            <div className="neu-card-sm rounded-2xl p-8 text-center">
-              <div className="neu-inset w-12 h-12 mx-auto rounded-full text-[#0F766E] dark:text-teal-400 flex items-center justify-center text-xl mb-3">
+            <div className="neu-card-sm rounded-2xl p-5 sm:p-8 text-center">
+              <div className="neu-inset w-9 h-9 sm:w-12 sm:h-12 mx-auto rounded-full text-[#0F766E] dark:text-teal-400 flex items-center justify-center text-base sm:text-xl mb-2.5 sm:mb-3">
                 <i className="fa-solid fa-book-bookmark"></i>
               </div>
               <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] mb-1">
@@ -5982,11 +5982,11 @@ export default function GradebookView({
             </div>
 
             {/* Attendance Metrics Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-4 pt-4 border-t border-slate-300/60 dark:border-slate-700/60">
-              <div className="neu-inset p-3.5 rounded-xl">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 mt-3 pt-3 sm:mt-4 sm:pt-4 border-t border-slate-300/60 dark:border-slate-700/60">
+              <div className="neu-inset p-2.5 sm:p-3.5 rounded-xl">
                 <span className="text-[11px] font-bold text-[#475569] dark:text-[#94A3B8] block">Kemajuan Pertemuan</span>
                 <div className="flex items-baseline gap-1 mt-1">
-                  <span className="text-xl font-black font-num text-[#0F172A] dark:text-[#F1F5F9]">
+                  <span className="text-lg sm:text-xl font-black font-num text-[#0F172A] dark:text-[#F1F5F9]">
                     {sessions.filter(s => s.isRecorded || Object.keys(s.attendanceMap).length > 0).length}
                   </span>
                   <span className="text-xs font-bold font-num text-[#64748B]">/ 16 Sesi</span>
@@ -5996,10 +5996,10 @@ export default function GradebookView({
                 </span>
               </div>
 
-              <div className="neu-inset p-3.5 rounded-xl">
+              <div className="neu-inset p-2.5 sm:p-3.5 rounded-xl">
                 <span className="text-[11px] font-bold text-[#475569] dark:text-[#94A3B8] block">Bobot Nilai Kehadiran</span>
                 <div className="flex items-baseline gap-1 mt-1">
-                  <span className="text-xl font-black font-num text-[#0F766E] dark:text-teal-300">
+                  <span className="text-lg sm:text-xl font-black font-num text-[#0F766E] dark:text-teal-300">
                     {bobotKehadiran}%
                   </span>
                   <span className="text-xs font-bold text-[#64748B]">dari Nilai Rapor</span>
@@ -6009,7 +6009,7 @@ export default function GradebookView({
                 </span>
               </div>
 
-              <div className="neu-inset p-3.5 rounded-xl lg:col-span-2">
+              <div className="neu-inset p-2.5 sm:p-3.5 rounded-xl col-span-2 sm:col-span-1 lg:col-span-2">
                 <span className="text-[11px] font-bold text-[#475569] dark:text-[#94A3B8] block mb-1.5">Skor Poin Status Kehadiran</span>
                 <div className="flex items-center gap-2 flex-wrap text-xs font-num">
                   <span className="px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 font-bold text-[11px]">
@@ -6276,16 +6276,16 @@ export default function GradebookView({
       {innerTab === 'statistik' && (
         <div className="space-y-4">
           {/* Summary Metric Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="neu-card-sm rounded-2xl p-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
+            <div className="neu-card-sm rounded-2xl p-3 sm:p-4">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-[#475569] dark:text-[#94A3B8]">Rata-rata Kelas</span>
-                <span className="neu-inset w-9 h-9 rounded-xl text-[#0F766E] dark:text-teal-400 flex items-center justify-center text-sm">
+                <span className="neu-inset w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl text-[#0F766E] dark:text-teal-400 flex items-center justify-center text-xs sm:text-sm shrink-0">
                   <i className="fa-solid fa-chart-line"></i>
                 </span>
               </div>
-              <div className="mt-2 flex items-baseline gap-2">
-                <span className="text-2xl font-black font-num text-[#0F172A] dark:text-[#F1F5F9]">
+              <div className="mt-1.5 sm:mt-2 flex items-baseline gap-2">
+                <span className="text-xl sm:text-2xl font-black font-num text-[#0F172A] dark:text-[#F1F5F9]">
                   {classAnalytics.classAvg}
                 </span>
                 <span className="text-xs font-num text-[#64748B] font-semibold">/ 100</span>
@@ -6295,15 +6295,15 @@ export default function GradebookView({
               </p>
             </div>
 
-            <div className="neu-card-sm rounded-2xl p-4">
+            <div className="neu-card-sm rounded-2xl p-3 sm:p-4">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-[#475569] dark:text-[#94A3B8]">Ketuntasan (KKTP ≥ 75)</span>
-                <span className="neu-inset w-9 h-9 rounded-xl text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-sm">
+                <span className="neu-inset w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xs sm:text-sm shrink-0">
                   <i className="fa-solid fa-check-double"></i>
                 </span>
               </div>
-              <div className="mt-2 flex items-baseline gap-2">
-                <span className="text-2xl font-black font-num text-emerald-600 dark:text-emerald-400">
+              <div className="mt-1.5 sm:mt-2 flex items-baseline gap-2">
+                <span className="text-xl sm:text-2xl font-black font-num text-emerald-600 dark:text-emerald-400">
                   {classAnalytics.tuntasPct}%
                 </span>
                 <span className="text-xs font-num text-[#64748B] dark:text-[#94A3B8] font-semibold">
@@ -6315,30 +6315,30 @@ export default function GradebookView({
               </p>
             </div>
 
-            <div className="neu-card-sm rounded-2xl p-4">
+            <div className="neu-card-sm rounded-2xl p-3 sm:p-4">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-[#475569] dark:text-[#94A3B8]">Nilai Tertinggi</span>
-                <span className="neu-inset w-9 h-9 rounded-xl text-sky-600 dark:text-sky-400 flex items-center justify-center text-sm">
+                <span className="neu-inset w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl text-sky-600 dark:text-sky-400 flex items-center justify-center text-xs sm:text-sm shrink-0">
                   <i className="fa-solid fa-trophy"></i>
                 </span>
               </div>
-              <div className="mt-2 flex items-baseline gap-2">
-                <span className="text-2xl font-black font-num text-sky-600 dark:text-sky-400">
+              <div className="mt-1.5 sm:mt-2 flex items-baseline gap-2">
+                <span className="text-xl sm:text-2xl font-black font-num text-sky-600 dark:text-sky-400">
                   {classAnalytics.highestScore}
                 </span>
               </div>
               <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8] mt-1">Skor tertinggi di TP ini</p>
             </div>
 
-            <div className="neu-card-sm rounded-2xl p-4">
+            <div className="neu-card-sm rounded-2xl p-3 sm:p-4">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-[#475569] dark:text-[#94A3B8]">Nilai Terendah</span>
-                <span className="neu-inset w-9 h-9 rounded-xl text-rose-600 dark:text-rose-400 flex items-center justify-center text-sm">
+                <span className="neu-inset w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl text-rose-600 dark:text-rose-400 flex items-center justify-center text-xs sm:text-sm shrink-0">
                   <i className="fa-solid fa-arrow-down-wide-short"></i>
                 </span>
               </div>
-              <div className="mt-2 flex items-baseline gap-2">
-                <span className="text-2xl font-black font-num text-rose-600 dark:text-rose-400">
+              <div className="mt-1.5 sm:mt-2 flex items-baseline gap-2">
+                <span className="text-xl sm:text-2xl font-black font-num text-rose-600 dark:text-rose-400">
                   {classAnalytics.lowestScore}
                 </span>
               </div>
@@ -6347,17 +6347,17 @@ export default function GradebookView({
           </div>
 
           {/* Grade Distribution Breakdown */}
-          <div className="neu-card rounded-2xl p-5">
-            <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] mb-4">
+          <div className="neu-card rounded-2xl p-3 sm:p-5">
+            <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] mb-3 sm:mb-4">
               Distribusi Capaian Kompetensi Kurikulum Merdeka
             </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-              <div className="neu-inset p-4 rounded-xl">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-4">
+              <div className="neu-inset p-3 sm:p-4 rounded-xl">
                 <div className="flex justify-between items-center text-xs font-bold text-emerald-700 dark:text-emerald-300">
                   <span>Sangat Baik (A)</span>
                   <span className="font-num">85 - 100</span>
                 </div>
-                <div className="mt-2 text-2xl font-black font-num text-emerald-700 dark:text-emerald-400">
+                <div className="mt-1.5 sm:mt-2 text-xl sm:text-2xl font-black font-num text-emerald-700 dark:text-emerald-400">
                   {classAnalytics.distribution.a}{' '}
                   <span className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8]">
                     ({classAnalytics.gradedStudents > 0 ? Math.round((classAnalytics.distribution.a / classAnalytics.gradedStudents) * 100) : 0}%)
@@ -6365,12 +6365,12 @@ export default function GradebookView({
                 </div>
               </div>
 
-              <div className="neu-inset p-4 rounded-xl">
+              <div className="neu-inset p-3 sm:p-4 rounded-xl">
                 <div className="flex justify-between items-center text-xs font-bold text-sky-700 dark:text-sky-300">
                   <span>Baik (B)</span>
                   <span className="font-num">75 - 84</span>
                 </div>
-                <div className="mt-2 text-2xl font-black font-num text-sky-700 dark:text-sky-400">
+                <div className="mt-1.5 sm:mt-2 text-xl sm:text-2xl font-black font-num text-sky-700 dark:text-sky-400">
                   {classAnalytics.distribution.b}{' '}
                   <span className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8]">
                     ({classAnalytics.gradedStudents > 0 ? Math.round((classAnalytics.distribution.b / classAnalytics.gradedStudents) * 100) : 0}%)
@@ -6378,12 +6378,12 @@ export default function GradebookView({
                 </div>
               </div>
 
-              <div className="neu-inset p-4 rounded-xl">
+              <div className="neu-inset p-3 sm:p-4 rounded-xl">
                 <div className="flex justify-between items-center text-xs font-bold text-amber-700 dark:text-amber-300">
                   <span>Cukup (C)</span>
                   <span className="font-num">65 - 74</span>
                 </div>
-                <div className="mt-2 text-2xl font-black font-num text-amber-700 dark:text-amber-400">
+                <div className="mt-1.5 sm:mt-2 text-xl sm:text-2xl font-black font-num text-amber-700 dark:text-amber-400">
                   {classAnalytics.distribution.c}{' '}
                   <span className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8]">
                     ({classAnalytics.gradedStudents > 0 ? Math.round((classAnalytics.distribution.c / classAnalytics.gradedStudents) * 100) : 0}%)
@@ -6391,12 +6391,12 @@ export default function GradebookView({
                 </div>
               </div>
 
-              <div className="neu-inset p-4 rounded-xl">
+              <div className="neu-inset p-3 sm:p-4 rounded-xl">
                 <div className="flex justify-between items-center text-xs font-bold text-rose-700 dark:text-rose-300">
                   <span>Perlu Bimbingan (D)</span>
                   <span className="font-num">&lt; 65</span>
                 </div>
-                <div className="mt-2 text-2xl font-black font-num text-rose-700 dark:text-rose-400">
+                <div className="mt-1.5 sm:mt-2 text-xl sm:text-2xl font-black font-num text-rose-700 dark:text-rose-400">
                   {classAnalytics.distribution.d}{' '}
                   <span className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8]">
                     ({classAnalytics.gradedStudents > 0 ? Math.round((classAnalytics.distribution.d / classAnalytics.gradedStudents) * 100) : 0}%)

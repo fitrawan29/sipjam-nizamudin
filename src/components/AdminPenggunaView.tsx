@@ -1328,11 +1328,11 @@ export default function AdminPenggunaView({ user }: AdminPenggunaViewProps) {
   return (
     <div id="sub-menu-pengguna" className="space-y-4 fade-in">
       {/* Information & Automatic Pull Banner */}
-      <div className="neu-card-sm p-4 rounded-2xl">
+      <div className="neu-card-sm p-3 sm:p-4 rounded-2xl">
         <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl neu-card-primary text-white flex items-center justify-center shrink-0">
-              <i className="fa-solid fa-users-gear text-lg"></i>
+          <div className="flex items-start gap-2.5 sm:gap-3">
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl neu-card-primary text-white flex items-center justify-center shrink-0">
+              <i className="fa-solid fa-users-gear text-sm sm:text-lg"></i>
             </div>
             <div>
               <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
@@ -1402,7 +1402,7 @@ export default function AdminPenggunaView({ user }: AdminPenggunaViewProps) {
         </div>
 
         {/* Quick Metric Chips */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 mt-3 pt-3 border-t border-slate-300/60 dark:border-slate-700/60">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5 mt-2.5 sm:mt-3 pt-2.5 sm:pt-3 border-t border-slate-300/60 dark:border-slate-700/60">
           <div className="neu-inset px-3 py-1.5 rounded-xl flex items-center justify-between">
             <span className="text-[11px] font-medium text-[#475569] dark:text-[#94A3B8]">Total Guru</span>
             <span className="text-xs font-black font-num text-[#0F172A] dark:text-[#F1F5F9]">{accounts.length}</span>
@@ -1439,7 +1439,7 @@ export default function AdminPenggunaView({ user }: AdminPenggunaViewProps) {
               setPage(0);
             }}
             placeholder="Cari guru, NIP, atau username..."
-            className="w-full pl-8 pr-3 py-2 min-h-[40px] text-xs rounded-xl neu-input text-[#0F172A] dark:text-[#F1F5F9]"
+            className="w-full pl-8 pr-3 py-1.5 sm:py-2 min-h-[36px] sm:min-h-[40px] text-xs rounded-xl neu-input text-[#0F172A] dark:text-[#F1F5F9]"
           />
         </div>
 
@@ -1451,7 +1451,7 @@ export default function AdminPenggunaView({ user }: AdminPenggunaViewProps) {
               setFilterMapel(e.target.value);
               setPage(0);
             }}
-            className="text-xs py-2 px-2.5 min-h-[40px] rounded-xl neu-input text-[#0F172A] dark:text-[#F1F5F9] font-medium"
+            className="text-xs py-1.5 sm:py-2 px-2.5 min-h-[36px] sm:min-h-[40px] rounded-xl neu-input text-[#0F172A] dark:text-[#F1F5F9] font-medium"
           >
             <option value="ALL">Semua Mapel</option>
             {mapelOptions.map(m => (
@@ -1466,7 +1466,7 @@ export default function AdminPenggunaView({ user }: AdminPenggunaViewProps) {
               setFilterStatus(e.target.value);
               setPage(0);
             }}
-            className="text-xs py-2 px-2.5 min-h-[40px] rounded-xl neu-input text-[#0F172A] dark:text-[#F1F5F9] font-medium"
+            className="text-xs py-1.5 sm:py-2 px-2.5 min-h-[36px] sm:min-h-[40px] rounded-xl neu-input text-[#0F172A] dark:text-[#F1F5F9] font-medium"
           >
             <option value="ALL">Semua Status</option>
             <option value="Aktif">Aktif</option>

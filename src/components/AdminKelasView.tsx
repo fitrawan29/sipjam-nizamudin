@@ -1137,11 +1137,11 @@ export default function AdminKelasView({ user }: AdminKelasViewProps) {
       {/* ======================================================== */}
       {/* 1. EXECUTIVE STATISTICS & HEADER BANNER */}
       {/* ======================================================== */}
-      <div className="neu-card-sm p-4 rounded-2xl">
+      <div className="neu-card-sm p-3 sm:p-4 rounded-2xl">
         <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl neu-card-primary text-white flex items-center justify-center shrink-0">
-              <i className="fa-solid fa-chalkboard-user text-lg"></i>
+          <div className="flex items-start gap-2.5 sm:gap-3">
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl neu-card-primary text-white flex items-center justify-center shrink-0">
+              <i className="fa-solid fa-chalkboard-user text-sm sm:text-lg"></i>
             </div>
             <div>
               <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
@@ -1170,7 +1170,7 @@ export default function AdminKelasView({ user }: AdminKelasViewProps) {
         </div>
 
         {/* Executive Metric Chips */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-3 pt-3 border-t border-slate-300/60 dark:border-slate-700/60">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5 mt-2.5 sm:mt-3 pt-2.5 sm:pt-3 border-t border-slate-300/60 dark:border-slate-700/60">
           <div className="neu-inset px-3 py-2 rounded-xl flex items-center justify-between">
             <div className="flex items-center gap-2">
               <i className="fa-solid fa-school text-[#0F766E] dark:text-teal-400 text-xs"></i>
@@ -1428,13 +1428,13 @@ export default function AdminKelasView({ user }: AdminKelasViewProps) {
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3.5">
           {filteredClasses.map(cls => {
             const hasWali = Boolean(cls.wali_kelas?.nama_guru);
             return (
               <div
                 key={cls.nama_kelas}
-                className="neu-card-sm rounded-2xl p-4 transition-all flex flex-col justify-between"
+                className="neu-card-sm rounded-2xl p-3 sm:p-4 transition-all flex flex-col justify-between"
               >
                 {/* Card Top: Title & Badges */}
                 <div>
@@ -1597,7 +1597,7 @@ export default function AdminKelasView({ user }: AdminKelasViewProps) {
                 type="button"
                 aria-label="Tutup workspace kelas"
                 onClick={() => setSelectedClassForWorkspace(null)}
-                className="neu-btn w-11 h-11 rounded-xl text-[#475569] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-white flex items-center justify-center shrink-0 cursor-pointer"
+                className="neu-btn w-9 h-9 sm:w-11 sm:h-11 rounded-xl text-[#475569] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-white flex items-center justify-center shrink-0 cursor-pointer"
               >
                 <i className="fa-solid fa-xmark"></i>
               </button>
@@ -2094,7 +2094,7 @@ export default function AdminKelasView({ user }: AdminKelasViewProps) {
                   setIsUnassignedDrawerOpen(false);
                   setSelectedUnassignedStudentIds([]);
                 }}
-                className="neu-btn w-11 h-11 rounded-xl text-[#475569] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-white flex items-center justify-center shrink-0 cursor-pointer"
+                className="neu-btn w-9 h-9 sm:w-11 sm:h-11 rounded-xl text-[#475569] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-white flex items-center justify-center shrink-0 cursor-pointer"
               >
                 <i className="fa-solid fa-xmark"></i>
               </button>

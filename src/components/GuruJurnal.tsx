@@ -2242,7 +2242,7 @@ export default function GuruJurnal({
       {/* Sub-Navigasi NeuTabs */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-2 no-print">
         <div>
-          <h1 className="text-xl font-black text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
+          <h1 className="text-base sm:text-xl font-black text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
             <i className="fa-solid fa-book-journal-whills text-[#0F766E] dark:text-[#14B8A6]"></i>
             <span>Jurnal Pembelajaran</span>
           </h1>
@@ -2265,8 +2265,8 @@ export default function GuruJurnal({
         className={activeTab === 'input' ? 'block' : 'hidden'}
       >
         <div className="neu-card p-5 sm:p-6 rounded-3xl">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
-                <h2 className="text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3 sm:mb-5">
+                <h2 className="text-sm sm:text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
                     <i className="fa-solid fa-book-journal-whills text-[#0F766E] dark:text-[#14B8A6]"></i> Form Jurnal
                 </h2>
                 <div className="flex items-center gap-2 flex-wrap">
@@ -2449,7 +2449,7 @@ export default function GuruJurnal({
                       <button
                         type="button"
                         onClick={() => handleKbmSubModeChange('absensi')}
-                        className={`btn-click flex-1 sm:flex-initial px-4 py-2 min-h-[42px] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition ${
+                        className={`btn-click flex-1 sm:flex-initial px-3 py-1.5 sm:px-4 sm:py-2 min-h-[36px] sm:min-h-[42px] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition ${
                           kbmSubMode === 'absensi'
                             ? 'neu-btn neu-btn-primary text-white'
                             : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
@@ -2461,7 +2461,7 @@ export default function GuruJurnal({
                       <button
                         type="button"
                         onClick={() => handleKbmSubModeChange('jurnal')}
-                        className={`btn-click flex-1 sm:flex-initial px-4 py-2 min-h-[42px] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition ${
+                        className={`btn-click flex-1 sm:flex-initial px-3 py-1.5 sm:px-4 sm:py-2 min-h-[36px] sm:min-h-[42px] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition ${
                           kbmSubMode === 'jurnal'
                             ? 'neu-btn neu-btn-primary text-white'
                             : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
@@ -2489,7 +2489,7 @@ export default function GuruJurnal({
                         </div>
 
                         {/* Mapel & Kelas untuk Absensi */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 fade-in">
+                        <div className="grid grid-cols-2 gap-2 sm:gap-3 fade-in">
                           <div>
                             <label className="block text-[11px] font-bold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5 ml-1">
                               Mata Pelajaran <span className="text-rose-500">*</span> {mapelList.length > 0 && user?.role !== 'Admin' && <span className="text-[#475569] dark:text-[#94A3B8] font-normal font-num">({mapelList.length} mapel Anda)</span>}
@@ -2648,7 +2648,7 @@ export default function GuruJurnal({
                                                 key={opt.code}
                                                 type="button"
                                                 onClick={() => handleAbsensiChange(sKey, opt.code, siswa.nisn)}
-                                                className={`px-2.5 py-1.5 min-h-[40px] rounded-lg text-[10px] font-bold transition-all flex items-center gap-1 ${
+                                                className={`px-2 py-1 sm:px-2.5 sm:py-1.5 min-h-[34px] sm:min-h-[40px] rounded-lg text-[10px] font-bold transition-all flex items-center gap-1 ${
                                                   currentSt === opt.code 
                                                     ? opt.on + ' text-white shadow-sm ring-1' 
                                                     : 'neu-inset text-[#475569] hover:text-[#0F172A] dark:text-[#CBD5E1] dark:hover:text-[#F1F5F9]'
@@ -2699,7 +2699,7 @@ export default function GuruJurnal({
                             type="button"
                             onClick={handleSaveAbsensiOnly}
                             disabled={loading || isLocked}
-                            className="neu-btn neu-btn-primary btn-click w-full text-white font-bold py-3.5 min-h-[44px] rounded-2xl text-sm flex items-center justify-center gap-2 disabled:opacity-50"
+                            className="neu-btn neu-btn-primary btn-click w-full text-white font-bold py-2.5 sm:py-3.5 min-h-[44px] rounded-2xl text-sm flex items-center justify-center gap-2 disabled:opacity-50"
                           >
                             {loading ? 'Memproses...' : <><i className="fa-solid fa-save"></i> Simpan Absensi Siswa</>}
                           </button>
@@ -2807,7 +2807,7 @@ export default function GuruJurnal({
                         </div>
 
                         {/* 5. Keadaan Siswa (terdiri dari sub-kolom/sub-field: Jumlah, Hadir, Sakit, Izin, Alpa) */}
-                        <div className="p-4 neu-inset rounded-2xl space-y-3">
+                        <div className="p-3 sm:p-4 neu-inset rounded-2xl space-y-2.5 sm:space-y-3">
                           <div className="flex items-center justify-between flex-wrap gap-2">
                             <div className="text-[11px] font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-1.5">
                               <i className="fa-solid fa-users-check text-[#0F766E] dark:text-[#14B8A6]"></i> Keadaan Siswa
@@ -2820,7 +2820,7 @@ export default function GuruJurnal({
                               <i className="fa-solid fa-pen-to-square text-[10px]"></i> Kelola Absensi Per Siswa
                             </button>
                           </div>
-                          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5">
+                          <div className="grid grid-cols-5 gap-1.5 sm:gap-2.5">
                             <div>
                               <label className="block text-[10px] font-bold text-[#334155] dark:text-[#CBD5E1] mb-1 text-center">
                                 Jumlah
@@ -2907,7 +2907,7 @@ export default function GuruJurnal({
                 ) : (
                   <>
                     {/* Jurnal Kegiatan Fields */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="grid grid-cols-2 gap-2 sm:gap-3">
                       <div>
                         <label className="block text-[11px] font-bold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5 ml-1">Tanggal</label>
                         <input type="date" value={tanggal} onChange={e => setTanggal(e.target.value)} required className="neu-input font-num w-full px-3 py-2.5 min-h-[42px] text-sm rounded-xl text-[#0F172A] dark:text-[#F1F5F9]" />
@@ -3015,7 +3015,7 @@ export default function GuruJurnal({
                           <div className="space-y-2">
                             <label
                               htmlFor="jurnal-gallery-file-input"
-                              className="neu-inset border-2 border-dashed border-slate-400/50 dark:border-slate-600/50 hover:border-[#0F766E] dark:hover:border-[#14B8A6] rounded-2xl p-4 text-center cursor-pointer transition flex flex-col items-center justify-center min-h-[140px]"
+                              className="neu-inset border-2 border-dashed border-slate-400/50 dark:border-slate-600/50 hover:border-[#0F766E] dark:hover:border-[#14B8A6] rounded-2xl p-3 sm:p-4 text-center cursor-pointer transition flex flex-col items-center justify-center min-h-[100px] sm:min-h-[140px]"
                             >
                               <input
                                 id="jurnal-gallery-file-input"
@@ -3038,7 +3038,7 @@ export default function GuruJurnal({
                                 </div>
                               ) : (
                                 <div className="space-y-1.5 py-3">
-                                  <div className="w-10 h-10 mx-auto rounded-full neu-card-sm text-[#0F766E] dark:text-[#14B8A6] flex items-center justify-center text-lg">
+                                  <div className="w-8 h-8 sm:w-10 sm:h-10 mx-auto rounded-full neu-card-sm text-[#0F766E] dark:text-[#14B8A6] flex items-center justify-center text-base sm:text-lg">
                                     <i className="fa-solid fa-cloud-arrow-up"></i>
                                   </div>
                                   <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">
@@ -3333,7 +3333,7 @@ export default function GuruJurnal({
                     </div>
                     
                     <div className="pt-2">
-                        <button type="submit" disabled={loading || isLocked} className="neu-btn neu-btn-primary btn-click w-full text-white font-bold py-3.5 min-h-[44px] rounded-2xl text-sm flex items-center justify-center gap-2 disabled:opacity-50">
+                        <button type="submit" disabled={loading || isLocked} className="neu-btn neu-btn-primary btn-click w-full text-white font-bold py-2.5 sm:py-3.5 min-h-[44px] rounded-2xl text-sm flex items-center justify-center gap-2 disabled:opacity-50">
                             {loading ? 'Memproses...' : <><i className="fa-solid fa-save"></i> {tipeJurnal === 'Jurnal KBM' ? 'Simpan Jurnal KBM' : 'Simpan Jurnal'}</>}
                         </button>
                     </div>

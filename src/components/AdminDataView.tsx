@@ -2831,11 +2831,11 @@ export default function AdminDataView({ user, initialTab }: AdminDataViewProps) 
         />
 
         <div className="glass-card p-4 w-full max-w-full overflow-hidden">
-            <h2 className="text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9] mb-4 flex items-center gap-2">
+            <h2 className="text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9] mb-3 sm:mb-4 flex items-center gap-2">
               <i className="fa-solid fa-database text-[#0F766E] dark:text-teal-400"></i> Master Data
             </h2>
             {/* TABS */}
-            <div role="tablist" aria-label="Tab Data Master" className="flex overflow-x-auto custom-scroll gap-2 mb-4 p-1.5 max-w-full">
+            <div role="tablist" aria-label="Tab Data Master" className="flex overflow-x-auto custom-scroll gap-2 mb-3 sm:mb-4 p-1 sm:p-1.5 max-w-full">
                 {visibleTabs.map(tab => {
                   const isTabActive = normalizeAdminTab(activeTab) === normalizeAdminTab(tab.id);
                   return (
@@ -2921,7 +2921,7 @@ export default function AdminDataView({ user, initialTab }: AdminDataViewProps) 
               </div>
             )}
 
-            <div className="neu-inset rounded-2xl p-3 mb-4">
+            <div className="neu-inset rounded-2xl p-2.5 sm:p-3 mb-3 sm:mb-4">
                 <div className="flex flex-wrap sm:flex-nowrap justify-between items-center gap-2">
                     <span className="text-xs font-bold text-[#0F766E] dark:text-teal-300 uppercase truncate">Impor & Kelola Data</span>
                     <div className="flex flex-wrap sm:flex-nowrap gap-1.5 shrink-0 ml-auto sm:ml-0">
@@ -3221,7 +3221,7 @@ export default function AdminDataView({ user, initialTab }: AdminDataViewProps) 
             </div>
 
             {/* DATA GRID */}
-            <div id="master-list-area" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 min-h-[300px] content-start w-full max-w-full overflow-hidden">
+            <div id="master-list-area" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-4 min-h-[300px] content-start w-full max-w-full overflow-hidden">
                 {loading ? (
                   <div className="col-span-full flex flex-col items-center justify-center py-10 text-[#475569] dark:text-[#94A3B8]">
                     <i className="fa-solid fa-circle-notch fa-spin text-2xl mb-2 text-[#0F766E] dark:text-teal-400"></i>
@@ -3305,15 +3305,15 @@ export default function AdminDataView({ user, initialTab }: AdminDataViewProps) 
 
             {/* PAGINATION */}
             {!loading && filteredList.length > 0 && (
-              <div className="flex flex-wrap justify-between items-center gap-3 mt-5 pt-4 border-t border-slate-300/60 dark:border-slate-700/60">
+              <div className="flex flex-wrap justify-between items-center gap-3 mt-3.5 pt-3 sm:mt-5 sm:pt-4 border-t border-slate-300/60 dark:border-slate-700/60">
                   <span className="text-xs text-[#475569] dark:text-[#CBD5E1] font-medium font-num">
                     Ditampilkan: {page * ITEMS_PER_PAGE + 1} - {Math.min((page + 1) * ITEMS_PER_PAGE, filteredList.length)} dari Total {filteredList.length} Data
                   </span>
                   <div className="flex gap-2">
-                      <button type="button" aria-label="Halaman sebelumnya" disabled={page === 0} onClick={() => setPage(page - 1)} className="neu-btn btn-click w-11 h-11 flex items-center justify-center rounded-xl text-xs disabled:opacity-30 text-[#334155] dark:text-[#F1F5F9]">
+                      <button type="button" aria-label="Halaman sebelumnya" disabled={page === 0} onClick={() => setPage(page - 1)} className="neu-btn btn-click w-9 h-9 sm:w-11 sm:h-11 flex items-center justify-center rounded-xl text-xs disabled:opacity-30 text-[#334155] dark:text-[#F1F5F9]">
                         <i className="fa-solid fa-chevron-left"></i>
                       </button>
-                      <button type="button" aria-label="Halaman berikutnya" disabled={page >= totalPages - 1} onClick={() => setPage(page + 1)} className="neu-btn btn-click w-11 h-11 flex items-center justify-center rounded-xl text-xs disabled:opacity-30 text-[#334155] dark:text-[#F1F5F9]">
+                      <button type="button" aria-label="Halaman berikutnya" disabled={page >= totalPages - 1} onClick={() => setPage(page + 1)} className="neu-btn btn-click w-9 h-9 sm:w-11 sm:h-11 flex items-center justify-center rounded-xl text-xs disabled:opacity-30 text-[#334155] dark:text-[#F1F5F9]">
                         <i className="fa-solid fa-chevron-right"></i>
                       </button>
                   </div>

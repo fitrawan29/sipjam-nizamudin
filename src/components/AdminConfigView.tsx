@@ -740,8 +740,8 @@ export default function AdminConfigView({
 
   return (
     <section id="view-admin-config" className="view-section fade-in">
-        <div className="neu-card p-4 sm:p-5">
-            <div className="flex flex-wrap justify-between items-center mb-5 gap-2">
+        <div className="neu-card p-3 sm:p-5">
+            <div className="flex flex-wrap justify-between items-center mb-3 sm:mb-5 gap-2">
               <h2 className="text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
                 <i className="fa-solid fa-gears text-[#0F766E] dark:text-[#14B8A6] text-sm"></i> Konfigurasi Sistem
               </h2>
@@ -758,7 +758,7 @@ export default function AdminConfigView({
               items={tabs}
               activeTab={activeTab}
               onTabChange={setActiveTab}
-              className="mb-5 px-2 py-2"
+              className="mb-3 sm:mb-5 px-2 py-2"
               ariaLabel="Kategori Konfigurasi Sistem"
             />
 
@@ -770,7 +770,7 @@ export default function AdminConfigView({
             <form onSubmit={handleSave} noValidate className={activeTab === 'backup' ? 'hidden' : 'space-y-4'}>
               {/* TAB 1: UMUM & KALENDER */}
               <div className={activeTab === 'umum' ? 'space-y-4' : 'hidden'}>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-2 sm:gap-3">
                     <div>
                       <label className="block text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] mb-1 ml-1">TAHUN AJARAN</label>
                       <input type="text" name="tahun_ajaran" value={config.tahun_ajaran} onChange={handleChange} required className="neu-input font-num w-full px-3 py-2.5 min-h-[40px] text-xs rounded-xl text-[#0F172A] dark:text-[#F1F5F9]" />
@@ -783,9 +783,9 @@ export default function AdminConfigView({
                       </select>
                     </div>
                 </div>
-                <div className="neu-inset rounded-2xl p-4">
+                <div className="neu-inset rounded-2xl p-3 sm:p-4">
                     <h3 className="text-xs font-bold text-[#0F766E] dark:text-teal-300 mb-3 uppercase flex items-center gap-2"><i className="fa-regular fa-calendar text-xs"></i> Waktu Efektif</h3>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+                    <div className="grid grid-cols-2 gap-2 sm:gap-3 mb-3">
                         <div><label className="block text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9] mb-1">Mulai Sem.</label><input type="date" name="waktu_efektif_mulai" value={config.waktu_efektif_mulai} onChange={handleChange} required className="neu-input font-num w-full px-3 py-2 min-h-[40px] rounded-xl text-xs text-[#0F172A] dark:text-[#F1F5F9]" /></div>
                         <div><label className="block text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9] mb-1">Akhir Sem.</label><input type="date" name="waktu_efektif_akhir" value={config.waktu_efektif_akhir} onChange={handleChange} required className="neu-input font-num w-full px-3 py-2 min-h-[40px] rounded-xl text-xs text-[#0F172A] dark:text-[#F1F5F9]" /></div>
                     </div>
@@ -806,7 +806,7 @@ export default function AdminConfigView({
                       </p>
                     </div>
                 </div>
-                <div className="neu-inset rounded-2xl p-4">
+                <div className="neu-inset rounded-2xl p-3 sm:p-4">
                     <h3 className="text-xs font-bold text-[#0F766E] dark:text-teal-300 mb-3 uppercase flex items-center gap-2">
                       <i className="fa-brands fa-google-drive text-xs"></i> Integrasi Google Drive & Upload File
                     </h3>
@@ -836,14 +836,14 @@ export default function AdminConfigView({
 
               {/* TAB 2: JAM KERJA & GPS */}
               <div className={activeTab === 'jam_kerja' ? 'space-y-4' : 'hidden'}>
-                <div className="neu-inset rounded-2xl p-4">
+                <div className="neu-inset rounded-2xl p-3 sm:p-4">
                     <h3 className="text-xs font-bold text-amber-700 dark:text-amber-300 mb-3 uppercase flex items-center gap-2"><i className="fa-regular fa-clock text-xs"></i> Pengaturan Jam Presensi</h3>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3 mb-3">
                         <div><label className="block text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9] mb-1">Datang Buka</label><input type="time" name="jam_datang_mulai" value={config.jam_datang_mulai || ''} onChange={handleChange} required className="neu-input font-num w-full px-2.5 py-2 min-h-[40px] rounded-xl text-xs text-[#0F172A] dark:text-[#F1F5F9]" /></div>
                         <div><label className="block text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9] mb-1">Batas Terlambat</label><input type="time" name="jam_datang_batas" value={config.jam_datang_batas || ''} onChange={handleChange} required className="neu-input font-num w-full px-2.5 py-2 min-h-[40px] rounded-xl text-xs text-[#0F172A] dark:text-[#F1F5F9]" /></div>
                         <div><label className="block text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9] mb-1">Datang Tutup</label><input type="time" name="jam_datang_akhir" value={config.jam_datang_akhir || ''} onChange={handleChange} required className="neu-input font-num w-full px-2.5 py-2 min-h-[40px] rounded-xl text-xs text-[#0F172A] dark:text-[#F1F5F9]" /></div>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3">
                         <div><label className="block text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9] mb-1">Pulang Buka</label><input type="time" name="jam_pulang_mulai" value={config.jam_pulang_mulai || ''} onChange={handleChange} required className="neu-input font-num w-full px-2.5 py-2 min-h-[40px] rounded-xl text-xs text-[#0F172A] dark:text-[#F1F5F9]" /></div>
                         <div>
                           <label className="block text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9] mb-1">
@@ -942,7 +942,7 @@ export default function AdminConfigView({
                     </p>
                 </div>
 
-                <div className="neu-inset rounded-2xl p-4">
+                <div className="neu-inset rounded-2xl p-3 sm:p-4">
                     <div className="flex flex-wrap justify-between items-center mb-3 gap-2">
                         <h3 className="text-xs font-bold text-[#0F766E] dark:text-teal-300 uppercase flex items-center gap-2">
                           <i className="fa-solid fa-location-dot text-xs"></i> Kordinat GPS Absensi
@@ -955,7 +955,7 @@ export default function AdminConfigView({
                           <i className="fa-solid fa-crosshairs text-xs"></i> Deteksi Lokasi Saat Ini
                         </button>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3">
                         <div>
                             <label className="block text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9] mb-1">Latitude</label>
                             <input type="text" name="gps_lat" value={config.gps_lat} onChange={handleChange} required className="neu-input font-num w-full px-2.5 py-2 min-h-[40px] rounded-xl text-xs text-[#0F172A] dark:text-[#F1F5F9]" />
@@ -974,7 +974,7 @@ export default function AdminConfigView({
 
               {/* TAB 3: KOP & PEJABAT */}
               <div className={activeTab === 'kop' ? 'space-y-4' : 'hidden'}>
-                <div className="neu-inset rounded-2xl p-4">
+                <div className="neu-inset rounded-2xl p-3 sm:p-4">
                     <h3 className="text-xs font-bold text-[#0F766E] dark:text-teal-300 mb-3 uppercase flex items-center gap-2"><i className="fa-solid fa-print text-xs"></i> Pengaturan Kop Surat</h3>
                     <div className="space-y-2.5">
                         <div><label className="block text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9] mb-0.5">Nama Yayasan</label><input type="text" name="kop_yayasan" value={config.kop_yayasan} onChange={handleChange} className="neu-input w-full px-2.5 py-2 min-h-[40px] rounded-xl text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]" placeholder="Contoh: YAYASAN NIZAMUDIN" /></div>
@@ -1077,7 +1077,7 @@ export default function AdminConfigView({
                         </div>
                     </div>
                 </div>
-                <div className="neu-inset rounded-2xl p-4">
+                <div className="neu-inset rounded-2xl p-3 sm:p-4">
                     <h3 className="text-xs font-bold text-[#0F766E] dark:text-teal-300 mb-3 uppercase flex items-center gap-2"><i className="fa-solid fa-signature text-xs"></i> Tanda Tangan Laporan & {formatKepalaSekolahLabel(config.status_kepala_sekolah)}</h3>
                     
                     {/* Penunjukan Akun Kepala Sekolah */}
@@ -1125,7 +1125,7 @@ export default function AdminConfigView({
                         </p>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+                    <div className="grid grid-cols-2 gap-2 sm:gap-3 mb-3">
                         <div>
                             <label className="block text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9] mb-1">
                               {config.status_kepala_sekolah && config.status_kepala_sekolah !== 'Definitif' ? `Nama ${formatKepalaSekolahLabel(config.status_kepala_sekolah)}` : 'Nama Kepala Sekolah'}
@@ -1251,7 +1251,7 @@ export default function AdminConfigView({
                           <i className="fa-solid fa-user-gear text-xs text-[#0F766E] dark:text-teal-400"></i>
                           Pengecualian Kehadiran Guru
                         </h4>
-                        <div className="grid grid-cols-1 xs:grid-cols-3 sm:flex sm:flex-wrap items-center gap-2">
+                        <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2">
                           <button
                             type="button"
                             onClick={() => {
@@ -1297,7 +1297,7 @@ export default function AdminConfigView({
                             <button
                               type="button"
                               onClick={() => setAttendanceFilterTab('all')}
-                              className={`min-h-[40px] px-3 py-1.5 rounded-lg transition whitespace-nowrap ${
+                              className={`min-h-[34px] sm:min-h-[40px] px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg transition whitespace-nowrap ${
                                 attendanceFilterTab === 'all'
                                   ? 'neu-btn-primary text-white font-bold'
                                   : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white'
@@ -1308,7 +1308,7 @@ export default function AdminConfigView({
                             <button
                               type="button"
                               onClick={() => setAttendanceFilterTab('setiap_hari')}
-                              className={`min-h-[40px] px-3 py-1.5 rounded-lg transition whitespace-nowrap ${
+                              className={`min-h-[34px] sm:min-h-[40px] px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg transition whitespace-nowrap ${
                                 attendanceFilterTab === 'setiap_hari'
                                   ? 'neu-inset text-sky-700 dark:text-sky-300 font-bold'
                                   : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white'
@@ -1319,7 +1319,7 @@ export default function AdminConfigView({
                             <button
                               type="button"
                               onClick={() => setAttendanceFilterTab('hanya_kbm')}
-                              className={`min-h-[40px] px-3 py-1.5 rounded-lg transition whitespace-nowrap ${
+                              className={`min-h-[34px] sm:min-h-[40px] px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg transition whitespace-nowrap ${
                                 attendanceFilterTab === 'hanya_kbm'
                                   ? 'neu-inset text-[#0F766E] dark:text-teal-300 font-bold'
                                   : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white'
@@ -1335,7 +1335,7 @@ export default function AdminConfigView({
                                 key={role}
                                 type="button"
                                 onClick={() => setRoleFilterTab(role)}
-                                className={`min-h-[40px] px-2.5 py-1.5 rounded-lg transition whitespace-nowrap ${
+                                className={`min-h-[34px] sm:min-h-[40px] px-2.5 py-1 sm:py-1.5 rounded-lg transition whitespace-nowrap ${
                                   roleFilterTab === role
                                     ? 'neu-btn-primary text-white font-bold'
                                     : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white'

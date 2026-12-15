@@ -209,39 +209,39 @@ export default function AnalitikView({ user }: { user: any }) {
 
   return (
     <section id="view-analitik" className="view-section fade-in">
-        <div className="glass-card p-4 sm:p-5 rounded-3xl">
-            <div className="flex justify-between items-center mb-4">
-                <h2 className="text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
+        <div className="glass-card p-3 sm:p-5 rounded-2xl sm:rounded-3xl">
+            <div className="flex justify-between items-center mb-3 sm:mb-4">
+                <h2 className="text-base sm:text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
                   <i className="fa-solid fa-chart-pie text-[#0F766E] dark:text-teal-400"></i> Dasbor Analitik
                 </h2>
             </div>
-            <div className="neu-inset p-3 rounded-2xl mb-4 flex gap-2.5">
+            <div className="neu-inset p-2.5 sm:p-3 rounded-2xl mb-3 sm:mb-4 flex gap-2 sm:gap-2.5">
                 <input type="month" aria-label="Pilih bulan statistik" value={bulan} onChange={e => setBulan(e.target.value)} className="flex-grow px-3 py-2 min-h-[40px] text-sm rounded-xl input-premium text-[#0F172A] dark:text-[#F1F5F9]" />
                 <button type="button" aria-label="Proses statistik analitik" onClick={loadAnalitik} disabled={loading} className="neu-btn neu-btn-primary btn-click text-white px-4 min-h-[40px] rounded-xl text-xs font-bold transition disabled:opacity-50">
                   {loading ? <i className="fa-solid fa-circle-notch fa-spin"></i> : <i className="fa-solid fa-rotate-right"></i>}
                 </button>
             </div>
-            <div className="neu-card-sm rounded-2xl p-4 mb-5">
-                <div className="flex justify-between items-center mb-4">
+            <div className="neu-card-sm rounded-2xl p-3 sm:p-4 mb-3.5 sm:mb-5">
+                <div className="flex justify-between items-center mb-3 sm:mb-4">
                     <h3 className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">Statistik Global (Bulan Ini)</h3>
                     <span className="text-[10px] text-[#475569] dark:text-[#94A3B8] italic">Data terverifikasi</span>
                 </div>
                 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
-                  <div className="neu-inset p-3 rounded-xl text-center">
-                    <div className="text-2xl font-black font-num text-[#0F766E] dark:text-teal-400">{stats.hadir}</div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 mb-3.5 sm:mb-5">
+                  <div className="neu-inset p-2.5 sm:p-3 rounded-xl text-center">
+                    <div className="text-xl sm:text-2xl font-black font-num text-[#0F766E] dark:text-teal-400">{stats.hadir}</div>
                     <div className="text-[9px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wide mt-1">Total Hadir</div>
                   </div>
-                  <div className="neu-inset p-3 rounded-xl text-center">
-                    <div className="text-2xl font-black font-num text-sky-700 dark:text-sky-400">{stats.jurnal}</div>
+                  <div className="neu-inset p-2.5 sm:p-3 rounded-xl text-center">
+                    <div className="text-xl sm:text-2xl font-black font-num text-sky-700 dark:text-sky-400">{stats.jurnal}</div>
                     <div className="text-[9px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wide mt-1">Total Jurnal</div>
                   </div>
-                  <div className="neu-inset p-3 rounded-xl text-center">
-                    <div className="text-2xl font-black font-num text-emerald-700 dark:text-emerald-400">{stats.piket}</div>
+                  <div className="neu-inset p-2.5 sm:p-3 rounded-xl text-center">
+                    <div className="text-xl sm:text-2xl font-black font-num text-emerald-700 dark:text-emerald-400">{stats.piket}</div>
                     <div className="text-[9px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wide mt-1">Total Piket</div>
                   </div>
-                  <div className="neu-inset p-3 rounded-xl text-center">
-                    <div className="text-2xl font-black font-num text-[#D97706] dark:text-amber-400">{stats.dinasLuar}</div>
+                  <div className="neu-inset p-2.5 sm:p-3 rounded-xl text-center">
+                    <div className="text-xl sm:text-2xl font-black font-num text-[#D97706] dark:text-amber-400">{stats.dinasLuar}</div>
                     <div className="text-[9px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wide mt-1">Dinas Luar</div>
                   </div>
                 </div>
@@ -286,7 +286,7 @@ export default function AnalitikView({ user }: { user: any }) {
                       Formula: Hadir×10 + Piket×10 + Jurnal×5 + Dinas×5
                     </span>
                 </div>
-                <div id="leaderboard-list" className="grid grid-cols-1 md:grid-cols-2 gap-3 min-h-[150px]">
+                <div id="leaderboard-list" className="grid grid-cols-1 md:grid-cols-2 gap-2 sm:gap-3 min-h-[150px]">
                     {!leaderboard && !loading && (
                       <div className="text-center py-5 text-xs text-[#475569] italic dark:text-[#94A3B8] col-span-full">Pilih bulan dan klik proses...</div>
                     )}
@@ -294,8 +294,8 @@ export default function AnalitikView({ user }: { user: any }) {
                       <div className="text-center py-5 text-xs text-[#475569] italic dark:text-[#94A3B8] col-span-full">Belum ada data untuk bulan ini.</div>
                     )}
                     {leaderboard?.map((l: any, i: number) => (
-                      <div key={i} className="flex items-center gap-3 neu-card-sm p-3 rounded-2xl">
-                        <div className={`w-8 h-8 rounded-full neu-inset flex items-center justify-center font-black font-num text-xs shrink-0 ${
+                      <div key={i} className="flex items-center gap-2.5 sm:gap-3 neu-card-sm p-2.5 sm:p-3 rounded-2xl">
+                        <div className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full neu-inset flex items-center justify-center font-black font-num text-xs shrink-0 ${
                           i === 0 ? 'text-[#D97706] dark:text-amber-400' :
                           i === 1 ? 'text-[#334155] dark:text-[#CBD5E1]' :
                           i === 2 ? 'text-amber-700 dark:text-amber-500' :

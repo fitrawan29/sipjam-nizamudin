@@ -256,7 +256,7 @@ export default function AdminBackupView({ user }: { user: any }) {
         </button>
       </div>
 
-      <div className="neu-inset p-4 rounded-2xl mb-4 text-center">
+      <div className="neu-inset p-3 sm:p-4 rounded-2xl text-center">
         <h3 className="text-xs font-bold text-[#0F766E] dark:text-teal-300 mb-2">
           Lakukan Backup &amp; Restore
         </h3>
@@ -275,7 +275,7 @@ export default function AdminBackupView({ user }: { user: any }) {
             type="number"
             value={tahun}
             onChange={(e) => setTahun(e.target.value)}
-            className="w-full sm:w-24 px-3 py-2.5 text-sm rounded-xl input-premium font-num text-center text-[#0F172A] dark:text-[#F1F5F9]"
+            className="w-full sm:w-24 px-3 py-2 sm:py-2.5 text-sm rounded-xl input-premium font-num text-center text-[#0F172A] dark:text-[#F1F5F9]"
             placeholder="Tahun"
           />
           <div className="flex gap-2 flex-grow">
@@ -283,7 +283,7 @@ export default function AdminBackupView({ user }: { user: any }) {
               type="button"
               onClick={handleBackup}
               disabled={loading}
-              className="neu-btn neu-btn-primary btn-click flex-1 text-white py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition disabled:opacity-50"
+              className="neu-btn neu-btn-primary btn-click flex-1 text-white py-2 sm:py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition disabled:opacity-50"
             >
               {loading ? (
                 'Proses...'
@@ -297,7 +297,7 @@ export default function AdminBackupView({ user }: { user: any }) {
               type="button"
               onClick={handleTriggerRestore}
               disabled={loading}
-              className="neu-btn btn-click flex-1 text-[#0F766E] dark:text-teal-300 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition disabled:opacity-50"
+              className="neu-btn btn-click flex-1 text-[#0F766E] dark:text-teal-300 py-2 sm:py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition disabled:opacity-50"
             >
               {loading ? (
                 'Proses...'
@@ -311,7 +311,7 @@ export default function AdminBackupView({ user }: { user: any }) {
         </div>
       </div>
 
-      <div className="neu-inset border border-amber-500/25 p-4 rounded-2xl mb-4 text-center">
+      <div className="neu-inset border border-amber-500/25 p-3 sm:p-4 rounded-2xl text-center">
         <h3 className="text-xs font-bold text-amber-800 dark:text-amber-300 mb-1.5">
           <i className="fa-solid fa-broom mr-1"></i> Arsipkan &amp; Pangkas Data Tahun Lalu
         </h3>
@@ -344,7 +344,7 @@ export default function AdminBackupView({ user }: { user: any }) {
             riwayat.map((item) => (
               <div
                 key={item.id}
-                className="neu-card-sm p-3 rounded-xl flex flex-col gap-2"
+                className="neu-card-sm p-2.5 sm:p-3 rounded-xl flex flex-col gap-2"
               >
                 <div className="flex justify-between items-start">
                   <div className="space-y-0.5">

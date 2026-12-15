@@ -322,12 +322,12 @@ export default function InformasiView({ user, setView: _setView }: { user: any; 
 
   return (
     <section id="view-informasi" className="view-section page-enter">
-      <div className="glass-card p-4 sm:p-6 mb-6 rounded-3xl">
+      <div className="glass-card p-3 sm:p-6 mb-4 sm:mb-6 rounded-2xl sm:rounded-3xl">
         {/* Header Title & Actions */}
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-5 border-b border-slate-300/60 dark:border-slate-700/60 pb-4">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2.5 sm:gap-4 mb-3 sm:mb-5 border-b border-slate-300/60 dark:border-slate-700/60 pb-3 sm:pb-4">
           <div>
-            <h2 className="text-xl font-black text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
-              <span className="w-9 h-9 rounded-xl neu-inset text-[#0F766E] dark:text-teal-400 flex items-center justify-center">
+            <h2 className="text-base sm:text-xl font-black text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
+              <span className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl neu-inset text-[#0F766E] dark:text-teal-400 flex items-center justify-center">
                 <i className="fa-solid fa-bullhorn text-sm"></i>
               </span>
               Pusat Informasi & Siaran
@@ -359,7 +359,7 @@ export default function InformasiView({ user, setView: _setView }: { user: any; 
         </div>
 
         {/* Search & Audience Filters */}
-        <div className="flex flex-col md:flex-row gap-3 mb-6">
+        <div className="flex flex-col md:flex-row gap-2.5 sm:gap-3 mb-3.5 sm:mb-6">
           <div className="relative flex-1">
             <i className="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-[#475569] dark:text-[#94A3B8] text-xs"></i>
             <input
@@ -391,13 +391,13 @@ export default function InformasiView({ user, setView: _setView }: { user: any; 
 
         {/* Feed List */}
         {loading ? (
-          <div className="text-center py-16 text-[#475569] dark:text-[#94A3B8] text-xs">
+          <div className="text-center py-10 sm:py-16 text-[#475569] dark:text-[#94A3B8] text-xs">
             <i className="fa-solid fa-circle-notch fa-spin text-2xl text-[#0F766E] dark:text-teal-400 mb-2 block"></i>
             Memuat siaran dan pengumuman...
           </div>
         ) : filteredList.length === 0 ? (
-          <div className="text-center py-16 neu-inset rounded-2xl">
-            <div className="w-12 h-12 rounded-full neu-card-sm text-[#475569] dark:text-[#94A3B8] flex items-center justify-center mx-auto mb-3 text-lg">
+          <div className="text-center py-10 sm:py-16 neu-inset rounded-2xl">
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full neu-card-sm text-[#475569] dark:text-[#94A3B8] flex items-center justify-center mx-auto mb-3 text-lg">
               <i className="fa-solid fa-bullhorn"></i>
             </div>
             <p className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">Belum ada pengumuman untuk sasaran ini</p>
@@ -406,7 +406,7 @@ export default function InformasiView({ user, setView: _setView }: { user: any; 
             </p>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="space-y-2.5 sm:space-y-4">
             {filteredList.map(p => {
               const responses = tanggapanMap[p.id] || [];
               const isTwoWay = p.mode === 'Dua Arah';
@@ -415,7 +415,7 @@ export default function InformasiView({ user, setView: _setView }: { user: any; 
               return (
                 <article
                   key={p.id}
-                  className={`card-interactive rounded-2xl transition-all p-4 sm:p-5 relative ${
+                  className={`card-interactive rounded-2xl transition-all p-3 sm:p-5 relative ${
                     p.is_pinned
                       ? 'neu-card-sm ring-2 ring-amber-500/40'
                       : 'neu-card-sm'
@@ -648,7 +648,7 @@ export default function InformasiView({ user, setView: _setView }: { user: any; 
             aria-modal="true"
             aria-label={modalMode === 'create' ? 'Buat Siaran / Pengumuman Baru' : 'Edit Siaran Pengumuman'}
             onClick={(e) => e.stopPropagation()}
-            className="neu-card bg-[#E6ECF2] dark:bg-[#1F242D] rounded-3xl w-full max-w-lg p-5 sm:p-6 modal-pop max-h-[90dvh] overflow-y-auto custom-scroll"
+            className="neu-card bg-[#E6ECF2] dark:bg-[#1F242D] rounded-3xl w-full max-w-lg p-4 sm:p-6 modal-pop max-h-[90dvh] overflow-y-auto custom-scroll"
           >
             <div className="flex justify-between items-center pb-3 border-b border-slate-300/60 dark:border-slate-700/60 mb-4">
               <h3 className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
@@ -680,7 +680,7 @@ export default function InformasiView({ user, setView: _setView }: { user: any; 
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
                 <div>
                   <label className="block text-[11px] font-bold text-[#334155] dark:text-[#CBD5E1] mb-1">
                     Sasaran Audiens

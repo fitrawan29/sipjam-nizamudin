@@ -282,9 +282,9 @@ export default function HistoryView({
 
   return (
     <Wrapper {...wrapperProps}>
-        <div className="glass-card p-4 sm:p-5 rounded-3xl">
-            <div className="flex justify-between items-center mb-4">
-                <h2 className="text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
+        <div className="glass-card p-3 sm:p-5 rounded-2xl sm:rounded-3xl">
+            <div className="flex justify-between items-center mb-3 sm:mb-4">
+                <h2 className="text-base sm:text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-2">
                   <i className="fa-solid fa-clipboard-list text-[#0F766E] dark:text-teal-400"></i> Riwayat Anda
                 </h2>
                 <button
@@ -292,19 +292,19 @@ export default function HistoryView({
                   onClick={loadData}
                   aria-label="Muat Ulang Riwayat"
                   title="Muat Ulang Riwayat"
-                  className="neu-btn btn-click w-11 h-11 rounded-2xl text-xs font-bold text-[#334155] dark:text-[#F1F5F9]"
+                  className="neu-btn btn-click w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl text-xs font-bold text-[#334155] dark:text-[#F1F5F9]"
                 >
                   <i className={`fa-solid fa-rotate-right ${loading ? 'animate-spin' : ''}`}></i>
                 </button>
             </div>
             {!hideTabSwitch && (
-              <div role="tablist" aria-label="Kategori Riwayat" className="flex gap-2 p-2 neu-inset rounded-2xl mb-4">
+              <div role="tablist" aria-label="Kategori Riwayat" className="flex gap-1.5 sm:gap-2 p-1.5 sm:p-2 neu-inset rounded-2xl mb-3 sm:mb-4">
                 <button 
                   type="button"
                   role="tab"
                   aria-selected={activeTab === 'presensi'}
                   onClick={() => { setActiveTab('presensi'); setPage(0); setFilterBulan(''); setDataList([]); }} 
-                  className={`btn-click flex-1 min-h-[44px] text-xs font-bold py-2 rounded-xl transition-all ${activeTab === 'presensi' ? 'neu-btn neu-btn-primary text-white' : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'}`}
+                  className={`btn-click flex-1 min-h-[36px] sm:min-h-[44px] text-xs font-bold py-1.5 sm:py-2 rounded-xl transition-all ${activeTab === 'presensi' ? 'neu-btn neu-btn-primary text-white' : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'}`}
                 >
                   Presensi
                 </button>
@@ -313,29 +313,29 @@ export default function HistoryView({
                   role="tab"
                   aria-selected={activeTab === 'jurnal'}
                   onClick={() => { setActiveTab('jurnal'); setPage(0); setFilterBulan(''); setDataList([]); }} 
-                  className={`btn-click flex-1 min-h-[44px] text-xs font-bold py-2 rounded-xl transition-all ${activeTab === 'jurnal' ? 'neu-btn neu-btn-primary text-white' : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'}`}
+                  className={`btn-click flex-1 min-h-[36px] sm:min-h-[44px] text-xs font-bold py-1.5 sm:py-2 rounded-xl transition-all ${activeTab === 'jurnal' ? 'neu-btn neu-btn-primary text-white' : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'}`}
                 >
                   Jurnal
                 </button>
               </div>
             )}
-            <div className="relative mb-4 flex flex-wrap items-center gap-2">
-                <div className="relative flex-1 min-w-[200px]">
-                  <i className="fa-solid fa-search absolute left-3.5 top-3.5 text-[#475569] dark:text-[#94A3B8] text-xs"></i>
+            <div className="relative mb-3 sm:mb-4 flex flex-wrap items-center gap-2">
+                <div className="relative flex-1 min-w-[140px] sm:min-w-[200px]">
+                  <i className="fa-solid fa-search absolute left-3 sm:left-3.5 top-2.5 sm:top-3.5 text-[#475569] dark:text-[#94A3B8] text-xs"></i>
                   <input 
                     type="text" 
                     value={search} 
                     onChange={e => { setSearch(e.target.value); setPage(0); }} 
                     placeholder={`Cari riwayat ${activeTab}...`}
                     aria-label={`Cari riwayat ${activeTab}`}
-                    className="w-full pl-9 pr-4 py-2.5 min-h-[44px] text-xs rounded-xl input-premium text-[#0F172A] dark:text-[#F1F5F9]" 
+                    className="w-full pl-9 pr-4 py-2 sm:py-2.5 min-h-[36px] sm:min-h-[44px] text-xs rounded-xl input-premium text-[#0F172A] dark:text-[#F1F5F9]" 
                   />
                 </div>
                 {search && (
                   <button
                     type="button"
                     onClick={() => { setSearch(''); setPage(0); }}
-                    className="neu-btn px-3.5 py-2 min-h-[44px] text-xs rounded-xl text-[#334155] dark:text-[#F1F5F9] font-semibold shrink-0"
+                    className="neu-btn px-3 sm:px-3.5 py-1.5 sm:py-2 min-h-[36px] sm:min-h-[44px] text-xs rounded-xl text-[#334155] dark:text-[#F1F5F9] font-semibold shrink-0"
                   >
                     Reset
                   </button>
@@ -347,7 +347,7 @@ export default function HistoryView({
                       value={filterBulan} 
                       onChange={e => { setFilterBulan(e.target.value); setPage(0); }} 
                       aria-label="Filter Berdasarkan Bulan Presensi"
-                      className="px-3 py-2 min-h-[44px] text-xs rounded-xl input-premium text-[#0F172A] dark:text-[#F1F5F9] font-semibold cursor-pointer"
+                      className="px-2.5 sm:px-3 py-1.5 sm:py-2 min-h-[36px] sm:min-h-[44px] text-xs rounded-xl input-premium text-[#0F172A] dark:text-[#F1F5F9] font-semibold cursor-pointer"
                       title="Filter Berdasarkan Bulan Presensi"
                     />
                     {filterBulan && (
@@ -355,7 +355,7 @@ export default function HistoryView({
                         type="button"
                         onClick={() => { setFilterBulan(''); setPage(0); }}
                         aria-label="Reset Filter Bulan"
-                        className="neu-btn w-11 h-11 text-xs rounded-xl text-[#334155] dark:text-[#F1F5F9] font-semibold transition"
+                        className="neu-btn w-9 h-9 sm:w-11 sm:h-11 text-xs rounded-xl text-[#334155] dark:text-[#F1F5F9] font-semibold transition"
                         title="Reset Filter Bulan"
                       >
                         <i className="fa-solid fa-xmark"></i>
@@ -369,7 +369,7 @@ export default function HistoryView({
                     <i className="fa-solid fa-circle-exclamation mr-1"></i> Gagal memuat data: {errorMsg}
                 </div>
             )}
-            <div id="hist-list-area" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 min-h-[300px] content-start">
+            <div id="hist-list-area" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-4 min-h-[300px] content-start">
               {loading && dataList.length === 0 ? (
                 <div className="col-span-full text-center py-10 text-[#475569] dark:text-[#94A3B8] text-xs italic">Memuat data...</div>
               ) : (activeTab === 'presensi' ? (
@@ -384,7 +384,7 @@ export default function HistoryView({
                     const datang = item.datang;
                     const pulang = item.pulang;
                     return (
-                      <div key={date} className="neu-card-sm p-3.5 rounded-2xl flex flex-col justify-between gap-3 transition">
+                      <div key={date} className="neu-card-sm p-3 sm:p-3.5 rounded-2xl flex flex-col justify-between gap-2.5 sm:gap-3 transition">
                         <h3 className="text-xs font-bold font-num text-[#0F172A] dark:text-[#F1F5F9] border-b border-slate-300/60 dark:border-slate-700/60 pb-2">{date}</h3>
                         <div className="space-y-2">
                           {renderPresensiSlot('Presensi Datang', 'text-[#0F766E] dark:text-teal-400', datang)}
@@ -414,7 +414,7 @@ export default function HistoryView({
                 </div>
               ) : (
                 paginatedData.map((item: any) => (
-                  <div key={item.id} className="neu-card-sm p-3.5 rounded-2xl flex flex-col justify-between gap-2 transition">
+                  <div key={item.id} className="neu-card-sm p-3 sm:p-3.5 rounded-2xl flex flex-col justify-between gap-2 transition">
                     <>
                       {/* Jurnal Content */}
                       <div className="space-y-1.5">
@@ -496,7 +496,7 @@ export default function HistoryView({
                 ))
               ))}
             </div>
-            <div className="flex flex-wrap justify-between items-center gap-2 mt-5 pt-4 border-t border-slate-300/60 dark:border-slate-700/60">
+            <div className="flex flex-wrap justify-between items-center gap-2 mt-3.5 pt-3 sm:mt-5 sm:pt-4 border-t border-slate-300/60 dark:border-slate-700/60">
                 <span className="text-[10px] font-num text-[#475569] dark:text-[#94A3B8] font-medium">
                   Menampilkan {totalCount > 0 ? page * ITEMS_PER_PAGE + 1 : 0} - {Math.min((page + 1) * ITEMS_PER_PAGE, totalCount)} dari {totalCount} Data
                 </span>
@@ -506,7 +506,7 @@ export default function HistoryView({
                       disabled={page === 0}
                       aria-label="Halaman Sebelumnya"
                       onClick={() => setPage(Math.max(0, page - 1))}
-                      className="neu-btn btn-click w-11 h-11 flex items-center justify-center rounded-xl text-xs disabled:opacity-30 text-[#334155] dark:text-[#F1F5F9]">
+                      className="neu-btn btn-click w-9 h-9 sm:w-11 sm:h-11 flex items-center justify-center rounded-xl text-xs disabled:opacity-30 text-[#334155] dark:text-[#F1F5F9]">
                       <i className="fa-solid fa-chevron-left"></i>
                     </button>
                     <button 
@@ -514,7 +514,7 @@ export default function HistoryView({
                       disabled={page >= totalPages - 1}
                       aria-label="Halaman Berikutnya"
                       onClick={() => setPage(Math.min(totalPages - 1, page + 1))}
-                      className="neu-btn btn-click w-11 h-11 flex items-center justify-center rounded-xl text-xs disabled:opacity-30 text-[#334155] dark:text-[#F1F5F9]">
+                      className="neu-btn btn-click w-9 h-9 sm:w-11 sm:h-11 flex items-center justify-center rounded-xl text-xs disabled:opacity-30 text-[#334155] dark:text-[#F1F5F9]">
                       <i className="fa-solid fa-chevron-right"></i>
                     </button>
                 </div>

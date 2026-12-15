@@ -1066,7 +1066,7 @@ export default function RekapSiswaView({
 
   return (
     <section id="view-rekap-siswa" className="view-section fade-in">
-        <div className="clay-card p-4 sm:p-5 rounded-3xl">
+        <div className="clay-card p-3 sm:p-5 rounded-2xl sm:rounded-3xl">
             {isGlobalReadOnly && (
               <div data-testid="readonly-notice" className="mb-4 p-3 neu-inset border border-amber-500/25 rounded-xl flex items-center gap-2 text-xs text-amber-800 dark:text-amber-200 no-print">
                 <i className="fa-solid fa-eye text-[#D97706] dark:text-amber-400 text-sm"></i>
@@ -1108,7 +1108,7 @@ export default function RekapSiswaView({
             </div>
 
             {/* TAB NAVIGATION: Dedicated Panel / Tab for Presensi Gerbang Piket vs Rekap Absen Siswa */}
-            <div role="tablist" aria-label="Tab Rekapitulasi Siswa" className="inline-flex flex-wrap items-center gap-2 neu-inset p-1.5 rounded-2xl mb-5 no-print">
+            <div role="tablist" aria-label="Tab Rekapitulasi Siswa" className="inline-flex flex-wrap items-center gap-1.5 sm:gap-2 neu-inset p-1.5 rounded-2xl mb-3 sm:mb-5 no-print">
               <button
                 type="button"
                 role="tab"
@@ -1142,10 +1142,10 @@ export default function RekapSiswaView({
 
             {/* WALI KELAS BANNER & TOGGLE */}
             {waliKelasList.length > 0 && (
-              <div className="clay-card clay-card-mint p-4 rounded-3xl mb-5 no-print">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <span className="w-10 h-10 rounded-xl neu-inset text-[#0F766E] dark:text-teal-400 flex items-center justify-center text-base shrink-0">
+              <div className="clay-card clay-card-mint p-3 sm:p-4 rounded-2xl sm:rounded-3xl mb-3 sm:mb-5 no-print">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+                  <div className="flex items-center gap-2.5 sm:gap-3">
+                    <span className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl neu-inset text-[#0F766E] dark:text-teal-400 flex items-center justify-center text-sm sm:text-base shrink-0">
                       <i className="fa-solid fa-user-shield"></i>
                     </span>
                     <div>
@@ -1401,7 +1401,7 @@ export default function RekapSiswaView({
                 </div>
 
                 {/* Filter bar for Gate Attendance */}
-                <div className="neu-card-sm border border-teal-500/20 p-4 rounded-2xl space-y-3 no-print">
+                <div className="neu-card-sm border border-teal-500/20 p-3 sm:p-4 rounded-2xl space-y-2.5 sm:space-y-3 no-print">
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 items-end">
                     {/* Class Selection: automatic for Wali Kelas, dropdown for Admin */}
                     <div>
@@ -1482,45 +1482,45 @@ export default function RekapSiswaView({
                 </div>
 
                 {/* Summary Metric Cards: Total Siswa, Hadir Datang, Pulang, Bolos, Belum Presensi */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 no-print">
-                  <div className="neu-card-sm p-3 rounded-xl text-center">
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2 sm:gap-3 no-print">
+                  <div className="neu-card-sm p-2.5 sm:p-3 rounded-xl text-center">
                     <div className="text-xs font-bold text-[#334155] dark:text-[#CBD5E1] flex items-center justify-center gap-1.5 mb-1">
                       <i className="fa-solid fa-users text-sky-600 dark:text-sky-400"></i>
                       <span>Total Siswa</span>
                     </div>
-                    <div className="text-2xl font-black font-num text-sky-700 dark:text-sky-400">{totalGerbangSiswa}</div>
+                    <div className="text-lg sm:text-2xl font-black font-num text-sky-700 dark:text-sky-400">{totalGerbangSiswa}</div>
                   </div>
 
-                  <div className="neu-card-sm p-3 rounded-xl text-center">
+                  <div className="neu-card-sm p-2.5 sm:p-3 rounded-xl text-center">
                     <div className="text-xs font-bold text-[#334155] dark:text-[#CBD5E1] flex items-center justify-center gap-1.5 mb-1">
                       <i className="fa-solid fa-door-open text-[#0F766E] dark:text-teal-400"></i>
                       <span>Hadir Datang</span>
                     </div>
-                    <div className="text-2xl font-black font-num text-[#0F766E] dark:text-teal-400">{totalGerbangDatang}</div>
+                    <div className="text-lg sm:text-2xl font-black font-num text-[#0F766E] dark:text-teal-400">{totalGerbangDatang}</div>
                   </div>
 
-                  <div className="neu-card-sm p-3 rounded-xl text-center">
+                  <div className="neu-card-sm p-2.5 sm:p-3 rounded-xl text-center">
                     <div className="text-xs font-bold text-[#334155] dark:text-[#CBD5E1] flex items-center justify-center gap-1.5 mb-1">
                       <i className="fa-solid fa-person-walking-arrow-right text-sky-600 dark:text-sky-400"></i>
                       <span>Pulang</span>
                     </div>
-                    <div className="text-2xl font-black font-num text-sky-700 dark:text-sky-400">{totalGerbangPulang}</div>
+                    <div className="text-lg sm:text-2xl font-black font-num text-sky-700 dark:text-sky-400">{totalGerbangPulang}</div>
                   </div>
 
-                  <div className="neu-card-sm p-3 rounded-xl text-center">
+                  <div className="neu-card-sm p-2.5 sm:p-3 rounded-xl text-center">
                     <div className="text-xs font-bold text-[#334155] dark:text-[#CBD5E1] flex items-center justify-center gap-1.5 mb-1">
                       <i className="fa-solid fa-triangle-exclamation text-[#D97706] dark:text-amber-400"></i>
                       <span>Bolos</span>
                     </div>
-                    <div className="text-2xl font-black font-num text-[#0F172A] dark:text-[#F1F5F9]">{totalGerbangBolos}</div>
+                    <div className="text-lg sm:text-2xl font-black font-num text-[#0F172A] dark:text-[#F1F5F9]">{totalGerbangBolos}</div>
                   </div>
 
-                  <div className="neu-card-sm col-span-2 sm:col-span-1 p-3 rounded-xl text-center">
+                  <div className="neu-card-sm col-span-2 sm:col-span-1 p-2.5 sm:p-3 rounded-xl text-center">
                     <div className="text-xs font-bold text-amber-800 dark:text-amber-300 flex items-center justify-center gap-1.5 mb-1" title="Belum Presensi / Belum Scan">
                       <i className="fa-solid fa-clock-rotate-left text-[#D97706] dark:text-amber-400"></i>
                       <span>Belum Presensi</span>
                     </div>
-                    <div className="text-2xl font-black font-num text-[#D97706] dark:text-amber-400">{totalGerbangBelumPresensi}</div>
+                    <div className="text-lg sm:text-2xl font-black font-num text-[#D97706] dark:text-amber-400">{totalGerbangBelumPresensi}</div>
                   </div>
                 </div>
 
@@ -1714,7 +1714,7 @@ export default function RekapSiswaView({
                 />
 
                 {/* Export buttons */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3 no-print">
+                <div className="grid grid-cols-2 gap-2 sm:gap-3 mt-3 no-print">
                   <button
                     type="button"
                     onClick={exportGerbangCsv}
@@ -1737,11 +1737,11 @@ export default function RekapSiswaView({
             {/* PANEL: REKAP ABSEN SISWA */}
             {activeTab === 'rekap' && (
               <div id="panel-rekap-absen-siswa" className="space-y-4 fade-in">
-                <h2 className="text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9] mb-5 flex items-center gap-2 no-print">
+                <h2 className="text-base sm:text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9] mb-3 sm:mb-5 flex items-center gap-2 no-print">
                   <i className="fa-solid fa-users-viewfinder text-[#0F766E] dark:text-teal-400 text-base"></i> {mapel ? `Rekap Presensi Mata Pelajaran (${mapel})` : 'Rekap Absensi Kelas (Harian)'}
                 </h2>
-                <div className="neu-card-sm border border-teal-500/20 p-4 rounded-2xl mb-4 space-y-3 no-print">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="neu-card-sm border border-teal-500/20 p-3 sm:p-4 rounded-2xl mb-3 sm:mb-4 space-y-2.5 sm:space-y-3 no-print">
+                    <div className="grid grid-cols-2 gap-2 sm:gap-3">
                     <div className="flex-1">
                       <label className="block text-[10px] font-bold text-[#334155] dark:text-[#CBD5E1] mb-1">DARI TANGGAL</label>
                       <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} className="w-full px-2.5 py-2 text-xs rounded-xl input-premium text-[#0F172A] dark:text-[#F1F5F9]" />
@@ -1751,7 +1751,7 @@ export default function RekapSiswaView({
                       <input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} className="w-full px-2.5 py-2 text-xs rounded-xl input-premium text-[#0F172A] dark:text-[#F1F5F9]" />
                     </div>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-2 sm:gap-3">
                     <div className="flex-1">
                       <label className="block text-[10px] font-bold text-[#334155] dark:text-[#CBD5E1] mb-1">
                         KELAS <span className="text-red-500 dark:text-red-400">*</span>
@@ -1797,34 +1797,34 @@ export default function RekapSiswaView({
             {rekapData ? (
               <div id="hasil-rekap-siswa" className="flex flex-col gap-4 fade-in">
                   {/* Summary Metric Cards */}
-                  <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5 no-print">
-                      <div className="neu-card-sm p-2.5 rounded-xl text-center">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 sm:gap-2.5 no-print">
+                      <div className="neu-card-sm p-2 sm:p-2.5 rounded-xl text-center">
                           <div className="text-xs font-bold text-[#334155] dark:text-[#CBD5E1]">Total Siswa</div>
-                          <div className="text-lg font-black font-num text-[#0F766E] dark:text-teal-400">{totalSiswa}</div>
+                          <div className="text-base sm:text-lg font-black font-num text-[#0F766E] dark:text-teal-400">{totalSiswa}</div>
                       </div>
-                      <div className="neu-card-sm p-2.5 rounded-xl text-center">
+                      <div className="neu-card-sm p-2 sm:p-2.5 rounded-xl text-center">
                           <div className="text-xs font-bold text-[#334155] dark:text-[#CBD5E1]">{mapel ? '% Keaktifan KBM' : '% Kehadiran'}</div>
-                          <div className="text-lg font-black font-num text-emerald-700 dark:text-emerald-400">{avgKehadiran}%</div>
+                          <div className="text-base sm:text-lg font-black font-num text-emerald-700 dark:text-emerald-400">{avgKehadiran}%</div>
                       </div>
-                      <div className="neu-card-sm p-2.5 rounded-xl text-center">
+                      <div className="neu-card-sm p-2 sm:p-2.5 rounded-xl text-center">
                           <div className="text-xs font-bold text-[#334155] dark:text-[#CBD5E1]">Total Hadir</div>
-                          <div className="text-lg font-black font-num text-[#0F766E] dark:text-teal-400">{totalHadir}</div>
+                          <div className="text-base sm:text-lg font-black font-num text-[#0F766E] dark:text-teal-400">{totalHadir}</div>
                       </div>
-                      <div className="neu-card-sm p-2.5 rounded-xl text-center">
+                      <div className="neu-card-sm p-2 sm:p-2.5 rounded-xl text-center">
                           <div className="text-xs font-bold text-amber-800 dark:text-amber-300">Sakit</div>
-                          <div className="text-lg font-black font-num text-[#D97706] dark:text-amber-400">{totalSakit}</div>
+                          <div className="text-base sm:text-lg font-black font-num text-[#D97706] dark:text-amber-400">{totalSakit}</div>
                       </div>
-                      <div className="neu-card-sm p-2.5 rounded-xl text-center">
+                      <div className="neu-card-sm p-2 sm:p-2.5 rounded-xl text-center">
                           <div className="text-xs font-bold text-orange-800 dark:text-orange-300">Izin</div>
-                          <div className="text-lg font-black font-num text-orange-700 dark:text-orange-400">{totalIzin}</div>
+                          <div className="text-base sm:text-lg font-black font-num text-orange-700 dark:text-orange-400">{totalIzin}</div>
                       </div>
-                      <div className="neu-card-sm p-2.5 rounded-xl text-center">
+                      <div className="neu-card-sm p-2 sm:p-2.5 rounded-xl text-center">
                           <div className="text-xs font-bold text-rose-800 dark:text-rose-300">{mapel ? 'Alfa' : 'Alpa'}</div>
-                          <div className="text-lg font-black font-num text-rose-700 dark:text-rose-400">{totalAlpa}</div>
+                          <div className="text-base sm:text-lg font-black font-num text-rose-700 dark:text-rose-400">{totalAlpa}</div>
                       </div>
-                      <div className="neu-inset p-2.5 rounded-xl text-center col-span-2 sm:col-span-1">
+                      <div className="neu-inset p-2 sm:p-2.5 rounded-xl text-center col-span-2 sm:col-span-1">
                           <div className="text-xs font-bold text-[#334155] dark:text-[#CBD5E1]">Bolos</div>
-                          <div className="text-lg font-black font-num text-[#0F172A] dark:text-[#F1F5F9]">{totalBolos}</div>
+                          <div className="text-base sm:text-lg font-black font-num text-[#0F172A] dark:text-[#F1F5F9]">{totalBolos}</div>
                       </div>
                   </div>
 
@@ -1995,7 +1995,7 @@ export default function RekapSiswaView({
                     statusKepalaSekolah={effectiveStatus}
                   />
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3 no-print">
+                  <div className="grid grid-cols-2 gap-2 sm:gap-3 mt-3 no-print">
                       <button type="button" onClick={() => {
                         if (!rekapData || rekapData.length === 0) return;
                         const dateHeaders = rekapDates.map(d => formatDisplayDate(d));
