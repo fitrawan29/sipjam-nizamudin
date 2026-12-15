@@ -3,11 +3,103 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import Swal from 'sweetalert2';
+import showToast from '@/lib/toast';
 import { AppUser } from '@/types/user';
-import { getWitaDateLong, getWitaGreeting } from '@/lib/wita';
+import { getWitaDateLong, getWitaGreeting, getWitaTimeStr } from '@/lib/wita';
 import { getGoogleDriveThumbnailUrl } from '@/lib/imageUrl';
 
 const DEFAULT_SCHOOL_BG = '/images/school-campus-bg.jpg';
+const WEATHER_CACHE_KEY = 'sipjam_weather_cache_v1';
+const WEATHER_CACHE_TTL_MS = 30 * 60 * 1000;
+
+type WeatherMood = 'morning' | 'day' | 'sunset' | 'night' | 'cloudy' | 'rain';
+
+interface WeatherState {
+  mood: WeatherMood;
+  label: string;
+  tempC?: number;
+}
+
+function getWitaFallbackWeather(): WeatherState {
+  const hour = parseInt(getWitaTimeStr().split(':')[0] || '8', 10);
+  if (hour >= 5 && hour < 11) return { mood: 'morning', label: 'Pagi Cerah' };
+  if (hour >= 11 && hour < 15) return { mood: 'day', label: 'Siang Cerah' };
+  if (hour >= 15 && hour < 18) return { mood: 'sunset', label: 'Sore Hangat' };
+  return { mood: 'night', label: 'Malam Tenang' };
+}
+
+function mapWmoCodeToWeather(code: number, fallback: WeatherState): { mood: WeatherMood; label: string } {
+  if (code === 0 || code === 1) return { mood: fallback.mood, label: fallback.mood === 'night' ? 'Malam Cerah' : 'Cerah' };
+  if (code === 2 || code === 3 || code === 45 || code === 48) return { mood: 'cloudy', label: 'Berawan' };
+  if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95) return { mood: 'rain', label: 'Hujan Ringan' };
+  return { mood: fallback.mood, label: fallback.label };
+}
+
+function AnimatedWeatherIcon({ mood }: { mood: WeatherMood }) {
+  if (mood === 'night') {
+    return (
+      <svg viewBox="0 0 28 28" className="w-5 h-5 shrink-0" aria-hidden="true">
+        <path
+          d="M17.8 18.2A7.2 7.2 0 0 1 9.8 7.5a7.2 7.2 0 1 0 10.7 9.6 7.3 7.3 0 0 1-2.7 1.1Z"
+          className="fill-sky-500 dark:fill-amber-300 login-weather-float"
+        />
+        <circle cx="20.5" cy="7.5" r="1.2" className="fill-amber-400 dark:fill-amber-200 login-weather-star" />
+        <circle
+          cx="23"
+          cy="12.5"
+          r="0.9"
+          className="fill-sky-400 dark:fill-sky-200 login-weather-star"
+          style={{ animationDelay: '0.9s' }}
+        />
+      </svg>
+    );
+  }
+  if (mood === 'rain') {
+    return (
+      <svg viewBox="0 0 28 28" className="w-5 h-5 shrink-0" aria-hidden="true">
+        <path
+          d="M8.5 16.5h11a3.5 3.5 0 0 0 .5-6.96A5 5 0 0 0 10.4 8.2a3.8 3.8 0 0 0-1.9 8.3Z"
+          className="fill-sky-500/90 dark:fill-sky-300/90 login-weather-cloud"
+        />
+        <line x1="10.5" y1="18.5" x2="9.5" y2="22" strokeWidth="1.6" strokeLinecap="round" className="stroke-blue-500 dark:stroke-sky-300 login-weather-drop" />
+        <line x1="14.5" y1="18.5" x2="13.5" y2="22" strokeWidth="1.6" strokeLinecap="round" className="stroke-blue-500 dark:stroke-sky-300 login-weather-drop" style={{ animationDelay: '0.45s' }} />
+        <line x1="18.5" y1="18.5" x2="17.5" y2="22" strokeWidth="1.6" strokeLinecap="round" className="stroke-blue-500 dark:stroke-sky-300 login-weather-drop" style={{ animationDelay: '0.85s' }} />
+      </svg>
+    );
+  }
+  if (mood === 'cloudy' || mood === 'sunset') {
+    return (
+      <svg viewBox="0 0 28 28" className="w-5 h-5 shrink-0" aria-hidden="true">
+        <g className="login-weather-sun">
+          <circle cx="11" cy="11" r="4" className={mood === 'sunset' ? 'fill-orange-400' : 'fill-amber-400'} />
+          <path
+            d="M11 4.5v1.6M11 15.9v1.6M4.5 11h1.6M15.9 11h1.6M6.4 6.4l1.1 1.1M14.5 14.5l1.1 1.1M15.6 6.4l-1.1 1.1M7.5 14.5l-1.1 1.1"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+            className={mood === 'sunset' ? 'stroke-orange-400' : 'stroke-amber-400'}
+          />
+        </g>
+        <path
+          d="M10.5 20.5h9.5a3 3 0 0 0 .4-5.97 4.3 4.3 0 0 0-8.2-1.1A3.2 3.2 0 0 0 10.5 20.5Z"
+          className="fill-slate-400/90 dark:fill-slate-200/90 login-weather-cloud"
+        />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 28 28" className="w-5 h-5 shrink-0" aria-hidden="true">
+      <g className="login-weather-sun">
+        <circle cx="14" cy="14" r="4.6" className="fill-amber-400 dark:fill-amber-300" />
+        <path
+          d="M14 5.2v2.2M14 20.6v2.2M5.2 14h2.2M20.6 14h2.2M7.8 7.8l1.6 1.6M18.6 18.6l1.6 1.6M20.2 7.8l-1.6 1.6M9.4 18.6l-1.6 1.6"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          className="stroke-amber-400 dark:stroke-amber-300"
+        />
+      </g>
+    </svg>
+  );
+}
 
 function resolveSafeBgUrl(rawUrl: string | null | undefined): string {
   if (!rawUrl || typeof rawUrl !== 'string') return DEFAULT_SCHOOL_BG;
@@ -51,9 +143,12 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
   const [loading, setLoading] = useState(false);
   const [schoolBgUrl, setSchoolBgUrl] = useState<string>(DEFAULT_SCHOOL_BG);
   const [witaLabel, setWitaLabel] = useState<string>('');
+  const [weather, setWeather] = useState<WeatherState>(() => ({ mood: 'morning', label: 'Pagi Cerah' }));
 
   useEffect(() => {
     setWitaLabel(`${getWitaGreeting()} · ${getWitaDateLong()}`);
+    const fallbackWeather = getWitaFallbackWeather();
+    setWeather(fallbackWeather);
 
     let active = true;
     let lastSekolahId = '';
@@ -63,7 +158,47 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
         setSchoolBgUrl(resolveSafeBgUrl(cachedBg));
       }
       lastSekolahId = localStorage.getItem('sipjam_last_sekolah_id') || '';
+
+      const rawWeather = localStorage.getItem(WEATHER_CACHE_KEY);
+      if (rawWeather) {
+        const parsed = JSON.parse(rawWeather);
+        if (parsed && typeof parsed.ts === 'number' && Date.now() - parsed.ts < WEATHER_CACHE_TTL_MS && parsed.data) {
+          setWeather(parsed.data as WeatherState);
+        }
+      }
     } catch (_) {}
+
+    // Lightweight client-only weather enrichment (0 DB queries, 30-min browser cache)
+    const shouldFetchWeather = (() => {
+      try {
+        const raw = localStorage.getItem(WEATHER_CACHE_KEY);
+        if (!raw) return true;
+        const parsed = JSON.parse(raw);
+        return !parsed || typeof parsed.ts !== 'number' || Date.now() - parsed.ts >= WEATHER_CACHE_TTL_MS;
+      } catch (_) {
+        return true;
+      }
+    })();
+
+    if (shouldFetchWeather) {
+      fetch(
+        'https://api.open-meteo.com/v1/forecast?latitude=0.78&longitude=124.47&current=temperature_2m,weather_code&timezone=Asia%2FMakassar',
+        { cache: 'default' }
+      )
+        .then((res) => (res.ok ? res.json() : null))
+        .then((json) => {
+          if (!active || !json?.current) return;
+          const tempC = typeof json.current.temperature_2m === 'number' ? Math.round(json.current.temperature_2m) : undefined;
+          const code = typeof json.current.weather_code === 'number' ? json.current.weather_code : -1;
+          const mapped = mapWmoCodeToWeather(code, fallbackWeather);
+          const nextWeather: WeatherState = { mood: mapped.mood, label: mapped.label, tempC };
+          setWeather(nextWeather);
+          try {
+            localStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: nextWeather }));
+          } catch (_) {}
+        })
+        .catch(() => {});
+    }
 
     const query = lastSekolahId ? `?sekolah_id=${encodeURIComponent(lastSekolahId)}` : '';
     fetch(`/api/login-branding${query}`, { cache: 'no-store' })
@@ -139,12 +274,8 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
           } catch (_) {}
         }
         onLoginSuccess(userData);
-        Swal.fire({
-          icon: 'success',
-          title: 'Berhasil Masuk',
-          text: `Selamat datang, ${userData.nama}! (${userData.role})`,
-          showConfirmButton: false,
-          timer: 1500
+        showToast('Berhasil Masuk', `Selamat datang, ${userData.nama} (${userData.role})`, 'success', {
+          timer: 2200,
         });
       }
     } catch (err) {
@@ -181,12 +312,24 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
             </span>
           </div>
         </div>
-        {witaLabel && (
-          <div className="hidden sm:inline-flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400 shrink-0">
-            <i className="fa-regular fa-calendar text-slate-400"></i>
-            <span>{witaLabel}</span>
+        <div className="flex items-center gap-2.5 shrink-0">
+          <div
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100/90 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 text-[11px] font-semibold text-slate-700 dark:text-slate-200"
+            title="Cuaca & Suasana WITA"
+          >
+            <AnimatedWeatherIcon mood={weather.mood} />
+            <span className="font-num">
+              {typeof weather.tempC === 'number' ? `${weather.tempC}°C · ` : ''}
+              {weather.label}
+            </span>
           </div>
-        )}
+          {witaLabel && (
+            <div className="hidden md:inline-flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400 shrink-0">
+              <i className="fa-regular fa-calendar text-slate-400"></i>
+              <span>{witaLabel}</span>
+            </div>
+          )}
+        </div>
       </header>
 
       {/* Main Airy 2-Column Content */}
@@ -197,12 +340,21 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
             aria-label="Informasi Lingkungan Sekolah SIPJAM"
             className="hidden lg:flex lg:col-span-6 flex-col gap-4 select-none"
           >
-            <div className="portal-hero-banner p-6 xl:p-7 relative overflow-hidden">
+            <div className="portal-hero-banner p-6 xl:p-7 relative overflow-hidden login-fade-up">
               <div className="relative z-10 space-y-3">
-                <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/20 text-[11px] font-semibold text-blue-50">
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-300" />
-                  Portal Lingkungan Sekolah
-                </span>
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/20 text-[11px] font-semibold text-blue-50">
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-300 animate-pulse" />
+                    Portal Lingkungan Sekolah
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/12 border border-white/15 text-[11px] font-semibold text-white/95">
+                    <AnimatedWeatherIcon mood={weather.mood} />
+                    <span className="font-num">
+                      {typeof weather.tempC === 'number' ? `${weather.tempC}°C · ` : ''}
+                      {weather.label}
+                    </span>
+                  </span>
+                </div>
                 <h2 className="text-2xl xl:text-[28px] font-extrabold leading-tight tracking-tight text-white">
                   Satu portal harian untuk seluruh aktivitas sekolah.
                 </h2>
@@ -218,7 +370,7 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
                       alt=""
                       aria-hidden="true"
                       onError={handleBgError}
-                      className="w-full h-full object-cover object-center"
+                      className="w-full h-full object-cover object-center login-campus-pan"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#1E3A8A]/70 via-[#1D4ED8]/20 to-transparent" />
                     <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-[11px] font-medium text-white/95">
@@ -234,10 +386,11 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
 
             {/* 3 Clean White Service Summary Cards */}
             <div className="space-y-2.5">
-              {SCHOOL_PILLARS.map((item) => (
+              {SCHOOL_PILLARS.map((item, idx) => (
                 <div
                   key={item.title}
-                  className="portal-card p-3.5 flex items-center gap-3.5"
+                  className="portal-card p-3.5 flex items-center gap-3.5 login-fade-up card-interactive"
+                  style={{ animationDelay: `${90 + idx * 70}ms` }}
                 >
                   <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${item.badgeClass}`}>
                     <i className={`fa-solid ${item.icon} text-sm`} />
@@ -265,10 +418,13 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
                 </p>
               </div>
             </div>
-            <div className="clay-card w-full max-w-md p-6 sm:p-8 rounded-2xl relative z-10 mx-auto lg:mx-0">
+            <div
+              className="clay-card w-full max-w-md p-6 sm:p-8 rounded-2xl relative z-10 mx-auto lg:mx-0 login-fade-up"
+              style={{ animationDelay: '100ms' }}
+            >
               <div className="text-center mb-6">
-                <div className="neu-card w-20 h-20 rounded-2xl flex items-center justify-center mx-auto mb-4 p-2">
-                  <div className="w-full h-full rounded-xl bg-gradient-to-br from-[#1D4ED8] to-[#2563EB] flex items-center justify-center shadow-inner">
+                <div className="neu-card w-20 h-20 rounded-2xl flex items-center justify-center mx-auto mb-4 p-2 login-weather-float">
+                  <div className="w-full h-full rounded-xl bg-gradient-to-br from-[#1D4ED8] to-[#2563EB] flex items-center justify-center shadow-inner login-emblem-glow">
                     <i className="fa-solid fa-graduation-cap text-3xl text-white"></i>
                   </div>
                 </div>
@@ -352,7 +508,7 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full clay-btn clay-btn-primary text-white font-bold py-3.5 min-h-[48px] text-sm rounded-xl flex justify-center items-center gap-2 disabled:opacity-50"
+                  className="group w-full clay-btn clay-btn-primary text-white font-bold py-3.5 min-h-[48px] text-sm rounded-xl flex justify-center items-center gap-2 disabled:opacity-50"
                 >
                   {loading ? (
                     <>
@@ -362,7 +518,7 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
                   ) : (
                     <>
                       <span>Masuk ke Portal</span>
-                      <i className="fa-solid fa-arrow-right text-xs"></i>
+                      <i className="fa-solid fa-arrow-right text-xs transition-transform duration-200 group-hover:translate-x-0.5"></i>
                     </>
                   )}
                 </button>

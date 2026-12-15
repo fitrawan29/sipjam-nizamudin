@@ -951,23 +951,95 @@ body:not(.swal2-toast-shown) .swal2-container.swal2-backdrop-show:not(:has(.swal
 
 .swal2-toast {
   background: var(--neu-surface) !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
   color: var(--foreground) !important;
-  border-radius: 1rem !important;
+  border-radius: 0.875rem !important;
   border: 1px solid var(--neu-edge) !important;
+  padding: 0.625rem 0.875rem !important;
+  max-width: min(360px, calc(100vw - 1.5rem)) !important;
+  width: auto !important;
   box-shadow:
-    6px 6px 14px var(--neu-shadow-dark),
-    -6px -6px 14px var(--neu-shadow-light) !important;
+    0 10px 26px -10px rgba(15, 23, 42, 0.2),
+    0 2px 6px -1px rgba(15, 23, 42, 0.08) !important;
   font-family: var(--font-sans), sans-serif !important;
+  overflow: hidden !important;
+}
+
+.dark .swal2-toast {
+  box-shadow:
+    0 14px 32px -10px rgba(0, 0, 0, 0.58),
+    0 2px 8px -1px rgba(0, 0, 0, 0.35) !important;
 }
 
 html[data-ui-preset="glass-teal"] .swal2-toast {
-  background: #FFFFFF !important;
+  background: rgba(255, 255, 255, 0.94) !important;
 }
 
 html.dark[data-ui-preset="glass-teal"] .swal2-toast {
-  background: #1E293B !important;
+  background: rgba(30, 41, 59, 0.94) !important;
+}
+
+.swal2-toast .swal2-icon {
+  transform: scale(0.72) !important;
+  margin: 0 0.35rem 0 -0.15rem !important;
+  flex-shrink: 0 !important;
+}
+
+.swal2-toast .swal2-title {
+  font-size: 0.8125rem !important;
+  font-weight: 700 !important;
+  line-height: 1.3 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.swal2-toast .swal2-html-container {
+  font-size: 0.725rem !important;
+  line-height: 1.35 !important;
+  margin: 0.15rem 0 0 0 !important;
+  padding: 0 !important;
+  color: var(--neu-muted) !important;
+}
+
+.swal2-toast .swal2-timer-progress-bar-container {
+  height: 2px !important;
+}
+
+.swal2-toast .swal2-timer-progress-bar {
+  height: 2px !important;
+  background: var(--neu-accent) !important;
+  opacity: 0.75 !important;
+}
+
+@keyframes sipjamToastIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(16px, -4px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes sipjamToastOut {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(12px, 0, 0) scale(0.97);
+  }
+}
+
+.sipjam-toast-in {
+  animation: sipjamToastIn 0.24s var(--neu-ease) both !important;
+}
+
+.sipjam-toast-out {
+  animation: sipjamToastOut 0.18s ease-in both !important;
 }
 
 .swal2-title {
@@ -1011,6 +1083,10 @@ html.dark[data-ui-preset="glass-teal"] .swal2-toast {
     -3px -3px 8px var(--neu-shadow-light) !important;
 }
 
+.swal2-confirm {
+  color: #ffffff !important;
+}
+
 .swal2-cancel {
   background: var(--neu-surface) !important;
   color: var(--foreground) !important;
@@ -1037,7 +1113,17 @@ html.dark[data-ui-preset="glass-teal"] .swal2-toast {
   .animate-slideRight,
   .animate-bell-shake,
   .splash-enter,
-  .swal2-popup {
+  .swal2-popup,
+  .sipjam-toast-in,
+  .sipjam-toast-out,
+  .login-fade-up,
+  .login-weather-sun,
+  .login-weather-cloud,
+  .login-weather-float,
+  .login-weather-star,
+  .login-weather-drop,
+  .login-campus-pan,
+  .login-emblem-glow {
     animation: none !important;
     transition: background-color 0.15s ease, color 0.15s ease, opacity 0.15s ease !important;
     transform: none !important;
@@ -1153,14 +1239,33 @@ html[data-ui-preset="bento-clean"] .neu-btn-primary,
 html[data-ui-preset="bento-clean"] .clay-btn-primary,
 html[data-ui-preset="bento-clean"] .neu-btn-teal {
   background: linear-gradient(135deg, #1D4ED8 0%, #2563EB 100%);
+  color: #FFFFFF;
   border-color: rgba(37, 99, 235, 0.45);
   box-shadow: 0 1px 2px rgba(29, 78, 216, 0.2), 0 4px 10px -3px rgba(37, 99, 235, 0.28);
+}
+html.dark[data-ui-preset="bento-clean"] .neu-btn-primary,
+html.dark[data-ui-preset="bento-clean"] .clay-btn-primary,
+html.dark[data-ui-preset="bento-clean"] .neu-btn-teal {
+  background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
+  color: #FFFFFF;
+  border-color: rgba(96, 165, 250, 0.35);
 }
 html[data-ui-preset="bento-clean"] .neu-btn-primary:hover,
 html[data-ui-preset="bento-clean"] .clay-btn-primary:hover,
 html[data-ui-preset="bento-clean"] .neu-btn-teal:hover {
   background: linear-gradient(135deg, #1E40AF 0%, #1D4ED8 100%);
+  color: #FFFFFF;
   box-shadow: 0 4px 12px -2px rgba(37, 99, 235, 0.35);
+}
+/* Contrast guard: primary tabs must always preserve white text over solid primary gradient */
+.neu-btn-primary.neu-tab-active,
+.clay-btn-primary.neu-tab-active,
+.neu-btn-teal.neu-tab-active,
+html[data-ui-preset="bento-clean"] .neu-btn-primary.neu-tab-active,
+html.dark[data-ui-preset="bento-clean"] .neu-btn-primary.neu-tab-active,
+html[data-ui-preset="bento-clean"] .neu-btn-teal.neu-tab-active,
+html.dark[data-ui-preset="bento-clean"] .neu-btn-teal.neu-tab-active {
+  color: #FFFFFF !important;
 }
 html[data-ui-preset="bento-clean"] .neu-card-primary {
   background: linear-gradient(95deg, #1D4ED8 0%, #2563EB 55%, #1E75EB 100%);
@@ -1357,5 +1462,123 @@ html[data-ui-preset="glass-teal"] .splash-canvas {
 }
 .splash-enter {
   animation: splash-enter 0.45s var(--neu-ease) both;
+}
+
+/* ============================================================================
+   LOGIN PORTAL MOTION & WEATHER ATMOSPHERE (GPU-Accelerated, 0 DB Load)
+   ============================================================================ */
+@keyframes loginFadeUp {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.login-fade-up {
+  animation: loginFadeUp 0.52s var(--neu-ease) both;
+}
+
+@keyframes weatherSunSpin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.login-weather-sun {
+  animation: weatherSunSpin 22s linear infinite;
+  transform-origin: center;
+}
+
+@keyframes weatherCloudDrift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(2.5px, -1px, 0);
+  }
+}
+
+.login-weather-cloud {
+  animation: weatherCloudDrift 5.5s ease-in-out infinite;
+}
+
+@keyframes weatherFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -2.5px, 0);
+  }
+}
+
+.login-weather-float {
+  animation: weatherFloat 3.6s ease-in-out infinite;
+}
+
+@keyframes weatherStarTwinkle {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+.login-weather-star {
+  animation: weatherStarTwinkle 2.8s ease-in-out infinite;
+  transform-origin: center;
+}
+
+@keyframes weatherRainDrop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -2px, 0);
+  }
+  40% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-1.5px, 4.5px, 0);
+  }
+}
+
+.login-weather-drop {
+  animation: weatherRainDrop 1.4s linear infinite;
+}
+
+@keyframes loginCampusPan {
+  0%, 100% {
+    transform: scale(1.02) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.06) translate3d(-1%, -0.5%, 0);
+  }
+}
+
+.login-campus-pan {
+  animation: loginCampusPan 18s ease-in-out infinite;
+}
+
+@keyframes loginEmblemGlow {
+  0%, 100% {
+    box-shadow: 0 6px 18px -6px rgba(37, 99, 235, 0.35);
+  }
+  50% {
+    box-shadow: 0 10px 24px -4px rgba(37, 99, 235, 0.55);
+  }
+}
+
+.login-emblem-glow {
+  animation: loginEmblemGlow 3.8s ease-in-out infinite;
 }
 

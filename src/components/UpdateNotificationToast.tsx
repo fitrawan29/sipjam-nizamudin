@@ -79,27 +79,27 @@ export default function UpdateNotificationToast() {
     <aside
       role="alert"
       aria-live="polite"
-      className="neu-card fixed bottom-24 sm:bottom-6 right-4 sm:right-6 z-50 max-w-sm w-[calc(100vw-2rem)] rounded-2xl p-3.5 flex items-center justify-between gap-3 animate-in fade-in slide-in-from-bottom-3"
+      className="neu-card fixed bottom-24 sm:bottom-5 right-4 sm:right-5 z-50 max-w-xs w-[calc(100vw-2rem)] rounded-2xl px-3 py-2.5 flex items-center justify-between gap-2.5 sipjam-toast-in"
     >
       <div className="flex items-center gap-2.5 min-w-0">
-        <div className="neu-inset w-9 h-9 rounded-xl flex items-center justify-center text-[#0F766E] dark:text-teal-400 shrink-0 text-sm">
-          <i className="fa-solid fa-cloud-arrow-down animate-bounce"></i>
+        <div className="neu-inset w-8 h-8 rounded-xl flex items-center justify-center text-[#0F766E] dark:text-teal-400 shrink-0 text-xs">
+          <i className="fa-solid fa-cloud-arrow-down login-weather-float"></i>
         </div>
         <div className="min-w-0">
-          <p className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] truncate">
+          <p className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] truncate leading-tight">
             Pembaruan Tersedia
           </p>
-          <p className="text-[11px] text-slate-600 dark:text-slate-400 truncate">
+          <p className="text-[11px] text-slate-600 dark:text-slate-400 truncate leading-tight mt-0.5">
             Versi baru SIPJAM siap dimuat.
           </p>
         </div>
       </div>
 
-      <div className="flex items-center gap-2 shrink-0">
+      <div className="flex items-center gap-1.5 shrink-0">
         <button
           type="button"
           onClick={handleUpdate}
-          className="neu-btn neu-btn-primary px-3 py-2 min-h-[44px] text-xs font-bold rounded-xl flex items-center gap-1"
+          className="neu-btn neu-btn-primary px-2.5 py-1.5 min-h-[36px] text-[11px] font-bold text-white rounded-xl flex items-center gap-1"
         >
           <i className="fa-solid fa-rotate-right text-[10px]"></i>
           Muat Ulang
@@ -109,7 +109,7 @@ export default function UpdateNotificationToast() {
           onClick={() => setShow(false)}
           title="Tutup pemberitahuan"
           aria-label="Tutup pemberitahuan"
-          className="neu-btn w-10 h-10 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 text-xs"
+          className="neu-btn w-9 h-9 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 text-xs"
         >
           <i className="fa-solid fa-xmark"></i>
         </button>

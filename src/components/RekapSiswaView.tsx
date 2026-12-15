@@ -1116,7 +1116,7 @@ export default function RekapSiswaView({
                 onClick={() => setActiveTab('gerbang')}
                 className={`clay-btn btn-click px-4 py-2 min-h-[40px] rounded-xl text-xs font-bold transition flex items-center gap-2 ${
                   activeTab === 'gerbang'
-                    ? 'clay-btn-mint neu-btn-primary text-white'
+                    ? 'neu-btn-primary text-white'
                     : 'clay-btn-secondary text-[#334155] dark:text-[#CBD5E1]'
                 }`}
               >
@@ -1131,7 +1131,7 @@ export default function RekapSiswaView({
                 onClick={() => setActiveTab('rekap')}
                 className={`clay-btn btn-click px-4 py-2 min-h-[40px] rounded-xl text-xs font-bold transition flex items-center gap-2 ${
                   activeTab === 'rekap'
-                    ? 'clay-btn-mint neu-btn-primary text-white'
+                    ? 'neu-btn-primary text-white'
                     : 'clay-btn-secondary text-[#334155] dark:text-[#CBD5E1]'
                 }`}
               >
@@ -1684,9 +1684,9 @@ export default function RekapSiswaView({
                                   );
                                 }}
                                 title="Kirim WhatsApp ke Orang Tua"
-                                className="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-600 hover:text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 transition inline-flex items-center justify-center cursor-pointer"
+                                className="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-600 hover:text-emerald-700 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/60 dark:text-emerald-300 dark:hover:text-emerald-200 transition inline-flex items-center justify-center cursor-pointer"
                               >
-                                <i className="fa-brands fa-whatsapp text-sm text-emerald-600"></i>
+                                <i className="fa-brands fa-whatsapp text-sm text-current"></i>
                               </button>
                             </td>
                           </tr>

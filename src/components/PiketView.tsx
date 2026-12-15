@@ -2165,7 +2165,7 @@ export default function PiketView({ user, statusKepalaSekolah }: { user: any; st
                           <button
                             type="button"
                             onClick={() => setActiveTab('lapor')}
-                            className="neu-btn neu-btn-rose text-xs font-bold text-white px-3.5 py-1.5 min-h-[36px] rounded-xl transition cursor-pointer"
+                            className="neu-btn neu-btn-rose text-xs font-bold px-3.5 py-1.5 min-h-[36px] rounded-xl transition cursor-pointer"
                           >
                             Isi Ulang Sekarang →
                           </button>
@@ -2287,7 +2287,7 @@ export default function PiketView({ user, statusKepalaSekolah }: { user: any; st
                                   className={`flex-1 text-[10px] font-bold py-2 min-h-[36px] rounded-xl transition flex items-center justify-center gap-1 cursor-pointer ${
                                     l.status_verifikasi === 'Ditolak'
                                       ? 'neu-inset text-rose-700 dark:text-rose-300 cursor-default opacity-80'
-                                      : 'neu-btn neu-btn-rose text-white disabled:opacity-50'
+                                      : 'neu-btn neu-btn-rose disabled:opacity-50'
                                   }`}
                                 >
                                   {processingId === l.id ? <i className="fa-solid fa-spinner animate-spin"></i> : <><i className="fa-solid fa-xmark"></i> Tolak</>}
@@ -2514,7 +2514,7 @@ export default function PiketView({ user, statusKepalaSekolah }: { user: any; st
                           <button
                             type="button"
                             onClick={stopCamera}
-                            className="neu-btn neu-btn-rose px-3.5 py-2 min-h-[38px] text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
+                            className="neu-btn neu-btn-rose px-3.5 py-2 min-h-[38px] rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
                           >
                             <i className="fa-solid fa-video-slash"></i> Tutup Kamera
                           </button>
@@ -3213,7 +3213,7 @@ export default function PiketView({ user, statusKepalaSekolah }: { user: any; st
                           <button
                             type="button"
                             onClick={stopCamera}
-                            className="neu-btn neu-btn-rose w-full sm:w-auto px-3.5 py-2 min-h-[38px] text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer"
+                            className="neu-btn neu-btn-rose w-full sm:w-auto px-3.5 py-2 min-h-[38px] rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer"
                           >
                             <i className="fa-solid fa-video-slash"></i>
                             <span>Tutup Kamera</span>
@@ -4153,7 +4153,7 @@ export default function PiketView({ user, statusKepalaSekolah }: { user: any; st
                                           className={`flex-1 text-[11px] font-bold py-2 min-h-[36px] rounded-xl transition flex items-center justify-center gap-1 cursor-pointer ${
                                               item.status_verifikasi === 'Ditolak'
                                                   ? 'neu-inset text-rose-700 dark:text-rose-300 cursor-default opacity-80'
-                                                  : 'neu-btn neu-btn-rose text-white disabled:opacity-50'
+                                                  : 'neu-btn neu-btn-rose disabled:opacity-50'
                                           }`}
                                       >
                                           {processingId === item.id ? <i className="fa-solid fa-spinner animate-spin"></i> : <><i className="fa-solid fa-xmark"></i> Tolak</>}

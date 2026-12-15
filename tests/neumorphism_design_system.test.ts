@@ -164,7 +164,7 @@ assert(presensiSrc.includes('clay-card p-5 sm:p-6 rounded-3xl') && presensiSrc.i
 assert(jurnalSrc.includes('neu-card p-5 sm:p-6 rounded-3xl') && jurnalSrc.includes('neu-btn neu-btn-primary'), 'GuruJurnal form and actions updated to Soft-UI Neumorphism');
 assert(adminRekapSrc.includes('clay-btn clay-btn-primary') && adminRekapSrc.includes('font-num'), 'AdminRekapView uses primary button & tabular numerals');
 assert(rekapJurnalSrc.includes('neu-btn neu-btn-primary text-white'), 'RekapJurnalView toggle uses neu-btn-primary');
-assert(rekapSiswaSrc.includes('clay-btn-mint neu-btn-primary text-white') && rekapSiswaSrc.includes('font-num'), 'RekapSiswaView active tabs and numerals updated');
+assert(rekapSiswaSrc.includes('neu-btn-primary text-white') && rekapSiswaSrc.includes('font-num'), 'RekapSiswaView active tabs and numerals updated');
 
 // Residue check across src/components and src/app
 const walkFiles = (dir: string): string[] => {

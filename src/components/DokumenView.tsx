@@ -1391,7 +1391,7 @@ export default function DokumenView({ user, isReadOnly = false, statusKepalaSeko
                 onClick={() => setActiveTab('matrix')}
                 className={`neu-btn min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 ${
                   activeTab === 'matrix'
-                    ? 'neu-btn-teal neu-tab-active bg-[#0F766E] dark:bg-[#14B8A6] text-white'
+                    ? 'neu-btn-primary text-white'
                     : 'text-slate-700 dark:text-slate-300 hover:text-[#0F766E] dark:hover:text-[#14B8A6]'
                 }`}
               >
@@ -1405,7 +1405,7 @@ export default function DokumenView({ user, isReadOnly = false, statusKepalaSeko
                 onClick={() => setActiveTab('syarat')}
                 className={`neu-btn min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 ${
                   activeTab === 'syarat'
-                    ? 'neu-btn-teal neu-tab-active bg-[#0F766E] dark:bg-[#14B8A6] text-white'
+                    ? 'neu-btn-primary text-white'
                     : 'text-slate-700 dark:text-slate-300 hover:text-[#0F766E] dark:hover:text-[#14B8A6]'
                 }`}
               >
@@ -1422,7 +1422,7 @@ export default function DokumenView({ user, isReadOnly = false, statusKepalaSeko
                 onClick={() => setActiveTab('list')}
                 className={`neu-btn min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 ${
                   activeTab === 'list'
-                    ? 'neu-btn-teal neu-tab-active bg-[#0F766E] dark:bg-[#14B8A6] text-white'
+                    ? 'neu-btn-primary text-white'
                     : 'text-slate-700 dark:text-slate-300 hover:text-[#0F766E] dark:hover:text-[#14B8A6]'
                 }`}
               >
@@ -1436,7 +1436,7 @@ export default function DokumenView({ user, isReadOnly = false, statusKepalaSeko
                 onClick={() => setActiveTab('upload')}
                 className={`neu-btn min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 ${
                   activeTab === 'upload'
-                    ? 'neu-btn-teal neu-tab-active bg-[#0F766E] dark:bg-[#14B8A6] text-white'
+                    ? 'neu-btn-primary text-white'
                     : 'text-slate-700 dark:text-slate-300 hover:text-[#0F766E] dark:hover:text-[#14B8A6]'
                 }`}
               >

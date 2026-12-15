@@ -2383,7 +2383,7 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
                 onClick={() => setActiveTab('ringkasan')}
                 className={`neu-btn min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
                   activeTab === 'ringkasan'
-                    ? 'neu-btn-teal neu-tab-active bg-[#0F766E] dark:bg-[#14B8A6] text-white'
+                    ? 'neu-btn-primary text-white'
                     : 'text-slate-700 dark:text-slate-300 hover:text-[#0F766E] dark:hover:text-[#14B8A6]'
                 }`}
               >
@@ -2397,7 +2397,7 @@ export default function RaporView({ user, assignedKelas, statusKepalaSekolah, is
                 onClick={() => setActiveTab('cetak-individu')}
                 className={`neu-btn min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
                   activeTab === 'cetak-individu'
-                    ? 'neu-btn-teal neu-tab-active bg-[#0F766E] dark:bg-[#14B8A6] text-white'
+                    ? 'neu-btn-primary text-white'
                     : 'text-slate-700 dark:text-slate-300 hover:text-[#0F766E] dark:hover:text-[#14B8A6]'
                 }`}
               >

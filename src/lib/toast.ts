@@ -8,8 +8,15 @@ export const Toast = Swal.mixin({
   toast: true,
   position: 'top-end',
   showConfirmButton: false,
-  timer: 3000,
+  timer: 2800,
   timerProgressBar: true,
+  width: 'auto',
+  showClass: {
+    popup: 'sipjam-toast-in',
+  },
+  hideClass: {
+    popup: 'sipjam-toast-out',
+  },
   didOpen: (toast) => {
     toast.onmouseenter = Swal.stopTimer;
     toast.onmouseleave = Swal.resumeTimer;
