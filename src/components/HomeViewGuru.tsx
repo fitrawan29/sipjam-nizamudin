@@ -247,9 +247,6 @@ export default function HomeViewGuru({
     let wasDisconnected = false;
     const channel = supabase
       .channel(channelName)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'pengaturan', ...rtFilter }, () => {
-        refreshDailyWorkflow();
-      })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'data_guru', ...rtFilter }, (payload: any) => {
         if (isPayloadForCurrentTeacher(payload)) refreshDailyWorkflow();
       })

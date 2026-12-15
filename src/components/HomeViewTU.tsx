@@ -116,13 +116,11 @@ export default function HomeViewTU({
     const fetchSchoolName = async () => {
       const sId = user?.sekolah_id || 'a0000000-0000-0000-0000-000000000001';
       try {
-        const { data } = await supabase
-          .from('pengaturan')
-          .select('key, value')
-          .eq('sekolah_id', sId)
-          .in('key', ['kop_sekolah', 'NAMA_SEKOLAH']);
+        const data = await getCachedPengaturan(sId);
         if (data && data.length > 0) {
-          const kop = data.find((r: any) => r.key === 'kop_sekolah')?.value || data.find((r: any) => r.key === 'NAMA_SEKOLAH')?.value;
+          const kop =
+            data.find((r: any) => String(r?.key || '').toLowerCase() === 'kop_sekolah')?.value ||
+            data.find((r: any) => String(r?.key || '').toLowerCase() === 'nama_sekolah')?.value;
           if (kop?.trim()) {
             setSchoolName(kop.trim());
             return;
@@ -642,7 +640,6 @@ export default function HomeViewTU({
       .on('postgres_changes', { event: '*', schema: 'public', table: 'laporan_piket', ...rtFilter }, (p: any) => {
         if (isTuPayloadMatch(p)) scheduleTuRefresh();
       })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'pengaturan', ...rtFilter }, scheduleTuRefresh)
       .subscribe();
 
     const handleWindowConfigSync = (e?: any) => {

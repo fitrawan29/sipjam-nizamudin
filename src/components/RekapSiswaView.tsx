@@ -95,6 +95,16 @@ export default function RekapSiswaView({
   });
 
   const todayWita = getWitaDateStr();
+  useEffect(() => {
+    const syncJadwalWali = () => {
+      fetchJadwalIntervensiWali(supabase, user?.sekolah_id)
+        .then((jadwal) => setJadwalWali(jadwal))
+        .catch(() => {});
+    };
+    window.addEventListener('sipjam:config_updated', syncJadwalWali);
+    return () => window.removeEventListener('sipjam:config_updated', syncJadwalWali);
+  }, [user?.sekolah_id]);
+
   const waliIntervensiStatus = isWaliKelasIntervensiAllowed(
     jadwalWali.batasPagi,
     jadwalWali.jamPulangMulai,

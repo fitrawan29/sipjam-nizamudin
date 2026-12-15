@@ -55,15 +55,23 @@ export function useBroadcasts(
         });
       }
 
-      // Query read records
-      let readQuery = supabase.from('pengumuman_dibaca').select('pengumuman_id');
-      if (user?.sekolah_id) {
-        readQuery = readQuery.eq('sekolah_id', user.sekolah_id);
+      // Query read records bounded ONLY to currently active filtered announcements (prevents unbounded growth over 1 year)
+      let readData: any[] | null = [];
+      const activeIds = filtered.map((a: any) => a?.id).filter(Boolean);
+      if (activeIds.length > 0) {
+        let readQuery = supabase
+          .from('pengumuman_dibaca')
+          .select('pengumuman_id')
+          .in('pengumuman_id', activeIds);
+        if (user?.sekolah_id) {
+          readQuery = readQuery.eq('sekolah_id', user.sekolah_id);
+        }
+        readQuery = readQuery.or(
+          `user_id.eq."${myUserId}",user_id.eq."${user?.id || ''}",user_id.eq."${user?.nama || ''}",user_id.eq."${user?.username || ''}"`
+        );
+        const res = await readQuery;
+        readData = res.data;
       }
-      readQuery = readQuery.or(
-        `user_id.eq."${myUserId}",user_id.eq."${user?.id || ''}",user_id.eq."${user?.nama || ''}",user_id.eq."${user?.username || ''}"`
-      );
-      const { data: readData } = await readQuery;
 
       const newReadMap: Record<string, boolean> = {};
       (readData || []).forEach(r => {
@@ -94,10 +102,11 @@ export function useBroadcasts(
 
     const rtFilter = user?.sekolah_id ? { filter: `sekolah_id=eq.${user.sekolah_id}` } : {};
     const channelName = `realtime-broadcasts-${user?.sekolah_id || 'global'}`;
+    // Subscribe ONLY to `pengumuman` (not `pengumuman_dibaca`) to prevent O(N^2) school-wide refetch storms
+    // whenever any teacher marks an announcement as read; local read state is updated optimistically.
     const channel = supabase
       .channel(channelName)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'pengumuman', ...rtFilter }, scheduleBroadcastRefresh)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'pengumuman_dibaca', ...rtFilter }, scheduleBroadcastRefresh)
       .subscribe();
 
     return () => {

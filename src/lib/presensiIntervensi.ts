@@ -1,7 +1,8 @@
 import { SupabaseClient } from '@supabase/supabase-js';
-import { getWitaTimeStr, getWitaDayName, formatPresensiTime } from '@/lib/wita';
+import { getWitaTimeStr, getWitaDayName, getWitaDateStr, formatPresensiTime } from '@/lib/wita';
 import { isStudentEligibleForSubject } from '@/lib/agamaFilter';
-import { parseLegacyOrModernAttendance } from '@/lib/workflow';
+import { parseLegacyOrModernAttendance, parseBlokItem } from '@/lib/workflow';
+import { getCachedPengaturan, getCachedSistemBlokToday } from '@/lib/schoolDataCache';
 
 export type IntervensiPhase = 'pagi' | 'kbm' | 'pulang' | 'malam_tutup';
 
@@ -14,6 +15,7 @@ export interface WaliIntervensiCheck {
 
 export interface JadwalIntervensiWali {
   batasPagi: string;
+  batasPagiPiket?: string;
   jamPulangMulai: string;
   jamPulangPiketAkhir?: string;
   jamBatasMalam: string;
@@ -508,6 +510,14 @@ export async function fetchBatasIntervensiSiswa(
   sekolahId?: string | null
 ): Promise<string> {
   try {
+    if (typeof window !== 'undefined') {
+      const rows = await getCachedPengaturan(sekolahId);
+      const found = (rows || []).find(
+        (r: any) => String(r?.key || '').toLowerCase() === 'jam_batas_intervensi_siswa' && r?.value
+      );
+      return found?.value || '08:00';
+    }
+
     let q = supabaseClient
       .from('pengaturan')
       .select('value')
@@ -525,34 +535,75 @@ export async function fetchBatasIntervensiSiswa(
 }
 
 /**
- * Fetches the complete schedule configuration for Wali Kelas intervention windows.
+ * Fetches the complete schedule configuration for Wali Kelas and Piket intervention windows.
+ * Uses schoolDataCache in browser runtime to avoid redundant Supabase queries and respects
+ * school-wide Sistem Blok `override_jam_pulang_mulai` for today.
  */
 export async function fetchJadwalIntervensiWali(
   supabaseClient: SupabaseClient | any,
   sekolahId?: string | null
 ): Promise<JadwalIntervensiWali> {
   try {
-    let q = supabaseClient
-      .from('pengaturan')
-      .select('key, value')
-      .in('key', ['jam_batas_intervensi_siswa', 'jam_pulang_mulai', 'jam_pulang_jumat', 'jam_pulang_akhir']);
+    let rows: any[] | null = null;
+    if (typeof window !== 'undefined') {
+      rows = await getCachedPengaturan(sekolahId);
+    } else {
+      let q = supabaseClient
+        .from('pengaturan')
+        .select('key, value, jam_pulang_jumat')
+        .in('key', ['jam_batas_intervensi_siswa', 'jam_pulang_mulai', 'jam_pulang_jumat', 'jam_pulang_akhir']);
 
-    if (sekolahId) {
-      q = q.eq('sekolah_id', sekolahId);
+      if (sekolahId) {
+        q = q.eq('sekolah_id', sekolahId);
+      }
+
+      const { data } = await q;
+      rows = data || [];
     }
 
-    const { data } = await q;
     const configMap: Record<string, string> = {};
-    if (data) {
-      data.forEach((item: any) => {
-        if (item.key && item.value) configMap[item.key] = item.value;
+    let fallbackJumatCol = '';
+    if (rows) {
+      rows.forEach((item: any) => {
+        const lowerKey = String(item?.key || '').toLowerCase();
+        if (lowerKey && item.value) configMap[lowerKey] = String(item.value);
+        if (!fallbackJumatCol && item?.jam_pulang_jumat) {
+          fallbackJumatCol = String(item.jam_pulang_jumat);
+        }
       });
     }
 
     const isJumat = getWitaDayName() === 'Jumat';
-    const effectivePulang = isJumat
-      ? (configMap.jam_pulang_jumat || configMap.jam_pulang_mulai || '11:00')
+    let effectivePulang = isJumat
+      ? (configMap.jam_pulang_jumat || fallbackJumatCol || configMap.jam_pulang_mulai || '11:00')
       : (configMap.jam_pulang_mulai || '11:00');
+
+    // Respect school-wide active Sistem Blok override_jam_pulang_mulai (cached in browser)
+    try {
+      const todayStr = getWitaDateStr();
+      let blokRows: any[] = [];
+      if (typeof window !== 'undefined') {
+        blokRows = await getCachedSistemBlokToday(todayStr, sekolahId);
+      } else if (supabaseClient?.from) {
+        let bq = supabaseClient
+          .from('sistem_blok')
+          .select('*')
+          .lte('tanggal_mulai', todayStr)
+          .gte('tanggal_selesai', todayStr);
+        if (sekolahId) bq = bq.eq('sekolah_id', sekolahId);
+        const { data: bData } = await bq;
+        blokRows = bData || [];
+      }
+      const parsedSchoolBlok = (blokRows || [])
+        .map((r: any) => parseBlokItem(r))
+        .find((b: any) => {
+          const tipe = String(b?.tipe_target || 'sekolah').toLowerCase().trim();
+          return tipe === 'sekolah' && Boolean(b?.override_jam_pulang_mulai);
+        });
+      if (parsedSchoolBlok?.override_jam_pulang_mulai) {
+        effectivePulang = parsedSchoolBlok.override_jam_pulang_mulai;
+      }
+    } catch {}
 
     const pulangAkhir60m = addMinutesToTime(effectivePulang, 60);
     const configuredBatasIntervensi = normalizeTime(configMap.jam_batas_intervensi_siswa || '08:00');
@@ -562,6 +613,7 @@ export async function fetchJadwalIntervensiWali(
 
     return {
       batasPagi: batasPagiWali,
+      batasPagiPiket: configuredBatasIntervensi,
       jamPulangMulai: effectivePulang,
       jamPulangPiketAkhir: pulangAkhir60m,
       jamBatasMalam: pulangAkhir60m // Ditutup 1 jam pasca jam pulang (akses malam 22:00 dinonaktifkan)
@@ -569,6 +621,7 @@ export async function fetchJadwalIntervensiWali(
   } catch {
     return {
       batasPagi: '12:00',
+      batasPagiPiket: '08:00',
       jamPulangMulai: '11:00',
       jamPulangPiketAkhir: '12:00',
       jamBatasMalam: '12:00'

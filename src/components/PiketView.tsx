@@ -122,12 +122,20 @@ export default function PiketView({ user, statusKepalaSekolah }: { user: any; st
   }, []);
 
   useEffect(() => {
-    fetchBatasIntervensiSiswa(supabase, user?.sekolah_id)
-      .then(b => { if (b) setBatasIntervensi(b); })
-      .catch(() => {});
-    fetchJadwalIntervensiWali(supabase, user?.sekolah_id)
-      .then(j => { if (j?.jamPulangMulai) setJamPulangMulai(j.jamPulangMulai); })
-      .catch(() => {});
+    const syncPiketSchedule = () => {
+      fetchJadwalIntervensiWali(supabase, user?.sekolah_id)
+        .then(j => {
+          if (!isMountedRef.current) return;
+          if (j?.batasPagiPiket) setBatasIntervensi(j.batasPagiPiket);
+          if (j?.jamPulangMulai) setJamPulangMulai(j.jamPulangMulai);
+        })
+        .catch(() => {});
+    };
+    syncPiketSchedule();
+    window.addEventListener('sipjam:config_updated', syncPiketSchedule);
+    return () => {
+      window.removeEventListener('sipjam:config_updated', syncPiketSchedule);
+    };
   }, [user?.sekolah_id]);
 
   // Live Attendance Log & Summary
@@ -1201,10 +1209,6 @@ export default function PiketView({ user, statusKepalaSekolah }: { user: any; st
 
   useEffect(() => {
     fetchDataPiket();
-    fetchJadwalIntervensiWali(supabase, user?.sekolah_id).then(cfg => {
-      if (cfg.batasPagi) setBatasIntervensi(cfg.batasPagi);
-      if (cfg.jamPulangMulai) setJamPulangMulai(cfg.jamPulangMulai);
-    }).catch(() => {});
 
     const fetchStudents = async () => {
       let query = supabase

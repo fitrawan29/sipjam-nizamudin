@@ -12,8 +12,10 @@ import {
   isLateArrival,
   resolveSchoolAturanKehadiran,
   resolveSchoolLegacyGhmList,
-  resolveTeacherAttendancePolicy
+  resolveTeacherAttendancePolicy,
+  parseBlokItem
 } from '@/lib/workflow';
+import { getCachedPengaturan, getCachedSistemBlokToday } from '@/lib/schoolDataCache';
 import { isBeforeCutoff } from '@/lib/attendanceAlpa';
 import { computePersonalAttendanceStatsSync, buildHolidaySet } from '@/lib/personalAttendanceStats';
 import { isInvalidMapel } from '@/lib/dataIntegrityGuard';
@@ -155,6 +157,11 @@ export default function AdminRekapView({
 
   useEffect(() => {
     tarikDataRekap(false);
+    const onConfigUpdated = () => {
+      tarikDataRekap(false);
+    };
+    window.addEventListener('sipjam:config_updated', onConfigUpdated);
+    return () => window.removeEventListener('sipjam:config_updated', onConfigUpdated);
   }, []);
 
   const tarikDataRekap = async (isCustom: boolean = false) => {
@@ -360,25 +367,26 @@ export default function AdminRekapView({
         calLiburQ = calLiburQ.or(`sekolah_id.eq.${user.sekolah_id},sekolah_id.is.null,sekolah_id.eq.00000000-0000-0000-0000-000000000000`);
       }
 
-      let cfgQ = supabase.from('pengaturan').select('id, key, value, aturan_kehadiran_guru, guru_hanya_mengajar, sekolah_id');
       let jdwlQ = supabase.from('jadwal_pelajaran').select('id, hari, kelas, mapel, mata_pelajaran, nama_guru, user_id, sekolah_id');
       let penugasanPiketQ = supabase.from('penugasan_piket').select('id, hari, guru_nama, guru_nip, guru_id, tipe_petugas, sekolah_id').eq('tipe_petugas', 'Guru');
       let jadwalPiketQ = supabase.from('jadwal_piket').select('id, hari, daftar_guru, sekolah_id');
       if (user?.sekolah_id) {
-        cfgQ = cfgQ.eq('sekolah_id', user.sekolah_id);
         jdwlQ = jdwlQ.eq('sekolah_id', user.sekolah_id);
         penugasanPiketQ = penugasanPiketQ.eq('sekolah_id', user.sekolah_id);
         jadwalPiketQ = jadwalPiketQ.eq('sekolah_id', user.sekolah_id);
       }
 
-      const [{ data: cfgRows }, { data: kalenderLibur }, { data: allSchoolJadwal }, { data: penugasanPiketRows }, { data: jadwalPiketRows }] = await Promise.all([
-        cfgQ,
+      const [cfgRows, { data: kalenderLibur }, { data: allSchoolJadwal }, { data: penugasanPiketRows }, { data: jadwalPiketRows }, todayBlokRows] = await Promise.all([
+        getCachedPengaturan(user?.sekolah_id),
         calLiburQ,
         jdwlQ,
         penugasanPiketQ,
-        jadwalPiketQ
+        jadwalPiketQ,
+        getCachedSistemBlokToday(getWitaDateStr(), user?.sekolah_id).catch(() => [])
       ]);
-      const hsCfg = (cfgRows || []).find((r: any) => r.key === 'hari_sekolah');
+      const findCfg = (targetKey: string) =>
+        (cfgRows || []).find((r: any) => String(r?.key || '').toLowerCase() === targetKey);
+      const hsCfg = findCfg('hari_sekolah') || findCfg('hari_sekolah_per_minggu');
       const hariSekolah = parseInt((hsCfg as any)?.value || '6', 10);
       const aturanGlobal = resolveSchoolAturanKehadiran(cfgRows || []);
       const legacyGhmList = resolveSchoolLegacyGhmList(cfgRows || []);
@@ -389,28 +397,23 @@ export default function AdminRekapView({
       let batasJamPenalti = 4;
       let penaltiHariAlpa = 1;
       let jamPulangAkhir = '22:00';
-      try {
-        let telatCfgQuery = supabase
-          .from('pengaturan')
-          .select('key, value')
-          .in('key', ['akumulasi_telat_aktif', 'batas_jam_penalti_telat', 'jumlah_hari_penalti_telat', 'jam_pulang_akhir']);
-        if (user?.sekolah_id) {
-          telatCfgQuery = telatCfgQuery.eq('sekolah_id', user.sekolah_id);
-        }
-        const { data: telatCfgRows } = await telatCfgQuery;
-        if (telatCfgRows && telatCfgRows.length > 0) {
-          const aktifRow = telatCfgRows.find((r: any) => r.key === 'akumulasi_telat_aktif');
-          const jamRow = telatCfgRows.find((r: any) => r.key === 'batas_jam_penalti_telat');
-          const hariRow = telatCfgRows.find((r: any) => r.key === 'jumlah_hari_penalti_telat');
-          const pulangAkhirRow = telatCfgRows.find((r: any) => r.key === 'jam_pulang_akhir');
-          if (aktifRow?.value !== undefined && aktifRow?.value !== null && aktifRow?.value !== '') {
-            telatPenaltiAktif = String(aktifRow.value) !== 'false';
-          }
-          if (Number(jamRow?.value) > 0) batasJamPenalti = Number(jamRow?.value);
-          if (Number(hariRow?.value) > 0) penaltiHariAlpa = Math.floor(Number(hariRow?.value));
-          if (pulangAkhirRow?.value) jamPulangAkhir = String(pulangAkhirRow.value);
-        }
-      } catch (_) {}
+      const aktifRow = findCfg('akumulasi_telat_aktif');
+      const jamRow = findCfg('batas_jam_penalti_telat');
+      const hariRow = findCfg('jumlah_hari_penalti_telat');
+      const pulangAkhirRow = findCfg('jam_pulang_akhir');
+      if (aktifRow?.value !== undefined && aktifRow?.value !== null && aktifRow?.value !== '') {
+        telatPenaltiAktif = String(aktifRow.value) !== 'false';
+      }
+      if (Number(jamRow?.value) > 0) batasJamPenalti = Number(jamRow?.value);
+      if (Number(hariRow?.value) > 0) penaltiHariAlpa = Math.floor(Number(hariRow?.value));
+      if (pulangAkhirRow?.value) jamPulangAkhir = String(pulangAkhirRow.value);
+
+      const activeSchoolBlok = (todayBlokRows || [])
+        .map((r: any) => parseBlokItem(r))
+        .find((b: any) => String(b?.tipe_target || 'sekolah').toLowerCase().trim() === 'sekolah' && Boolean(b?.override_jam_pulang_akhir));
+      if (activeSchoolBlok?.override_jam_pulang_akhir) {
+        jamPulangAkhir = String(activeSchoolBlok.override_jam_pulang_akhir);
+      }
       const batasDetikPenalti = Math.round(batasJamPenalti * 3600);
 
       // Set of identifiers belonging to Tata Usaha (TU)

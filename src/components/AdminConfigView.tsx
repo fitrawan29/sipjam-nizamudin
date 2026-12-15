@@ -462,6 +462,22 @@ export default function AdminConfigView({
       showToast('Jam Presensi Tidak Valid', 'Jam Pulang Buka dan Jam Pulang Hari Jumat tidak boleh melebihi Pulang Tutup.', 'error');
       return;
     }
+    if (!config.jam_batas_intervensi_siswa || !/^\d{1,2}:\d{2}/.test(String(config.jam_batas_intervensi_siswa))) {
+      showToast('Jam Intervensi Tidak Valid', 'Batas Intervensi Presensi Siswa wajib diisi dengan format jam valid (HH:MM).', 'error');
+      return;
+    }
+    if (String(config.akumulasi_telat_aktif) !== 'false') {
+      const batasJamVal = Number(config.batas_jam_penalti_telat);
+      const hariPenaltiVal = Number(config.jumlah_hari_penalti_telat);
+      if (!Number.isFinite(batasJamVal) || batasJamVal < 0.5) {
+        showToast('Batas Telat Tidak Valid', 'Batas Telat (Jam) minimal 0.5 jam.', 'error');
+        return;
+      }
+      if (!Number.isInteger(hariPenaltiVal) || hariPenaltiVal < 1) {
+        showToast('Penalti Alpa Tidak Valid', 'Penalti (Hari Alpa) harus berupa bilangan bulat minimal 1 hari.', 'error');
+        return;
+      }
+    }
 
     setLoading(true);
 
@@ -530,7 +546,10 @@ export default function AdminConfigView({
 
       // Clean up legacy UPPERCASE duplicate keys that would conflict with canonical lowercase keys
       try {
-        const uppercaseKeysToDelete = Object.keys(saveConfig).map(k => k.toUpperCase());
+        const uppercaseKeysToDelete = Array.from(new Set([
+          ...Object.keys(saveConfig).map(k => k.toUpperCase()),
+          'HARI_SEKOLAH_PER_MINGGU',
+        ]));
         await supabase
           .from('pengaturan')
           .delete()
@@ -940,6 +959,20 @@ export default function AdminConfigView({
                         ? '* Penalti Alpa dari akumulasi keterlambatan dinonaktifkan. Jam keterlambatan tetap dicatat tanpa potongan hari Alpa otomatis.'
                         : <>* Sistem akan menghitung akumulasi jam keterlambatan (Batas Terlambat). Setiap total <span className="font-num font-semibold">{config.batas_jam_penalti_telat || '4'}</span> jam keterlambatan = <span className="font-num font-semibold">{config.jumlah_hari_penalti_telat || '1'}</span> Hari Alpa otomatis.</>}
                     </p>
+                    <div className="mt-3 pt-3 border-t border-slate-300/60 dark:border-slate-700/60">
+                      <div className="text-[11px] font-bold text-[#0F172A] dark:text-[#F1F5F9] mb-2 flex items-center gap-1.5">
+                        <i className="fa-solid fa-sitemap text-[#0F766E] dark:text-teal-400"></i>
+                        <span>Ringkasan Pengaruh ke Setiap Role (Tersinkron Otomatis)</span>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-[#475569] dark:text-[#CBD5E1]">
+                        <div className="p-2.5 rounded-xl bg-white/50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-700/50">
+                          <span className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">Guru &amp; TU:</span> Datang dibuka <span className="font-num font-semibold">{config.jam_datang_mulai || '06:45'}</span>, tepat waktu s/d <span className="font-num font-semibold">{config.jam_datang_batas || '07:15'}</span> (lewat batas tetap bisa presensi &amp; terhitung telat). Pulang <span className="font-num font-semibold">{config.jam_pulang_mulai || '11:00'}</span> (Jumat <span className="font-num font-semibold">{config.jam_pulang_jumat || '11:00'}</span>) – <span className="font-num font-semibold">{config.jam_pulang_akhir || '22:00'}</span>.
+                        </div>
+                        <div className="p-2.5 rounded-xl bg-white/50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-700/50">
+                          <span className="font-bold text-[#0F172A] dark:text-[#F1F5F9]">Guru Piket &amp; Wali Kelas:</span> Intervensi pagi Piket s/d <span className="font-num font-semibold">{config.jam_batas_intervensi_siswa || '08:00'}</span>, Wali Kelas min. <span className="font-num font-semibold">{(config.jam_batas_intervensi_siswa || '08:00') > '12:00' ? config.jam_batas_intervensi_siswa : '12:00'}</span>. Pulang siswa dibuka <span className="font-num font-semibold">{config.jam_pulang_mulai || '11:00'}</span> / Jumat <span className="font-num font-semibold">{config.jam_pulang_jumat || '11:00'}</span> (+60 mnt).
+                        </div>
+                      </div>
+                    </div>
                 </div>
 
                 <div className="neu-inset rounded-2xl p-3 sm:p-4">

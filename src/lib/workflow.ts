@@ -2290,7 +2290,15 @@ if (typeof window !== 'undefined') {
   window.addEventListener('sipjam:state_mutated', () => invalidateGuruDailyStateCache());
   window.addEventListener('sipjam:config_updated', (e: any) => {
     invalidateGuruDailyStateCache();
-    if (e?.detail?.config || e?.detail?.fromRealtime) {
+    if (e?.detail?.config || e?.detail?.fromRealtime || e?.detail?.source === 'sistem_blok') {
+      invalidateSchoolDataCache('pengaturan');
+      invalidateSchoolDataCache('sekolah');
+      invalidateSchoolDataCache('sistem_blok');
+    }
+  });
+  window.addEventListener('storage', (e: StorageEvent) => {
+    if (e.key === 'sipjam_config_sync') {
+      invalidateGuruDailyStateCache();
       invalidateSchoolDataCache('pengaturan');
       invalidateSchoolDataCache('sekolah');
       invalidateSchoolDataCache('sistem_blok');
@@ -2498,12 +2506,14 @@ async function computeGuruDailyState(namaGuru: string, username?: string, userId
     let jamDatangAkhir = '08:00';
 
     if (pengaturanRows && pengaturanRows.length > 0) {
-      const hsRow = pengaturanRows.find((p: any) => p.key === 'hari_sekolah');
+      const findCfg = (targetKey: string) =>
+        pengaturanRows.find((p: any) => String(p?.key || '').toLowerCase() === targetKey);
+      const hsRow = findCfg('hari_sekolah') || findCfg('hari_sekolah_per_minggu');
       if (hsRow && hsRow.value) {
         hariSekolah = parseInt(hsRow.value, 10) || 6;
       }
-      const wmRow = pengaturanRows.find((p: any) => (p.key || '').toLowerCase() === 'waktu_efektif_mulai');
-      const waRow = pengaturanRows.find((p: any) => (p.key || '').toLowerCase() === 'waktu_efektif_akhir');
+      const wmRow = findCfg('waktu_efektif_mulai');
+      const waRow = findCfg('waktu_efektif_akhir');
       const wm = (wmRow?.value || '').trim();
       const wa = (waRow?.value || '').trim();
       if ((wm && todayStr < wm) || (wa && todayStr > wa)) {
@@ -2511,21 +2521,21 @@ async function computeGuruDailyState(namaGuru: string, username?: string, userId
       }
       aturanKehadiran = resolveSchoolAturanKehadiran(pengaturanRows);
       guruHanyaMengajarList = resolveSchoolLegacyGhmList(pengaturanRows);
-      const jpm = pengaturanRows.find((p: any) => p.key === 'jam_pulang_mulai');
+      const jpm = findCfg('jam_pulang_mulai');
       if (jpm && jpm.value) jamPulangMulai = jpm.value;
-      const jpj = pengaturanRows.find((p: any) => p.key === 'jam_pulang_jumat');
+      const jpj = findCfg('jam_pulang_jumat');
       if (jpj && jpj.value) jamPulangJumat = jpj.value;
       else if (pengaturanRows.some((p: any) => (p as any).jam_pulang_jumat)) {
         const jRow = pengaturanRows.find((p: any) => (p as any).jam_pulang_jumat);
         if ((jRow as any)?.jam_pulang_jumat) jamPulangJumat = (jRow as any).jam_pulang_jumat;
       }
-      const jpa = pengaturanRows.find((p: any) => p.key === 'jam_pulang_akhir');
+      const jpa = findCfg('jam_pulang_akhir');
       if (jpa && jpa.value) jamPulangAkhir = jpa.value;
-      const jdm = pengaturanRows.find((p: any) => p.key === 'jam_datang_mulai');
+      const jdm = findCfg('jam_datang_mulai');
       if (jdm && jdm.value) jamDatangMulai = jdm.value;
-      const jdb = pengaturanRows.find((p: any) => p.key === 'jam_datang_batas');
+      const jdb = findCfg('jam_datang_batas');
       if (jdb && jdb.value) jamDatangBatas = jdb.value;
-      const jda = pengaturanRows.find((p: any) => p.key === 'jam_datang_akhir');
+      const jda = findCfg('jam_datang_akhir');
       if (jda && jda.value) jamDatangAkhir = jda.value;
     }
 

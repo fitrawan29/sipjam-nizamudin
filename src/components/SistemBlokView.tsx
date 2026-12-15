@@ -8,7 +8,8 @@ import { getWitaDateStr } from '@/lib/wita';
 import { SistemBlok, TargetBlokType, ModeBlokType } from '@/types/database';
 import { isMasterDataModificationAllowed } from '@/lib/dataIntegrityGuard';
 import { downloadMasterDataCsv } from '@/lib/csvExport';
-import { encodeBlokMetadata, parseBlokItem, isTeacherNameEquivalent } from '@/lib/workflow';
+import { encodeBlokMetadata, parseBlokItem, isTeacherNameEquivalent, invalidateGuruDailyStateCache } from '@/lib/workflow';
+import { invalidateSchoolDataCache } from '@/lib/schoolDataCache';
 
 interface JamOverrideValues {
   datangMulai: string;
@@ -280,6 +281,28 @@ export default function SistemBlokView({ user }: { user: any }) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isEditModalOpen, editSubmitting]);
 
+  const broadcastSistemBlokChange = useCallback(() => {
+    const targetSekolahId = user?.sekolah_id || 'a0000000-0000-0000-0000-000000000001';
+    invalidateSchoolDataCache('sistem_blok');
+    invalidateGuruDailyStateCache();
+    if (typeof window !== 'undefined') {
+      const syncPayload = { sekolah_id: targetSekolahId, source: 'sistem_blok', timestamp: Date.now() };
+      window.dispatchEvent(new CustomEvent('sipjam:config_updated', { detail: syncPayload }));
+      try {
+        localStorage.setItem('sipjam_config_sync', JSON.stringify(syncPayload));
+      } catch {}
+    }
+    try {
+      const channelName = `school-config-${targetSekolahId}`;
+      const existingCh = supabase.getChannels().find(
+        (ch: any) => ch.topic === `realtime:${channelName}` || ch.topic === channelName
+      );
+      if (existingCh && (existingCh as any).state === 'joined') {
+        existingCh.send({ type: 'broadcast', event: 'config_updated', payload: { sekolah_id: targetSekolahId, source: 'sistem_blok' } });
+      }
+    } catch {}
+  }, [user?.sekolah_id]);
+
   // Load data
   const loadBlokData = useCallback(async () => {
     setLoading(true);
@@ -535,6 +558,7 @@ export default function SistemBlokView({ user }: { user: any }) {
       if (error) {
         showToast('Gagal Menyimpan', error.message, 'error');
       } else {
+        broadcastSistemBlokChange();
         showToast('Berhasil', 'Periode sistem blok berhasil ditambahkan.', 'success');
         resetAddForm();
         loadBlokData();
@@ -727,6 +751,7 @@ export default function SistemBlokView({ user }: { user: any }) {
       if (error) {
         showToast('Gagal Memperbarui', error.message, 'error');
       } else {
+        broadcastSistemBlokChange();
         showToast('Berhasil', 'Periode sistem blok berhasil diperbarui.', 'success');
         setIsEditModalOpen(false);
         setEditingItem(null);
@@ -766,6 +791,7 @@ export default function SistemBlokView({ user }: { user: any }) {
         if (error) {
           showToast('Gagal Menghapus', error.message, 'error');
         } else {
+          broadcastSistemBlokChange();
           showToast('Berhasil', 'Periode sistem blok berhasil dihapus.', 'success');
           loadBlokData();
         }

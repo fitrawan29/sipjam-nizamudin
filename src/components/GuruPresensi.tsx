@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabaseClient';
 import Swal from 'sweetalert2';
 import { showToast } from '@/lib/toast';
 import { getGuruDailyState, GuruDailyState } from '@/lib/workflow';
+import { getCachedPengaturan } from '@/lib/schoolDataCache';
 import { recordUnfilledJournalsAndPiket, autoFillKbmJournalsForLeave } from '@/lib/attendanceAlpa';
 import { uploadToDrive, detectMimeType, validatePresensiFile, normalizeDriveTeacherFolder } from '@/lib/driveUpload';
 import {
@@ -223,24 +224,24 @@ export default function GuruPresensi({
     }
   };
 
-  // Fetch Supabase Config & State
+  // Fetch Supabase Config & State (via shared schoolDataCache to protect Supabase Free Tier egress)
   useEffect(() => {
-    const initConfig = async () => {
-      let configQuery = supabase.from('pengaturan').select('*').in('key', ['gps_lat', 'gps_lng', 'gps_radius', 'jam_datang_mulai', 'jam_datang_batas', 'jam_datang_akhir', 'jam_pulang_mulai', 'jam_pulang_jumat', 'jam_pulang_akhir']); if (user?.sekolah_id) configQuery = configQuery.eq('sekolah_id', user.sekolah_id); const { data } = await configQuery;
+    const applyPengaturanRows = (data: any[]) => {
       const newConfig = { lat: -6.200000, lng: 106.816666, radius: 100 };
       const newJam = { ...jamPresensi };
-      if (data) {
+      if (data && data.length > 0) {
         data.forEach((item: any) => {
-          if (item.key === 'gps_lat') newConfig.lat = parseFloat(item.value);
-          if (item.key === 'gps_lng') newConfig.lng = parseFloat(item.value);
-          if (item.key === 'gps_radius') newConfig.radius = parseInt(item.value, 10);
-          if (item.key === 'jam_datang_mulai') newJam.datangMulai = item.value;
-          if (item.key === 'jam_datang_batas') newJam.datangBatas = item.value;
-          if (item.key === 'jam_datang_akhir') newJam.datangAkhir = item.value;
-          if (item.key === 'jam_pulang_mulai') newJam.pulangMulai = item.value;
-          if (item.key === 'jam_pulang_akhir') newJam.pulangAkhir = item.value;
+          const k = String(item?.key || '').toLowerCase();
+          if (k === 'gps_lat') newConfig.lat = parseFloat(item.value);
+          if (k === 'gps_lng') newConfig.lng = parseFloat(item.value);
+          if (k === 'gps_radius') newConfig.radius = parseInt(item.value, 10);
+          if (k === 'jam_datang_mulai') newJam.datangMulai = item.value;
+          if (k === 'jam_datang_batas') newJam.datangBatas = item.value;
+          if (k === 'jam_datang_akhir') newJam.datangAkhir = item.value;
+          if (k === 'jam_pulang_mulai') newJam.pulangMulai = item.value;
+          if (k === 'jam_pulang_akhir') newJam.pulangAkhir = item.value;
         });
-        const jpjKeyRow = data.find((r: any) => r.key === 'jam_pulang_jumat' && r.value);
+        const jpjKeyRow = data.find((r: any) => String(r?.key || '').toLowerCase() === 'jam_pulang_jumat' && r.value);
         if (jpjKeyRow) {
           newJam.pulangJumat = jpjKeyRow.value;
         } else {
@@ -250,6 +251,12 @@ export default function GuruPresensi({
         setGpsConfig(newConfig);
         setJamPresensi(newJam);
       }
+      return newConfig;
+    };
+
+    const initConfig = async () => {
+      const data = await getCachedPengaturan(user?.sekolah_id);
+      const newConfig = applyPengaturanRows(data || []);
       fetchLocation(newConfig);
 
       const state = await getGuruDailyState(user.nama, user.username, user.id, user.sekolah_id);
@@ -334,8 +341,21 @@ export default function GuruPresensi({
   useEffect(() => {
     const syncJamPresensi = async () => {
       try {
-        const state = await getGuruDailyState(user.nama, user.username, user.id, user.sekolah_id);
+        const [freshCfg, state] = await Promise.all([
+          getCachedPengaturan(user?.sekolah_id, { forceFresh: true }),
+          getGuruDailyState(user.nama, user.username, user.id, user.sekolah_id, { forceFresh: true }),
+        ]);
         if (!isMountedRef.current) return;
+        if (freshCfg && freshCfg.length > 0) {
+          const updatedGps = { ...gpsConfig };
+          freshCfg.forEach((item: any) => {
+            const k = String(item?.key || '').toLowerCase();
+            if (k === 'gps_lat' && item.value) updatedGps.lat = parseFloat(item.value);
+            if (k === 'gps_lng' && item.value) updatedGps.lng = parseFloat(item.value);
+            if (k === 'gps_radius' && item.value) updatedGps.radius = parseInt(item.value, 10);
+          });
+          setGpsConfig(updatedGps);
+        }
         setDailyState(state);
         if (state.jamPresensi) {
           setJamPresensi({
@@ -598,21 +618,23 @@ export default function GuruPresensi({
     if (tipeAbsen === 'Datang') {
       const startVal = parseTime(jamPresensi.datangMulai);
       const batasVal = parseTime(jamPresensi.datangBatas);
-      const akhirVal = parseTime(jamPresensi.datangAkhir);
+      const pulangAkhirVal = parseTime(jamPresensi.pulangAkhir || '22:00');
 
-      // Gate schedule only applies to physical school attendance, not leave/sick applications
+      // Gate schedule only applies to physical school attendance, not leave/sick applications.
+      // Teachers arriving past jam_datang_batas or jam_datang_akhir MUST still be able to check in
+      // (up to jam_pulang_akhir) and be recorded automatically as late (keterlambatan_detik > 0).
       if (!isLeave) {
         if (currTimeVal < startVal) {
           return showToast('Belum Waktunya', `Presensi datang baru dibuka jam ${jamPresensi.datangMulai} WITA.`, 'warning');
         }
-        if (currTimeVal > akhirVal && !isTerlambat) {
-          return showToast('Ditutup', `Presensi datang sudah ditutup jam ${jamPresensi.datangAkhir} WITA. Silakan hubungi admin.`, 'error');
+        if (currTimeVal > pulangAkhirVal && !isTerlambat) {
+          return showToast('Ditutup', `Batas operasional presensi hari ini telah berakhir jam ${jamPresensi.pulangAkhir} WITA.`, 'error');
         }
       }
 
-      if (currTimeVal > batasVal && (jenisPresensi === 'Sekolah' || isTerlambat)) {
-        const currTotalSeconds = currH * 3600 + currM * 60 + currS;
-        const batasTotalSeconds = batasVal * 60;
+      const currTotalSeconds = currH * 3600 + currM * 60 + currS;
+      const batasTotalSeconds = batasVal * 60;
+      if (currTotalSeconds > batasTotalSeconds && (jenisPresensi === 'Sekolah' || isTerlambat)) {
         keterlambatanDetik = Math.max(0, currTotalSeconds - batasTotalSeconds);
       }
     } else if (tipeAbsen === 'Pulang') {
@@ -1022,6 +1044,16 @@ export default function GuruPresensi({
     return (h || 0) * 60 + (m || 0);
   };
   const isPulangBeforeTime = tipeAbsen === 'Pulang' && currentMinutesVal < parseTimeMinutes(effectivePulangMulai);
+  const isDatangPastBatas =
+    tipeAbsen === 'Datang' &&
+    jenisPresensi !== 'Izin' &&
+    jenisPresensi !== 'Sakit' &&
+    jenisPresensi !== 'Dinas Luar' &&
+    currentMinutesVal > parseTimeMinutes(jamPresensi.datangBatas) &&
+    currentMinutesVal <= parseTimeMinutes(jamPresensi.pulangAkhir || '22:00');
+  const estimatedLateMinutes = isDatangPastBatas
+    ? Math.max(1, currentMinutesVal - parseTimeMinutes(jamPresensi.datangBatas))
+    : 0;
 
   // Pulang options for Multi-State Transitions:
   // Teachers can select between "Hadir di Sekolah" and "Dinas Luar" when checking out,
@@ -1235,6 +1267,20 @@ export default function GuruPresensi({
                         </select>
                     </div>
                 </div>
+
+                {isDatangPastBatas && !dailyState?.presensiDatang && (
+                  <div className="neu-inset border border-amber-500/30 p-3 rounded-xl text-xs text-amber-800 dark:text-amber-300 flex items-start gap-2">
+                    <i className="fa-solid fa-clock text-[#D97706] dark:text-amber-400 text-sm mt-0.5 shrink-0"></i>
+                    <div>
+                      <div className="font-bold">
+                        Melewati Batas Jam Datang ({jamPresensi.datangBatas} WITA)
+                      </div>
+                      <div className="text-[11px] opacity-90">
+                        Presensi datang tetap dapat dikirim dan akan otomatis terhitung sebagai keterlambatan (<span className="font-num font-semibold">±{estimatedLateMinutes} menit</span>).
+                      </div>
+                    </div>
+                  </div>
+                )}
 
                 {tipeAbsen === 'Pulang' && (
                   <div className="neu-inset border border-teal-500/25 p-3 rounded-xl text-xs text-[#0F766E] dark:text-teal-300 flex flex-wrap items-center justify-between gap-2">
