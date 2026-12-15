@@ -132,6 +132,10 @@ async function run() {
 
   const missingScenes = allThemeIds.filter((id) => !compSrc.includes(`theme.id === '${id}'`));
   check('5.2 DashboardDayCharacterScene covers all 13 moving human character scenes', missingScenes.length === 0, `Missing: ${missingScenes.join(', ')}`);
+  check(
+    '5.3 DashboardDayCharacterScene is visible on mobile viewports (not hidden md:flex)',
+    !compSrc.includes('hidden md:flex') && compSrc.includes('flex items-center justify-center shrink-0')
+  );
 
   // 6. All 3 dashboard views integrate DashboardDayBackdrop, DashboardDayIcon, DashboardDayBadge, and DashboardDayCharacterScene
   for (const viewFile of ['src/components/HomeViewGuru.tsx', 'src/components/HomeViewAdmin.tsx', 'src/components/HomeViewTU.tsx']) {

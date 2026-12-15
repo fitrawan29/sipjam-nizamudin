@@ -200,7 +200,7 @@ export function DashboardDayBackdrop({ theme }: { theme: DashboardDayTheme }) {
 export function DashboardDayCharacterScene({ theme }: { theme: DashboardDayTheme }) {
   return (
     <div
-      className="hidden md:flex items-center justify-center shrink-0 w-32 h-20 lg:w-40 lg:h-24 rounded-xl bg-white/10 border border-white/15 backdrop-blur-[2px] px-1.5 py-1 select-none pointer-events-none"
+      className="flex items-center justify-center shrink-0 w-[75px] h-[50px] sm:w-28 sm:h-20 lg:w-40 lg:h-24 rounded-lg sm:rounded-xl bg-white/10 border border-white/15 backdrop-blur-[2px] px-1 py-0.5 sm:px-1.5 sm:py-1 select-none pointer-events-none"
       aria-hidden="true"
       title={theme.accentTitle}
     >
