@@ -425,15 +425,35 @@ export function clearActiveTargetSchool(): void {
 }
 
 /**
+ * Clears menu/tab navigation query params (?view=...&tab=...) from the browser URL
+ * without triggering a page reload or any server/database request.
+ */
+export function clearNavigationQueryParams(): void {
+  if (typeof window === 'undefined' || typeof window.history === 'undefined') return;
+  try {
+    const url = new URL(window.location.href);
+    const hasNavParams = url.searchParams.has('view') || url.searchParams.has('tab');
+    if (!hasNavParams) return;
+    url.searchParams.delete('view');
+    url.searchParams.delete('tab');
+    const cleanSearch = url.searchParams.toString();
+    const cleanUrl = `${url.pathname}${cleanSearch ? `?${cleanSearch}` : ''}${url.hash}`;
+    window.history.replaceState(null, '', cleanUrl);
+  } catch (_) {}
+}
+
+/**
  * Completely purges all client session and active scope states from localStorage and memory on logout.
  */
 export function clearAllClientSessionState(): void {
   clearActiveTargetSchool();
   clearServerTenantContext();
+  clearNavigationQueryParams();
   if (typeof window !== 'undefined' && typeof window.localStorage !== 'undefined') {
     try {
       localStorage.removeItem('sipjam_user');
       localStorage.removeItem('sipjam_active_target_school');
+      localStorage.removeItem('sipjam_kbm_session_intent');
     } catch (_) {}
   }
 }

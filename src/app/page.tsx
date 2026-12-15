@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { masterSupabase, clearAllClientSessionState, isSchemaCacheOrMissingTableError } from '@/lib/supabaseClient';
+import { masterSupabase, clearAllClientSessionState, clearNavigationQueryParams, isSchemaCacheOrMissingTableError } from '@/lib/supabaseClient';
 import { isOptionalEntityUnavailable, markOptionalEntityUnavailable } from '@/lib/schoolDataCache';
 import LoginScreen from '@/components/LoginScreen';
 import AppScreen from '@/components/AppScreen';
@@ -207,7 +207,12 @@ function MainApp() {
           try {
             const parsed = JSON.parse(rawVal);
             if (parsed?.id && parsed?.session_token) {
-              setUser(parsed);
+              setUser((prevUser: any) => {
+                if (prevUser && prevUser.id !== parsed.id) {
+                  clearNavigationQueryParams();
+                }
+                return parsed;
+              });
             }
           } catch (_) {}
         }
@@ -229,6 +234,7 @@ function MainApp() {
   }, []);
 
   const handleLoginSuccess = (userData: any) => {
+    clearNavigationQueryParams();
     localStorage.setItem('sipjam_user', JSON.stringify(userData));
     setUser(userData);
   };
@@ -247,7 +253,7 @@ function MainApp() {
     <>
       {/* Main flow: If authenticated -> AppScreen. If unauthenticated -> Splash then LoginScreen */}
       {user ? (
-        <AppScreen user={user} onLogout={handleLogout} onUserUpdate={setUser} />
+        <AppScreen key={user.id} user={user} onLogout={handleLogout} onUserUpdate={setUser} />
       ) : showSplash ? (
         <PreLoginSplash onFinish={() => setShowSplash(false)} />
       ) : (
