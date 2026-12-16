@@ -17,7 +17,8 @@ import {
 } from '@/lib/workflow';
 import { getCachedDataGuru, getCachedPengaturan, getCachedSistemBlokToday } from '@/lib/schoolDataCache';
 import { isBeforeCutoff } from '@/lib/attendanceAlpa';
-import { computePersonalAttendanceStatsSync, buildHolidaySet } from '@/lib/personalAttendanceStats';
+import { computePersonalAttendanceStatsSync, buildHolidaySet, buildExplicitActivityDateSet } from '@/lib/personalAttendanceStats';
+import { extractEffectiveSemesterBounds, resolveEffectiveSemesterStatusFromBounds } from '@/lib/kalenderHoliday';
 import { isInvalidMapel } from '@/lib/dataIntegrityGuard';
 import { PrintHeader, PrintSignature, formatPeriodHeader } from './PrintHeader';
 import { triggerPrintWithGps } from '@/utils/printWithGps';
@@ -34,7 +35,10 @@ function countWorkdays(
   endDateStr: string,
   hariSekolah: number,
   liburDates: Set<string>,
-  allowedDayNames?: Set<string>
+  allowedDayNames?: Set<string>,
+  waktuEfektifMulai?: string | null,
+  waktuEfektifAkhir?: string | null,
+  explicitActivityDates?: Set<string>
 ): number {
   let count = 0;
   const cur = new Date(startDateStr + 'T12:00:00+08:00');
@@ -44,7 +48,17 @@ function countWorkdays(
     const dateStr = getWitaDateStr(cur);
     const isWeekend = dayName === 'Minggu' || (hariSekolah === 5 && dayName === 'Sabtu');
     const isAllowedDay = !allowedDayNames || allowedDayNames.size === 0 || allowedDayNames.has(dayName.toLowerCase());
-    if (!isWeekend && !liburDates.has(dateStr) && isAllowedDay) count++;
+    let isOutsideSemester = false;
+    if (waktuEfektifMulai || waktuEfektifAkhir) {
+      const hasExplicitActivity = Boolean(explicitActivityDates && explicitActivityDates.has(dateStr));
+      isOutsideSemester = resolveEffectiveSemesterStatusFromBounds(
+        waktuEfektifMulai,
+        waktuEfektifAkhir,
+        dateStr,
+        hasExplicitActivity
+      ).isOutsideEffectiveSemester;
+    }
+    if (!isWeekend && !liburDates.has(dateStr) && !isOutsideSemester && isAllowedDay) count++;
     cur.setDate(cur.getDate() + 1);
   }
   return count;
@@ -384,7 +398,18 @@ export default function AdminRekapView({
       const aturanGlobal = resolveSchoolAturanKehadiran(cfgRows || []);
       const legacyGhmList = resolveSchoolLegacyGhmList(cfgRows || []);
       const liburDates = buildHolidaySet(kalenderLibur || []);
-      const schoolWorkdays = countWorkdays(startDateStr, endDateStr, hariSekolah, liburDates);
+      const explicitActivityDates = buildExplicitActivityDateSet(kalenderLibur || []);
+      const { mulai: waktuEfektifMulai, akhir: waktuEfektifAkhir } = extractEffectiveSemesterBounds(cfgRows || []);
+      const schoolWorkdays = countWorkdays(
+        startDateStr,
+        endDateStr,
+        hariSekolah,
+        liburDates,
+        undefined,
+        waktuEfektifMulai,
+        waktuEfektifAkhir,
+        explicitActivityDates
+      );
 
       let telatPenaltiAktif = true;
       let batasJamPenalti = 4;
@@ -631,6 +656,8 @@ export default function AdminRekapView({
             batasJam: batasJamPenalti,
             penaltiHari: penaltiHariAlpa,
           },
+          waktuEfektifMulai,
+          waktuEfektifAkhir,
         });
         personalStatsByPerson[k] = res;
         pMap[k].hadir = res.stats.hadir;

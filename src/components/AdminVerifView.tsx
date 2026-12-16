@@ -28,7 +28,7 @@ import {
   isTeacherRecordMatch
 } from '@/lib/workflow';
 import { isInvalidMapel, normalizeScheduleMapel } from '@/lib/dataIntegrityGuard';
-import { resolveCalendarDayStatus } from '@/lib/kalenderHoliday';
+import { resolveCalendarDayStatus, extractEffectiveSemesterBounds, resolveEffectiveSemesterStatusFromBounds } from '@/lib/kalenderHoliday';
 import { getCachedDataGuru, getCachedJadwalPelajaran } from '@/lib/schoolDataCache';
 import DokumenView from './DokumenView';
 import NeuTabs, { TabItem } from '@/components/neu/NeuTabs';
@@ -147,6 +147,7 @@ export default function AdminVerifView({
   const [guruHanyaMengajarList, setGuruHanyaMengajarList] = useState<string[]>([]);
   const [kalenderEvents, setKalenderEvents] = useState<any[]>([]);
   const [hariSekolah, setHariSekolah] = useState<number>(6);
+  const [waktuEfektifBounds, setWaktuEfektifBounds] = useState<{ mulai: string | null; akhir: string | null }>({ mulai: null, akhir: null });
 
   // Submissions Data
   const [presensiList, setPresensiList] = useState<any[]>([]);
@@ -236,6 +237,7 @@ export default function AdminVerifView({
         }
 
         setGuruHanyaMengajarList(resolveSchoolLegacyGhmList(pengaturanRes.data));
+        setWaktuEfektifBounds(extractEffectiveSemesterBounds(pengaturanRes.data));
       }
     } catch (err) {
       console.error('Error loading master data for verification:', err);
@@ -775,8 +777,23 @@ export default function AdminVerifView({
       };
     }
 
+    // 4. Di luar waktu efektif semester (tanpa kegiatan eksplisit di kalender)
+    const hasExplicitActivity = Boolean(calStatus.isExplicitMasuk || calStatus.kegiatan);
+    const effSem = resolveEffectiveSemesterStatusFromBounds(
+      waktuEfektifBounds.mulai,
+      waktuEfektifBounds.akhir,
+      effectiveDate,
+      hasExplicitActivity
+    );
+    if (effSem.isOutsideEffectiveSemester) {
+      return {
+        isHoliday: true,
+        keterangan: effSem.keterangan || 'Waktu Efektif Semester Telah Berakhir'
+      };
+    }
+
     return null;
-  }, [effectiveDate, effectiveDayName, hariSekolah, kalenderEvents, user?.sekolah_id]);
+  }, [effectiveDate, effectiveDayName, hariSekolah, kalenderEvents, user?.sekolah_id, waktuEfektifBounds]);
 
   // Compute Unsubmitted Teachers per Tab
   const unsubmittedPresensi = useMemo(() => {

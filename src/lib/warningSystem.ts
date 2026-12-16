@@ -12,7 +12,8 @@ import {
   isTeacherRecordMatch,
   hasJournalContent
 } from '@/lib/workflow';
-import { buildHolidaySet } from '@/lib/personalAttendanceStats';
+import { buildHolidaySet, buildExplicitActivityDateSet } from '@/lib/personalAttendanceStats';
+import { extractEffectiveSemesterBounds, resolveEffectiveSemesterStatusFromBounds } from '@/lib/kalenderHoliday';
 import { 
   getWitaDateStr, 
   getWitaDayName, extractWitaDateStr 
@@ -57,7 +58,10 @@ export function buildEvaluationDates(
   todayStr: string = getWitaDateStr(),
   _lookbackDays: number = 30,
   hariSekolah: string = '6',
-  holidaySet: Set<string> = new Set()
+  holidaySet: Set<string> = new Set(),
+  waktuEfektifMulai?: string | null,
+  waktuEfektifAkhir?: string | null,
+  explicitActivityDates?: Set<string>
 ): { dateStr: string; dayName: string }[] {
   const evaluationDates: { dateStr: string; dayName: string }[] = [];
   const dateObj = new Date(todayStr + 'T12:00:00+08:00');
@@ -73,6 +77,16 @@ export function buildEvaluationDates(
     if (dayName === 'Minggu') continue;
     if (hariSekolah === '5' && dayName === 'Sabtu') continue;
     if (holidaySet.has(dateStr)) continue;
+    if (waktuEfektifMulai || waktuEfektifAkhir) {
+      const hasExplicitActivity = Boolean(explicitActivityDates && explicitActivityDates.has(dateStr));
+      const effSem = resolveEffectiveSemesterStatusFromBounds(
+        waktuEfektifMulai,
+        waktuEfektifAkhir,
+        dateStr,
+        hasExplicitActivity
+      );
+      if (effSem.isOutsideEffectiveSemester) continue;
+    }
 
     evaluationDates.push({ dateStr, dayName });
   }
@@ -110,6 +124,8 @@ export function evaluateTeacherWarningsSync(
     });
 
   const holidaySet = buildHolidaySet(holidaysData || []);
+  const explicitActivityDates = buildExplicitActivityDateSet(holidaysData || []);
+  const { mulai: waktuEfektifMulai, akhir: waktuEfektifAkhir } = extractEffectiveSemesterBounds(configs || []);
 
   const teacherJadwal = (jadwalData || []).filter(j =>
     isTeacherNameEquivalent(j.nama_guru, normName, true)
@@ -146,7 +162,15 @@ export function evaluateTeacherWarningsSync(
     todayStr = `${year}-${month}-${String(lastDay).padStart(2, '0')}`;
   }
 
-  const evaluationDates = buildEvaluationDates(todayStr, 30, hariSekolah, holidaySet);
+  const evaluationDates = buildEvaluationDates(
+    todayStr,
+    30,
+    hariSekolah,
+    holidaySet,
+    waktuEfektifMulai,
+    waktuEfektifAkhir,
+    explicitActivityDates
+  );
 
   const warnings: DisciplineWarning[] = [];
   const monthlyStats = {

@@ -125,3 +125,105 @@ export function resolveCalendarDayStatus(
       : null,
   };
 }
+
+export interface EffectiveSemesterStatus {
+  isOutsideEffectiveSemester: boolean;
+  phase: 'before_start' | 'within' | 'after_end';
+  mulai: string | null;
+  akhir: string | null;
+  keterangan: string | null;
+  lockedReason: string | null;
+}
+
+/**
+ * Extracts normalized YYYY-MM-DD `waktu_efektif_mulai` and `waktu_efektif_akhir`
+ * from `pengaturan` rows.
+ */
+export function extractEffectiveSemesterBounds(
+  pengaturanRows: any[] | null | undefined
+): { mulai: string | null; akhir: string | null } {
+  if (!Array.isArray(pengaturanRows) || pengaturanRows.length === 0) {
+    return { mulai: null, akhir: null };
+  }
+  const findVal = (targetKey: string): string | null => {
+    const row = pengaturanRows.find(
+      (p: any) => String(p?.key || '').trim().toLowerCase() === targetKey
+    );
+    const norm = normalizeCalendarDateStr(row?.value);
+    return norm || null;
+  };
+  return {
+    mulai: findVal('waktu_efektif_mulai'),
+    akhir: findVal('waktu_efektif_akhir'),
+  };
+}
+
+/**
+ * Resolves whether `targetDate` (WITA YYYY-MM-DD) falls outside the configured
+ * effective semester window `[waktu_efektif_mulai, waktu_efektif_akhir]`.
+ * Explicit activities (kalender Masuk/Efektif/Kegiatan or active sistem_blok) override this lock.
+ */
+export function resolveEffectiveSemesterStatus(
+  pengaturanRows: any[] | null | undefined,
+  targetDate: string,
+  hasExplicitActivity: boolean = false
+): EffectiveSemesterStatus {
+  const { mulai, akhir } = extractEffectiveSemesterBounds(pengaturanRows);
+  return resolveEffectiveSemesterStatusFromBounds(mulai, akhir, targetDate, hasExplicitActivity);
+}
+
+/**
+ * Pure bounds-based effective semester evaluator (useful when bounds are already extracted).
+ */
+export function resolveEffectiveSemesterStatusFromBounds(
+  mulaiRaw: string | null | undefined,
+  akhirRaw: string | null | undefined,
+  targetDate: string,
+  hasExplicitActivity: boolean = false
+): EffectiveSemesterStatus {
+  const mulai = normalizeCalendarDateStr(mulaiRaw) || null;
+  const akhir = normalizeCalendarDateStr(akhirRaw) || null;
+  const dateStr = normalizeCalendarDateStr(targetDate) || String(targetDate || '').slice(0, 10);
+
+  if (!dateStr || hasExplicitActivity) {
+    return {
+      isOutsideEffectiveSemester: false,
+      phase: 'within',
+      mulai,
+      akhir,
+      keterangan: null,
+      lockedReason: null,
+    };
+  }
+
+  if (akhir && dateStr > akhir) {
+    return {
+      isOutsideEffectiveSemester: true,
+      phase: 'after_end',
+      mulai,
+      akhir,
+      keterangan: 'Waktu Efektif Semester Telah Berakhir',
+      lockedReason: `Waktu efektif semester telah berakhir (berakhir pada ${akhir}). Presensi, Jurnal, dan Piket tidak dibuka.`,
+    };
+  }
+
+  if (mulai && dateStr < mulai) {
+    return {
+      isOutsideEffectiveSemester: true,
+      phase: 'before_start',
+      mulai,
+      akhir,
+      keterangan: 'Waktu Efektif Semester Belum Dimulai',
+      lockedReason: `Waktu efektif semester belum dimulai (dimulai pada ${mulai}). Presensi, Jurnal, dan Piket tidak dibuka.`,
+    };
+  }
+
+  return {
+    isOutsideEffectiveSemester: false,
+    phase: 'within',
+    mulai,
+    akhir,
+    keterangan: null,
+    lockedReason: null,
+  };
+}

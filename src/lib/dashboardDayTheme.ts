@@ -160,7 +160,7 @@ function resolveBaseDashboardDayTheme(input: DashboardDayInput): DashboardDayThe
 
   // 1. PRIORITAS 1: Liburan Panjang / Liburan Semester (jangan menimpa hari Kegiatan / Sistem Blok aktif)
   if ((input.isOutsideEffectiveSemester && !hasExplicitActivity) || (input.isLibur && LIBURAN_KEYWORDS_RE.test(ketLibur))) {
-    const label = input.isOutsideEffectiveSemester && !input.isLibur
+    const label = input.isOutsideEffectiveSemester && (!input.isLibur || !LIBURAN_KEYWORDS_RE.test(ketLibur))
       ? 'Liburan Semester'
       : `Liburan · ${truncateLabel(ketLibur, 22)}`;
     return {

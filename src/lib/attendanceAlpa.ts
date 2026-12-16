@@ -25,7 +25,7 @@ import {
   parseBlokItem
 } from '@/lib/workflow';
 import { isInvalidMapel } from '@/lib/dataIntegrityGuard';
-import { resolveCalendarDayStatus, isCalendarRowCoveringDate, UNIVERSAL_SCHOOL_ID } from '@/lib/kalenderHoliday';
+import { resolveCalendarDayStatus, resolveEffectiveSemesterStatus, isCalendarRowCoveringDate, UNIVERSAL_SCHOOL_ID } from '@/lib/kalenderHoliday';
 
 export interface AutoAlpaResult {
   affectedCount: number;
@@ -310,6 +310,23 @@ export async function evaluateAndApplyAutoAlpa(
   if (sekolahId) blokQuery = blokQuery.eq('sekolah_id', sekolahId);
   const { data: activeBloks } = await blokQuery;
 
+  // Global effective-semester check if evaluating single school
+  if (sekolahId) {
+    const singleSchoolCalStatus = resolveCalendarDayStatus(kalenderRows || [], evaluatedDate, sekolahId);
+    const hasSchoolBlok = (activeBloks || []).some((b: any) => !b.sekolah_id || b.sekolah_id === sekolahId);
+    const hasExplicitActivity = Boolean(singleSchoolCalStatus.isExplicitMasuk || singleSchoolCalStatus.kegiatan || hasSchoolBlok);
+    const effSem = resolveEffectiveSemesterStatus(pengaturanRows || [], evaluatedDate, hasExplicitActivity);
+    if (effSem.isOutsideEffectiveSemester) {
+      return {
+        affectedCount: details.length,
+        details,
+        cutoffTime,
+        evaluatedDate,
+        reason: effSem.lockedReason || `Tanggal ${evaluatedDate} berada di luar waktu efektif semester.`
+      };
+    }
+  }
+
   // Fetch penugasan piket today
   let penugasanQuery = supabase
     .from('penugasan_piket')
@@ -403,13 +420,24 @@ export async function evaluateAndApplyAutoAlpa(
       continue;
     }
 
-    // Per-school holiday check if batch evaluating across schools
+    // Per-school holiday & effective semester check if batch evaluating across schools
     const guruCal = (kalenderRows || []).filter((c: any) =>
       !c.sekolah_id || !guru.sekolah_id || c.sekolah_id === guru.sekolah_id || c.sekolah_id === UNIVERSAL_SCHOOL_ID
     );
     const isGuruExplicitMasuk = guruCal.some((c: any) => (c.tipe === 'Masuk' || c.tipe === 'Efektif') && isCalendarRowCoveringDate(c, evaluatedDate));
-    const isGuruSchoolHoliday = !isGuruExplicitMasuk && resolveCalendarDayStatus(guruCal, evaluatedDate, guru.sekolah_id).isHoliday;
+    const guruCalStatus = resolveCalendarDayStatus(guruCal, evaluatedDate, guru.sekolah_id);
+    const isGuruSchoolHoliday = !isGuruExplicitMasuk && guruCalStatus.isHoliday;
     if (isGuruSchoolHoliday) {
+      continue;
+    }
+    const hasGuruSchoolBlok = (activeBloks || []).some((b: any) =>
+      !b.sekolah_id || !guru.sekolah_id || b.sekolah_id === guru.sekolah_id
+    );
+    const hasGuruExplicitActivity = Boolean(
+      isGuruExplicitMasuk || guruCalStatus.isExplicitMasuk || guruCalStatus.kegiatan || hasGuruSchoolBlok
+    );
+    const guruEffSem = resolveEffectiveSemesterStatus(schoolPengaturan, evaluatedDate, hasGuruExplicitActivity);
+    if (guruEffSem.isOutsideEffectiveSemester) {
       continue;
     }
 

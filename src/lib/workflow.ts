@@ -13,7 +13,7 @@ import {
 } from './schoolDataCache';
 import { getWitaDateStr, getWitaDayName, extractWitaDateStr, getWitaTimeStr } from './wita';
 import { isInvalidMapel } from './dataIntegrityGuard';
-import { resolveCalendarDayStatus, isCalendarRowForSchool, isCalendarRowCoveringDate, UNIVERSAL_SCHOOL_ID } from './kalenderHoliday';
+import { resolveCalendarDayStatus, resolveEffectiveSemesterStatus, isCalendarRowForSchool, isCalendarRowCoveringDate, UNIVERSAL_SCHOOL_ID, type EffectiveSemesterStatus } from './kalenderHoliday';
 import type { SistemBlok } from '@/types/database';
 
 /**
@@ -2511,6 +2511,7 @@ async function computeGuruDailyState(namaGuru: string, username?: string, userId
     let jamDatangMulai = '06:45';
     let jamDatangBatas = '07:15';
     let jamDatangAkhir = '08:00';
+    let effectiveSemesterStatus: EffectiveSemesterStatus | null = null;
 
     if (pengaturanRows && pengaturanRows.length > 0) {
       const findCfg = (targetKey: string) =>
@@ -2519,12 +2520,9 @@ async function computeGuruDailyState(namaGuru: string, username?: string, userId
       if (hsRow && hsRow.value) {
         hariSekolah = parseInt(hsRow.value, 10) || 6;
       }
-      const wmRow = findCfg('waktu_efektif_mulai');
-      const waRow = findCfg('waktu_efektif_akhir');
-      const wm = (wmRow?.value || '').trim();
-      const wa = (waRow?.value || '').trim();
       const hasExplicitActivity = Boolean(state.kalenderKegiatan || state.isBlok || isExplicitMasukFromCal);
-      if (!hasExplicitActivity && ((wm && todayStr < wm) || (wa && todayStr > wa))) {
+      effectiveSemesterStatus = resolveEffectiveSemesterStatus(pengaturanRows, todayStr, hasExplicitActivity);
+      if (effectiveSemesterStatus.isOutsideEffectiveSemester) {
         state.isOutsideEffectiveSemester = true;
       }
       aturanKehadiran = resolveSchoolAturanKehadiran(pengaturanRows);
@@ -2761,6 +2759,24 @@ async function computeGuruDailyState(namaGuru: string, username?: string, userId
       state.jamOverrideInfo = null;
       state.keteranganLibur = 'Hari Sabtu - Libur (Sekolah 5 Hari Kerja)';
       state.lockedReason = 'Hari Sabtu adalah hari libur karena sekolah menerapkan 5 hari kerja (berlaku seharian penuh 00:00–23:59 WITA). Presensi, Jurnal, dan Piket tidak dibuka.';
+      return state;
+    }
+
+    if (state.isOutsideEffectiveSemester) {
+      state.isLibur = true;
+      state.bebasAlpa = true;
+      state.isAlpa = false;
+      state.isBlok = false;
+      state.blokInfo = null;
+      state.activeBloks = [];
+      state.kalenderKegiatan = null;
+      state.jamPresensi = undefined;
+      state.jamOverrideInfo = null;
+      state.canOpenPiket = false;
+      state.canOpenJurnal = false;
+      state.canPresensiPulang = false;
+      state.keteranganLibur = effectiveSemesterStatus?.keterangan || 'Waktu Efektif Semester Telah Berakhir';
+      state.lockedReason = effectiveSemesterStatus?.lockedReason || 'Waktu efektif semester telah berakhir. Presensi, Jurnal, dan Piket tidak dibuka.';
       return state;
     }
 

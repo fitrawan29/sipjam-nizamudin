@@ -21,7 +21,7 @@ import {
 } from '@/lib/workflow';
 import { getWitaYesterdayStr } from '@/lib/attendanceAlpa';
 import { isInvalidMapel } from '@/lib/dataIntegrityGuard';
-import { isCalendarLiburTipe, isCalendarMasukTipe, normalizeCalendarDateStr } from '@/lib/kalenderHoliday';
+import { isCalendarLiburTipe, isCalendarMasukTipe, normalizeCalendarDateStr, extractEffectiveSemesterBounds, resolveEffectiveSemesterStatusFromBounds } from '@/lib/kalenderHoliday';
 import { AppUser } from '@/types/user';
 
 export interface PersonalAttendanceCounts {
@@ -60,6 +60,8 @@ export interface ComputePersonalAttendanceStatsInput {
   isTeacherExempt?: boolean;
   allowedDayNames?: Set<string>;
   telatConfig?: PersonalTelatConfig;
+  waktuEfektifMulai?: string | null;
+  waktuEfektifAkhir?: string | null;
 }
 
 type DayCategory = 'hadir' | 'dinasLuar' | 'sakit' | 'izin' | 'alpa';
@@ -131,11 +133,62 @@ export function buildHolidaySet(kalenderRows: any[] = []): Set<string> {
   return liburDates;
 }
 
-function isNonWorkday(dateStr: string, hariSekolah: number, liburDates: Set<string>): boolean {
+/**
+ * Builds a Set of WITA YYYY-MM-DD dates that have explicit non-holiday calendar entries
+ * (Masuk / Efektif / Kegiatan / Ujian) which override outside-effective-semester locks.
+ */
+export function buildExplicitActivityDateSet(kalenderRows: any[]): Set<string> {
+  const activityDates = new Set<string>();
+  for (const row of kalenderRows || []) {
+    const tipe = String(row?.tipe || '').trim();
+    if (!tipe || isCalendarLiburTipe(tipe)) continue;
+
+    const startStr = normalizeCalendarDateStr(row?.tanggal_mulai);
+    const endStr = normalizeCalendarDateStr(row?.tanggal_selesai);
+    const singleStr = normalizeCalendarDateStr(row?.tanggal);
+
+    if (startStr && endStr) {
+      const low = startStr <= endStr ? startStr : endStr;
+      const high = startStr <= endStr ? endStr : startStr;
+      const cur = new Date(`${low}T12:00:00+08:00`);
+      const end = new Date(`${high}T12:00:00+08:00`);
+      let guard = 0;
+      while (cur <= end && guard < 366) {
+        activityDates.add(getWitaDateStr(cur));
+        cur.setDate(cur.getDate() + 1);
+        guard++;
+      }
+      continue;
+    }
+
+    if (startStr) activityDates.add(startStr);
+    if (singleStr) activityDates.add(singleStr);
+  }
+  return activityDates;
+}
+
+function isNonWorkday(
+  dateStr: string,
+  hariSekolah: number,
+  liburDates: Set<string>,
+  waktuEfektifMulai?: string | null,
+  waktuEfektifAkhir?: string | null,
+  explicitActivityDates?: Set<string>
+): boolean {
   const dayName = getWitaDayName(new Date(`${dateStr}T12:00:00+08:00`));
   if (dayName === 'Minggu') return true;
   if (hariSekolah === 5 && dayName === 'Sabtu') return true;
   if (liburDates.has(dateStr)) return true;
+  if (waktuEfektifMulai || waktuEfektifAkhir) {
+    const hasExplicitActivity = Boolean(explicitActivityDates && explicitActivityDates.has(dateStr));
+    const effSem = resolveEffectiveSemesterStatusFromBounds(
+      waktuEfektifMulai,
+      waktuEfektifAkhir,
+      dateStr,
+      hasExplicitActivity
+    );
+    if (effSem.isOutsideEffectiveSemester) return true;
+  }
   return false;
 }
 
@@ -163,6 +216,9 @@ export function computePersonalAttendanceStatsSync(
   const todayWita = input.todayWita || getWitaDateStr();
   const hariSekolah = input.hariSekolah === 5 ? 5 : 6;
   const liburDates = buildHolidaySet(input.kalenderRows || []);
+  const explicitActivityDates = buildExplicitActivityDateSet(input.kalenderRows || []);
+  const waktuEfektifMulai = input.waktuEfektifMulai || null;
+  const waktuEfektifAkhir = input.waktuEfektifAkhir || null;
   const telatConfig: PersonalTelatConfig = input.telatConfig || {
     aktif: true,
     batasJam: 4,
@@ -277,7 +333,7 @@ export function computePersonalAttendanceStatsSync(
 
     // Valid presence (Sekolah / Terlambat / Izin Terlambat / Datang reguler)
     setDateCategory(dateStatusMap, pDate, 'hadir');
-    if (!isNonWorkday(pDate, hariSekolah, liburDates) && isRequiredDate(pDate)) {
+    if (!isNonWorkday(pDate, hariSekolah, liburDates, waktuEfektifMulai, waktuEfektifAkhir, explicitActivityDates) && isRequiredDate(pDate)) {
       datangWorkDates.add(pDate);
     }
     const detik = Number(p.keterlambatan_detik) || 0;
@@ -304,7 +360,7 @@ export function computePersonalAttendanceStatsSync(
 
     while (cur <= end) {
       const dStr = getWitaDateStr(cur);
-      if (!isNonWorkday(dStr, hariSekolah, liburDates) && isRequiredDate(dStr) && !dateStatusMap.has(dStr)) {
+      if (!isNonWorkday(dStr, hariSekolah, liburDates, waktuEfektifMulai, waktuEfektifAkhir, explicitActivityDates) && isRequiredDate(dStr) && !dateStatusMap.has(dStr)) {
         dateStatusMap.set(dStr, 'alpa');
       }
       cur.setDate(cur.getDate() + 1);
@@ -344,7 +400,7 @@ export function computePersonalAttendanceStatsSync(
     const endWajib = new Date(`${monthEnd}T12:00:00+08:00`);
     while (curWajib <= endWajib) {
       const dStr = getWitaDateStr(curWajib);
-      if (!isNonWorkday(dStr, hariSekolah, liburDates) && isRequiredDate(dStr)) {
+      if (!isNonWorkday(dStr, hariSekolah, liburDates, waktuEfektifMulai, waktuEfektifAkhir, explicitActivityDates) && isRequiredDate(dStr)) {
         totalWajib++;
       }
       curWajib.setDate(curWajib.getDate() + 1);
@@ -583,6 +639,8 @@ export async function fetchPersonalAttendanceStats(
   let aktif = true;
   let batasJam = 4;
   let penaltiHari = 1;
+  let waktuEfektifMulai: string | null = null;
+  let waktuEfektifAkhir: string | null = null;
 
   if (typeof window !== 'undefined') {
     try {
@@ -594,6 +652,8 @@ export async function fetchPersonalAttendanceStats(
           if (cfg.akumulasi_telat_aktif !== undefined) aktif = String(cfg.akumulasi_telat_aktif) !== 'false';
           if (Number(cfg.batas_jam_penalti_telat) > 0) batasJam = Number(cfg.batas_jam_penalti_telat);
           if (Number(cfg.jumlah_hari_penalti_telat) > 0) penaltiHari = Math.floor(Number(cfg.jumlah_hari_penalti_telat));
+          if (cfg.waktu_efektif_mulai) waktuEfektifMulai = normalizeCalendarDateStr(cfg.waktu_efektif_mulai) || null;
+          if (cfg.waktu_efektif_akhir) waktuEfektifAkhir = normalizeCalendarDateStr(cfg.waktu_efektif_akhir) || null;
         }
       }
     } catch {
@@ -606,6 +666,9 @@ export async function fetchPersonalAttendanceStats(
     const aktifRow = cfgRows.find((r: any) => r.key === 'akumulasi_telat_aktif');
     const jamRow = cfgRows.find((r: any) => r.key === 'batas_jam_penalti_telat');
     const hariRow = cfgRows.find((r: any) => r.key === 'jumlah_hari_penalti_telat');
+    const effBounds = extractEffectiveSemesterBounds(cfgRows);
+    if (effBounds.mulai) waktuEfektifMulai = effBounds.mulai;
+    if (effBounds.akhir) waktuEfektifAkhir = effBounds.akhir;
 
     if (hsRow?.value) hariSekolah = parseInt(String(hsRow.value), 10) || 6;
     if (aktifRow?.value !== undefined && aktifRow?.value !== null && aktifRow?.value !== '') {
@@ -648,5 +711,7 @@ export async function fetchPersonalAttendanceStats(
     isTeacherExempt: policy.isTeacherExempt,
     allowedDayNames,
     telatConfig: { aktif, batasJam, penaltiHari },
+    waktuEfektifMulai,
+    waktuEfektifAkhir,
   });
 }

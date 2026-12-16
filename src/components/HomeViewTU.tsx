@@ -22,7 +22,7 @@ import { renderUserAvatar } from '@/lib/avatars';
 import { AppUser } from '@/types/user';
 import { fetchUserRejectedItemsWithin7Days, RejectedRepairItem, getVerifStatusBadgeMeta, isTeacherRecordMatch, getActiveSistemBloks, resolveEffectiveJamPresensi } from '@/lib/workflow';
 import { fetchPersonalAttendanceStats } from '@/lib/personalAttendanceStats';
-import { resolveCalendarDayStatus } from '@/lib/kalenderHoliday';
+import { resolveCalendarDayStatus, resolveEffectiveSemesterStatus } from '@/lib/kalenderHoliday';
 import { resolveDashboardDayTheme } from '@/lib/dashboardDayTheme';
 import { DashboardDayBackdrop, DashboardDayBadge, DashboardDayCharacterScene, DashboardDayIcon } from './DashboardDayAtmosphere';
 
@@ -306,8 +306,18 @@ export default function HomeViewTU({
       if (isLibur) {
         activeKegiatanName = null;
         kalenderKegiatan = null;
-      } else if (kalenderKegiatan || activeKegiatanName || isExplicitMasukFromCal) {
-        isOutsideEffectiveSemester = false;
+      } else {
+        const hasExplicitActivity = Boolean(kalenderKegiatan || activeKegiatanName || isExplicitMasukFromCal);
+        const effSem = resolveEffectiveSemesterStatus(cfgRows, todayStr, hasExplicitActivity);
+        if (hasExplicitActivity) {
+          isOutsideEffectiveSemester = false;
+        } else if (effSem.isOutsideEffectiveSemester || isOutsideEffectiveSemester) {
+          isOutsideEffectiveSemester = true;
+          isLibur = true;
+          keteranganLibur = effSem.keterangan || 'Waktu Efektif Semester Telah Berakhir';
+          activeKegiatanName = null;
+          kalenderKegiatan = null;
+        }
       }
 
       // 1.5 Resolve data_guru profile & identity filters for TU (shared cache)
