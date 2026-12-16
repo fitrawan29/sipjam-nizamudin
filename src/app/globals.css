@@ -2123,6 +2123,207 @@ html[data-ui-preset="glass-teal"] .splash-canvas {
   transform-origin: left center;
 }
 
+/* ============================================================================
+   LOGIN SEASONAL ATMOSPHERE (Indonesian Holidays & Related Months, GPU-Only)
+   Non-violet institutional palettes + transform/opacity keyframes only.
+   ============================================================================ */
+.portal-hero-banner.login-season-ramadan {
+  background: linear-gradient(100deg, #065F46 0%, #0F766E 56%, #B45309 100%);
+}
+.portal-hero-banner.login-season-idul-fitri {
+  background: linear-gradient(100deg, #047857 0%, #0D9488 54%, #CA8A04 100%);
+}
+.portal-hero-banner.login-season-idul-adha {
+  background: linear-gradient(100deg, #0F766E 0%, #0369A1 56%, #B45309 100%);
+}
+.portal-hero-banner.login-season-muharram {
+  background: linear-gradient(100deg, #0F172A 0%, #1E3A8A 56%, #0F766E 100%);
+}
+.portal-hero-banner.login-season-natal {
+  background: linear-gradient(100deg, #065F46 0%, #1D4ED8 56%, #991B1B 100%);
+}
+.portal-hero-banner.login-season-paskah {
+  background: linear-gradient(100deg, #0369A1 0%, #2563EB 55%, #D97706 100%);
+}
+.portal-hero-banner.login-season-nyepi {
+  background: linear-gradient(100deg, #0F172A 0%, #1E293B 55%, #0F766E 100%);
+}
+.portal-hero-banner.login-season-waisak {
+  background: linear-gradient(100deg, #1E3A8A 0%, #B45309 58%, #D97706 100%);
+}
+.portal-hero-banner.login-season-imlek {
+  background: linear-gradient(100deg, #991B1B 0%, #B91C1C 56%, #B45309 100%);
+}
+.portal-hero-banner.login-season-kemerdekaan {
+  background: linear-gradient(100deg, #991B1B 0%, #DC2626 52%, #1E3A8A 100%);
+}
+.portal-hero-banner.login-season-tahun-baru {
+  background: linear-gradient(100deg, #1E3A8A 0%, #0369A1 55%, #D97706 100%);
+}
+.portal-hero-banner.login-season-pendidikan {
+  background: linear-gradient(100deg, #1D4ED8 0%, #0F766E 56%, #B45309 100%);
+}
+.portal-hero-banner.login-season-nasional {
+  background: linear-gradient(100deg, #1E40AF 0%, #0369A1 54%, #B45309 100%);
+}
+
+.dark .portal-hero-banner.login-season-ramadan {
+  background: linear-gradient(100deg, #064E3B 0%, #115E59 56%, #92400E 100%);
+}
+.dark .portal-hero-banner.login-season-idul-fitri {
+  background: linear-gradient(100deg, #065F46 0%, #0F766E 54%, #A16207 100%);
+}
+.dark .portal-hero-banner.login-season-idul-adha {
+  background: linear-gradient(100deg, #115E59 0%, #075985 56%, #92400E 100%);
+}
+.dark .portal-hero-banner.login-season-muharram {
+  background: linear-gradient(100deg, #020617 0%, #172554 56%, #115E59 100%);
+}
+.dark .portal-hero-banner.login-season-natal {
+  background: linear-gradient(100deg, #064E3B 0%, #1E3A8A 56%, #7F1D1D 100%);
+}
+.dark .portal-hero-banner.login-season-paskah {
+  background: linear-gradient(100deg, #0C4A6E 0%, #1E40AF 55%, #92400E 100%);
+}
+.dark .portal-hero-banner.login-season-nyepi {
+  background: linear-gradient(100deg, #020617 0%, #0F172A 55%, #115E59 100%);
+}
+.dark .portal-hero-banner.login-season-waisak {
+  background: linear-gradient(100deg, #172554 0%, #92400E 58%, #B45309 100%);
+}
+.dark .portal-hero-banner.login-season-imlek {
+  background: linear-gradient(100deg, #7F1D1D 0%, #991B1B 56%, #92400E 100%);
+}
+.dark .portal-hero-banner.login-season-kemerdekaan {
+  background: linear-gradient(100deg, #7F1D1D 0%, #991B1B 52%, #172554 100%);
+}
+.dark .portal-hero-banner.login-season-tahun-baru {
+  background: linear-gradient(100deg, #172554 0%, #0C4A6E 55%, #92400E 100%);
+}
+.dark .portal-hero-banner.login-season-pendidikan {
+  background: linear-gradient(100deg, #1E3A8A 0%, #115E59 56%, #92400E 100%);
+}
+.dark .portal-hero-banner.login-season-nasional {
+  background: linear-gradient(100deg, #172554 0%, #075985 54%, #92400E 100%);
+}
+
+@keyframes loginSeasonFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -3px, 0);
+  }
+}
+
+@keyframes loginSeasonSway {
+  0%, 100% {
+    transform: rotate(-3.5deg);
+  }
+  50% {
+    transform: rotate(3.5deg);
+  }
+}
+
+@keyframes loginSeasonTwinkle {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(0.86);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
+@keyframes loginSeasonFall {
+  0% {
+    transform: translate3d(0, -10px, 0) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.9;
+  }
+  88% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translate3d(18px, 102vh, 0) rotate(180deg);
+    opacity: 0;
+  }
+}
+
+@keyframes loginSeasonRise {
+  0%, 100% {
+    transform: translate3d(0, 4px, 0);
+    opacity: 0.75;
+  }
+  50% {
+    transform: translate3d(0, -5px, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes loginSeasonRiseBg {
+  0% {
+    transform: translate3d(0, 12px, 0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.85;
+  }
+  85% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translate3d(-12px, -102vh, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes loginSeasonRibbon {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) skewY(0deg);
+  }
+  50% {
+    transform: translate3d(2px, -1.5px, 0) skewY(-1.8deg);
+  }
+}
+
+.login-season-float {
+  animation: loginSeasonFloat 4.6s ease-in-out infinite;
+}
+
+.login-season-sway {
+  animation: loginSeasonSway 4.8s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: top center;
+}
+
+.login-season-twinkle {
+  animation: loginSeasonTwinkle 3.2s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.login-season-fall {
+  animation: loginSeasonFall 12s linear infinite;
+}
+
+.login-season-rise {
+  animation: loginSeasonRise 4.4s ease-in-out infinite;
+}
+
+.login-season-rise-bg {
+  animation: loginSeasonRiseBg 14s linear infinite;
+}
+
+.login-season-ribbon {
+  animation: loginSeasonRibbon 4.2s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: left center;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .day-anim-flag,
   .day-anim-float,
@@ -2150,7 +2351,14 @@ html[data-ui-preset="glass-teal"] .splash-canvas {
   .login-sig-radar,
   .login-sig-check,
   .login-sig-pulse,
-  .login-sig-hand {
+  .login-sig-hand,
+  .login-season-float,
+  .login-season-sway,
+  .login-season-twinkle,
+  .login-season-fall,
+  .login-season-rise,
+  .login-season-rise-bg,
+  .login-season-ribbon {
     animation: none !important;
   }
 }

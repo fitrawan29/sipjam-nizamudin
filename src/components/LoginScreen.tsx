@@ -5,9 +5,11 @@ import { supabase } from '@/lib/supabaseClient';
 import Swal from 'sweetalert2';
 import showToast from '@/lib/toast';
 import { AppUser } from '@/types/user';
-import { getWitaDateLong, getWitaGreeting, getWitaTimeStr } from '@/lib/wita';
+import { getWitaDateLong, getWitaDateStr, getWitaGreeting, getWitaTimeStr } from '@/lib/wita';
 import { getGoogleDriveThumbnailUrl } from '@/lib/imageUrl';
 import { LoginSignatureBadge, LoginSignatureScene, type LoginTimeMood } from './LoginSignatureScene';
+import { resolveLoginSeasonalTheme, type LoginSeasonalTheme } from '@/lib/loginSeasonalTheme';
+import { LoginSeasonalBackdrop, LoginSeasonalBannerDecor, LoginSeasonalPill } from './LoginSeasonalAtmosphere';
 
 const DEFAULT_SCHOOL_BG = '/images/school-campus-bg.jpg';
 const WEATHER_CACHE_KEY = 'sipjam_weather_cache_v1';
@@ -145,6 +147,7 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
   const [schoolBgUrl, setSchoolBgUrl] = useState<string>(DEFAULT_SCHOOL_BG);
   const [witaLabel, setWitaLabel] = useState<string>('');
   const [weather, setWeather] = useState<WeatherState>(() => ({ mood: 'morning', label: 'Pagi Cerah' }));
+  const [seasonalTheme, setSeasonalTheme] = useState<LoginSeasonalTheme | null>(null);
   const loginTimeMood: LoginTimeMood =
     weather.mood === 'night'
       ? 'night'
@@ -156,6 +159,7 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
 
   useEffect(() => {
     setWitaLabel(`${getWitaGreeting()} · ${getWitaDateLong()}`);
+    setSeasonalTheme(resolveLoginSeasonalTheme(getWitaDateStr()));
     const fallbackWeather = getWitaFallbackWeather();
     setWeather(fallbackWeather);
 
@@ -306,8 +310,10 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
       id="login-screen"
       className="flex-grow flex flex-col min-h-dvh w-full relative overflow-x-clip bg-[#F8FAFC] dark:bg-[#0F172A]"
     >
+      <LoginSeasonalBackdrop theme={seasonalTheme} />
+
       {/* Clean Institutional Top Bar (Verval PTK Style) */}
-      <header className="w-full h-14 sm:h-16 bg-white/95 dark:bg-slate-900/95 border-b border-slate-200/90 dark:border-slate-800 px-3.5 sm:px-6 lg:px-8 flex items-center justify-between gap-2.5 sm:gap-3 shrink-0 backdrop-blur-xs">
+      <header className="relative z-10 w-full h-14 sm:h-16 bg-white/95 dark:bg-slate-900/95 border-b border-slate-200/90 dark:border-slate-800 px-3.5 sm:px-6 lg:px-8 flex items-center justify-between gap-2.5 sm:gap-3 shrink-0 backdrop-blur-xs">
         <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
           <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-[#1D4ED8] to-[#2563EB] flex items-center justify-center text-white shadow-xs shrink-0">
             <i className="fa-solid fa-graduation-cap text-xs sm:text-sm"></i>
@@ -342,20 +348,24 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
       </header>
 
       {/* Main Airy 2-Column Content (Anti-Clipping across Mobile, Tablet, Laptop, Desktop) */}
-      <main className="flex-1 w-full max-w-6xl mx-auto px-3.5 sm:px-6 lg:px-8 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pt-5 sm:pb-6 lg:py-4 xl:py-6 flex flex-col">
+      <main className="relative z-10 flex-1 w-full max-w-6xl mx-auto px-3.5 sm:px-6 lg:px-8 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pt-5 sm:pb-6 lg:py-4 xl:py-6 flex flex-col">
         <div className="lg:my-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 lg:gap-7 xl:gap-10 items-center">
           {/* LEFT: Clean Verval-Style Welcome Hero Card + 3 Service Cards (Laptop & Desktop) */}
           <aside
             aria-label="Informasi Lingkungan Sekolah SIPJAM"
             className="hidden lg:flex lg:col-span-7 flex-col gap-3 xl:gap-4 select-none min-w-0"
           >
-            <div className="portal-hero-banner p-5 xl:p-6 relative overflow-hidden login-fade-up">
+            <div className={`portal-hero-banner ${seasonalTheme?.bannerClass || ''} p-5 xl:p-6 relative overflow-hidden login-fade-up`}>
               <div className="pointer-events-none select-none absolute inset-0 overflow-hidden" aria-hidden="true">
                 <div className="absolute -right-12 -top-16 w-60 h-60 rounded-full bg-white/10 blur-2xl day-anim-float" />
               </div>
+              {seasonalTheme && <LoginSeasonalBannerDecor theme={seasonalTheme} />}
               <div className="relative z-10 space-y-2.5 xl:space-y-3">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <LoginSignatureBadge />
+                  <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                    <LoginSignatureBadge />
+                    {seasonalTheme && <LoginSeasonalPill theme={seasonalTheme} />}
+                  </div>
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/12 border border-white/15 text-[11px] font-semibold text-white/95">
                     <AnimatedWeatherIcon mood={weather.mood} />
                     <span className="font-num">
@@ -421,9 +431,13 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
           {/* RIGHT: Crisp White Login Card */}
           <div className="lg:col-span-5 flex flex-col items-center lg:items-end justify-center w-full gap-3 sm:gap-4 min-w-0">
             {/* Compact Mobile & Tablet Welcome Strip (<1024px) with SIPJAM Signature Scene */}
-            <div className="flex lg:hidden w-full max-w-md md:max-w-lg portal-hero-banner p-3 sm:p-4 items-center justify-between gap-2.5 sm:gap-3.5 relative overflow-hidden select-none login-fade-up">
+            <div className={`flex lg:hidden w-full max-w-md md:max-w-lg portal-hero-banner ${seasonalTheme?.bannerClass || ''} p-3 sm:p-4 items-center justify-between gap-2.5 sm:gap-3.5 relative overflow-hidden select-none login-fade-up`}>
+              {seasonalTheme && <LoginSeasonalBannerDecor theme={seasonalTheme} />}
               <div className="relative z-10 min-w-0 space-y-1">
-                <LoginSignatureBadge />
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <LoginSignatureBadge />
+                  {seasonalTheme && <LoginSeasonalPill theme={seasonalTheme} />}
+                </div>
                 <p className="text-[11px] sm:text-sm font-extrabold text-white leading-snug">
                   Presensi, Jurnal Mengajar, Piket, BK &amp; E-Rapor terpadu.
                 </p>
