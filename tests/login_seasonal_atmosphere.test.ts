@@ -127,7 +127,12 @@ function run() {
       cssSrc.includes('.login-season-fall,') &&
       cssSrc.includes('.login-season-rise,') &&
       cssSrc.includes('.login-season-rise-bg,') &&
-      cssSrc.includes('.login-season-ribbon {')
+      cssSrc.includes('.login-season-ribbon,') &&
+      cssSrc.includes('.login-season-fall-sway,') &&
+      cssSrc.includes('.login-season-firework,') &&
+      cssSrc.includes('.login-season-slow-spin,') &&
+      cssSrc.includes('.login-season-ray-pulse,') &&
+      cssSrc.includes('.login-season-shimmer {')
   );
 
   console.log(`\nSummary: ${passed} passed, ${failed} failed\n`);

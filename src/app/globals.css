@@ -2324,6 +2324,110 @@ html[data-ui-preset="glass-teal"] .splash-canvas {
   transform-origin: left center;
 }
 
+@keyframes loginSeasonFallSway {
+  0% {
+    transform: translate3d(0, -12px, 0) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.9;
+  }
+  35% {
+    transform: translate3d(16px, 34vh, 0) rotate(95deg);
+  }
+  65% {
+    transform: translate3d(-14px, 68vh, 0) rotate(210deg);
+    opacity: 0.8;
+  }
+  100% {
+    transform: translate3d(12px, 104vh, 0) rotate(320deg);
+    opacity: 0;
+  }
+}
+
+@keyframes loginSeasonFirework {
+  0% {
+    transform: scale(0.35);
+    opacity: 0;
+  }
+  22% {
+    transform: scale(1.05);
+    opacity: 0.9;
+  }
+  55% {
+    transform: scale(1.22);
+    opacity: 0.45;
+  }
+  100% {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+
+@keyframes loginSeasonSlowSpin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes loginSeasonRayPulse {
+  0%, 100% {
+    opacity: 0.55;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.05);
+  }
+}
+
+@keyframes loginSeasonShimmer {
+  0% {
+    transform: translate3d(-120%, 0, 0) skewX(-12deg);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.85;
+  }
+  60% {
+    transform: translate3d(420%, 0, 0) skewX(-12deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(420%, 0, 0) skewX(-12deg);
+    opacity: 0;
+  }
+}
+
+.login-season-fall-sway {
+  animation: loginSeasonFallSway 12.5s linear infinite;
+}
+
+.login-season-firework {
+  animation: loginSeasonFirework 3.6s ease-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.login-season-slow-spin {
+  animation: loginSeasonSlowSpin 32s linear infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.login-season-ray-pulse {
+  animation: loginSeasonRayPulse 5.2s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.login-season-shimmer {
+  animation: loginSeasonShimmer 6.5s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .day-anim-flag,
   .day-anim-float,
@@ -2358,7 +2462,12 @@ html[data-ui-preset="glass-teal"] .splash-canvas {
   .login-season-fall,
   .login-season-rise,
   .login-season-rise-bg,
-  .login-season-ribbon {
+  .login-season-ribbon,
+  .login-season-fall-sway,
+  .login-season-firework,
+  .login-season-slow-spin,
+  .login-season-ray-pulse,
+  .login-season-shimmer {
     animation: none !important;
   }
 }
