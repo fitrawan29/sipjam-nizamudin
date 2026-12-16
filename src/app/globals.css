@@ -2428,6 +2428,11 @@ html[data-ui-preset="glass-teal"] .splash-canvas {
   animation: loginSeasonShimmer 6.5s ease-in-out infinite;
 }
 
+/* Auto-hide global seasonal overlay during student exams to preserve focus */
+body:has(#student-exam-container) [data-global-seasonal-atmosphere] {
+  display: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .day-anim-flag,
   .day-anim-float,

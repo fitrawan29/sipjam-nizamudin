@@ -3,6 +3,7 @@ import { Amiri, Manrope, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import { ThemeProvider } from '@/context/ThemeContext';
 import UpdateNotificationToast from '@/components/UpdateNotificationToast';
+import GlobalSeasonalAtmosphere from '@/components/GlobalSeasonalAtmosphere';
 
 const amiri = Amiri({
   weight: ['400', '700'],
@@ -52,6 +53,7 @@ export default function RootLayout({
       </head>
       <body className={`${amiri.variable} ${manrope.variable} ${jetbrainsMono.variable} font-sans bg-[#E6ECF2] dark:bg-[#1F242D] text-[#0F172A] dark:text-[#F1F5F9] antialiased transition-colors duration-300`}>
         <ThemeProvider defaultTheme="light">
+          <GlobalSeasonalAtmosphere />
           {children}
           <UpdateNotificationToast />
         </ThemeProvider>

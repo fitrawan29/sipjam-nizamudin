@@ -326,16 +326,28 @@ export function LoginSeasonalBannerDecor({ theme }: { theme: LoginSeasonalTheme 
  * Lapisan partikel ambient berlapis 2-kedalaman di latar belakang #login-screen.
  * 100% GPU-only (transform & opacity), 0 Supabase egress, pointer-events-none, opacity terukur.
  */
-export function LoginSeasonalBackdrop({ theme }: { theme: LoginSeasonalTheme | null }) {
+export function LoginSeasonalBackdrop({
+  theme,
+  variant = 'login',
+}: {
+  theme: LoginSeasonalTheme | null;
+  variant?: 'login' | 'global';
+}) {
   if (!theme) return null;
 
   const isPeak = theme.isPeakDay;
+  const isGlobal = variant === 'global';
 
   return (
     <div
-      className="pointer-events-none select-none absolute inset-0 z-0 overflow-hidden"
+      className={
+        isGlobal
+          ? 'pointer-events-none select-none fixed inset-0 z-[25] overflow-hidden print:hidden no-print opacity-80'
+          : 'pointer-events-none select-none absolute inset-0 z-0 overflow-hidden print:hidden no-print'
+      }
       aria-hidden="true"
       data-login-seasonal-backdrop={theme.id}
+      data-global-seasonal-atmosphere={isGlobal ? 'true' : undefined}
     >
       {/* 1. Natal & Masa Adven (Desember): salju berlapis 2-kedalaman bergoyang + ornamen sudut + bintang Natal */}
       {theme.id === 'natal' && (

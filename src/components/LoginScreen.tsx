@@ -9,7 +9,7 @@ import { getWitaDateLong, getWitaDateStr, getWitaGreeting, getWitaTimeStr } from
 import { getGoogleDriveThumbnailUrl } from '@/lib/imageUrl';
 import { LoginSignatureBadge, LoginSignatureScene, type LoginTimeMood } from './LoginSignatureScene';
 import { resolveLoginSeasonalTheme, type LoginSeasonalTheme } from '@/lib/loginSeasonalTheme';
-import { LoginSeasonalBackdrop, LoginSeasonalBannerDecor, LoginSeasonalPill } from './LoginSeasonalAtmosphere';
+import { LoginSeasonalBannerDecor, LoginSeasonalPill } from './LoginSeasonalAtmosphere';
 
 const DEFAULT_SCHOOL_BG = '/images/school-campus-bg.jpg';
 const WEATHER_CACHE_KEY = 'sipjam_weather_cache_v1';
@@ -310,8 +310,6 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
       id="login-screen"
       className="flex-grow flex flex-col min-h-dvh w-full relative overflow-x-clip bg-[#F8FAFC] dark:bg-[#0F172A]"
     >
-      <LoginSeasonalBackdrop theme={seasonalTheme} />
-
       {/* Clean Institutional Top Bar (Verval PTK Style) */}
       <header className="relative z-10 w-full h-14 sm:h-16 bg-white/95 dark:bg-slate-900/95 border-b border-slate-200/90 dark:border-slate-800 px-3.5 sm:px-6 lg:px-8 flex items-center justify-between gap-2.5 sm:gap-3 shrink-0 backdrop-blur-xs">
         <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">

@@ -102,6 +102,8 @@ function run() {
   // 7. Static Free-Tier, Zero-Egress, Zero-Log & Reduced-Motion Guards
   const resolverSrc = fs.readFileSync(path.join(projectRoot, 'src/lib/loginSeasonalTheme.ts'), 'utf8');
   const atmosSrc = fs.readFileSync(path.join(projectRoot, 'src/components/LoginSeasonalAtmosphere.tsx'), 'utf8');
+  const globalAtmosSrc = fs.readFileSync(path.join(projectRoot, 'src/components/GlobalSeasonalAtmosphere.tsx'), 'utf8');
+  const layoutSrc = fs.readFileSync(path.join(projectRoot, 'src/app/layout.tsx'), 'utf8');
   const loginSrc = fs.readFileSync(path.join(projectRoot, 'src/components/LoginScreen.tsx'), 'utf8');
   const cssSrc = fs.readFileSync(path.join(projectRoot, 'src/app/globals.css'), 'utf8');
 
@@ -110,17 +112,23 @@ function run() {
     !resolverSrc.includes('supabase') && !resolverSrc.includes('fetch(') && !resolverSrc.includes('console.')
   );
   check(
-    '7.2 LoginSeasonalAtmosphere.tsx has 0 DB imports, 0 fetch calls, 0 console logs',
-    !atmosSrc.includes('supabase') && !atmosSrc.includes('fetch(') && !atmosSrc.includes('console.')
+    '7.2 LoginSeasonalAtmosphere.tsx & GlobalSeasonalAtmosphere.tsx have 0 DB imports, 0 fetch calls, 0 console logs',
+    !atmosSrc.includes('supabase') &&
+      !atmosSrc.includes('fetch(') &&
+      !atmosSrc.includes('console.') &&
+      !globalAtmosSrc.includes('supabase') &&
+      !globalAtmosSrc.includes('fetch(') &&
+      !globalAtmosSrc.includes('console.')
   );
   check(
-    '7.3 LoginScreen.tsx preserves verify_login RPC, /api/login-branding, and WEATHER_CACHE_KEY',
+    '7.3 LoginScreen.tsx preserves verify_login RPC, /api/login-branding, WEATHER_CACHE_KEY, and avoids duplicate backdrop',
     loginSrc.includes("supabase.rpc('verify_login'") &&
       loginSrc.includes('/api/login-branding') &&
-      loginSrc.includes('WEATHER_CACHE_KEY')
+      loginSrc.includes('WEATHER_CACHE_KEY') &&
+      !loginSrc.includes('<LoginSeasonalBackdrop')
   );
   check(
-    '7.4 globals.css registers all login-season-* animation classes under prefers-reduced-motion',
+    '7.4 globals.css registers all login-season-* animation classes under prefers-reduced-motion and hides overlay during student exams',
     cssSrc.includes('.login-season-float,') &&
       cssSrc.includes('.login-season-sway,') &&
       cssSrc.includes('.login-season-twinkle,') &&
@@ -132,7 +140,15 @@ function run() {
       cssSrc.includes('.login-season-firework,') &&
       cssSrc.includes('.login-season-slow-spin,') &&
       cssSrc.includes('.login-season-ray-pulse,') &&
-      cssSrc.includes('.login-season-shimmer {')
+      cssSrc.includes('.login-season-shimmer {') &&
+      cssSrc.includes('body:has(#student-exam-container) [data-global-seasonal-atmosphere]')
+  );
+  check(
+    '7.5 RootLayout mounts GlobalSeasonalAtmosphere with pointer-events-none, no-print, and z-[25] for all routes & roles',
+    layoutSrc.includes('<GlobalSeasonalAtmosphere />') &&
+      atmosSrc.includes('pointer-events-none') &&
+      atmosSrc.includes('print:hidden no-print') &&
+      atmosSrc.includes('z-[25]')
   );
 
   console.log(`\nSummary: ${passed} passed, ${failed} failed\n`);
