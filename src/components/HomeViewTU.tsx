@@ -979,6 +979,9 @@ export default function HomeViewTU({
     isOutsideEffectiveSemester: dailyState?.isOutsideEffectiveSemester,
     activeKegiatanName: dailyState?.activeKegiatanName || null,
     kalenderKegiatan: dailyState?.kalenderKegiatan || null,
+    timeStr,
+    hasCheckedOut: Boolean(dailyState?.presensiPulang && !dailyState?.presensiPulangDitolak),
+    isPulangWindow: Boolean(dailyState?.canPresensiPulang),
   });
 
   return (

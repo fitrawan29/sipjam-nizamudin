@@ -292,7 +292,7 @@ export default function AppScreen({
     } catch (_) {}
     return null;
   });
-  const { theme, toggleTheme } = useTheme();
+  const { theme, themePreference, toggleTheme } = useTheme();
 
   const { isWaliKelas, assignedKelas } = useWaliKelas(user, isAdmin, syncKey);
   const { isPiketHariIni } = usePiket(user, isAdmin, isSuperadmin, syncKey);
@@ -1266,11 +1266,28 @@ export default function AppScreen({
             <button
               type="button"
               onClick={toggleTheme}
-              title={theme === 'dark' ? 'Beralih ke Mode Terang' : 'Beralih ke Mode Gelap'}
-              aria-label={theme === 'dark' ? 'Beralih ke Mode Terang' : 'Beralih ke Mode Gelap'}
-              className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-200 transition-colors cursor-pointer"
+              title={
+                themePreference === 'auto'
+                  ? `Tema Otomatis (${theme === 'dark' ? 'Malam · Gelap' : 'Pagi–Sore · Terang'}) · Klik untuk Mode Terang`
+                  : themePreference === 'light'
+                  ? 'Mode Terang (Manual) · Klik untuk Mode Gelap'
+                  : 'Mode Gelap (Manual) · Klik untuk Tema Otomatis'
+              }
+              aria-label={
+                themePreference === 'auto'
+                  ? 'Tema Otomatis aktif, klik untuk beralih ke Mode Terang'
+                  : themePreference === 'light'
+                  ? 'Mode Terang aktif, klik untuk beralih ke Mode Gelap'
+                  : 'Mode Gelap aktif, klik untuk beralih ke Tema Otomatis'
+              }
+              className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-200 transition-colors cursor-pointer"
             >
-                <i className={`fa-solid ${theme === 'dark' ? 'fa-sun text-amber-400' : 'fa-sun text-slate-600'} text-xs sm:text-sm`}></i>
+                <i className={`fa-solid ${theme === 'dark' ? 'fa-moon text-amber-300' : 'fa-sun text-amber-500'} text-xs sm:text-sm`}></i>
+                {themePreference === 'auto' && (
+                  <span className="absolute -bottom-1 -right-1 px-1 h-3.5 rounded-full bg-teal-600 text-white text-[8px] font-black leading-none flex items-center justify-center tracking-tight">
+                    A
+                  </span>
+                )}
             </button>
             {/* Broadcast Bell with Shake Animation and Unread Count Badge */}
             <button

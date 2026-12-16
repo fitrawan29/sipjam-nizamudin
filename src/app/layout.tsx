@@ -44,7 +44,7 @@ export default function RootLayout({
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var p=localStorage.getItem('sipjam_ui_preset');if(p==='bento-clean'||p==='warm-paper'||p==='glass-teal'||p==='neu-classic'){document.documentElement.dataset.uiPreset=p;}var t=localStorage.getItem('sipjam_theme');if(t==='dark'){document.documentElement.classList.add('dark');document.documentElement.classList.remove('light');}}catch(e){}})();`,
+            __html: `(function(){try{var p=localStorage.getItem('sipjam_ui_preset');if(p==='bento-clean'||p==='warm-paper'||p==='glass-teal'||p==='neu-classic'){document.documentElement.dataset.uiPreset=p;}var t=localStorage.getItem('sipjam_theme');var isDark=false;if(t==='dark'){isDark=true;}else if(t==='light'){isDark=false;}else{var h=new Date().getHours();try{var hp=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Makassar',hour:'2-digit',hour12:false}).format(new Date());var parsed=parseInt(hp,10);if(!isNaN(parsed)){h=parsed===24?0:parsed;}}catch(e){}isDark=(h>=18||h<4);}if(isDark){document.documentElement.classList.add('dark');document.documentElement.classList.remove('light');}else{document.documentElement.classList.remove('dark');document.documentElement.classList.add('light');}}catch(e){}})();`,
           }}
         />
         <link rel="preconnect" href="https://cdnjs.cloudflare.com" />

@@ -102,8 +102,14 @@ export default function HomeViewAdmin({
   onOpenAccountSettings,
   schoolName: propSchoolName,
 }: HomeViewAdminProps) {
-  const timeStr = getWitaTimeStr();
+  const [timeStr, setTimeStr] = useState<string>(() => getWitaTimeStr());
   const hariIni = getWitaDayName();
+
+  useEffect(() => {
+    const syncClock = () => setTimeStr(getWitaTimeStr());
+    const timer = setInterval(syncClock, 60_000);
+    return () => clearInterval(timer);
+  }, []);
   
   const dateParts = getWitaDateStr().split('-'); // [YYYY, MM, DD]
   const dashboardDateStr = `${hariIni}, ${dateParts[2]}-${dateParts[1]}-${dateParts[0]}`;
@@ -1108,6 +1114,8 @@ export default function HomeViewAdmin({
     isOutsideEffectiveSemester: dayMeta.isOutsideEffectiveSemester,
     activeKegiatanName: activeBlokToday?.nama_kegiatan || null,
     kalenderKegiatan: dayMeta.kalenderKegiatan,
+    timeStr,
+    hasCheckedOut: Boolean(adminKPIs.wajibPulang > 0 && adminKPIs.sudahPulang >= adminKPIs.wajibPulang),
   });
 
   return (

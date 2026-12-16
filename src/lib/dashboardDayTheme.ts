@@ -10,6 +10,8 @@
 
 export type DashboardDayCategory = 'liburan' | 'libur' | 'kegiatan' | 'kerja';
 
+export type DashboardShiftId = 'pagi' | 'siang' | 'sore' | 'pulang' | 'malam';
+
 export type DashboardDayThemeId =
   | 'liburan'
   | 'libur_nasional'
@@ -33,6 +35,9 @@ export interface DashboardDayInput {
   isOutsideEffectiveSemester?: boolean;
   activeKegiatanName?: string | null;
   kalenderKegiatan?: { tipe?: string | null; keterangan?: string | null } | null;
+  timeStr?: string;
+  hasCheckedOut?: boolean;
+  isPulangWindow?: boolean;
 }
 
 export interface DashboardDayTheme {
@@ -42,6 +47,47 @@ export interface DashboardDayTheme {
   badgeLabel: string;
   accentTitle: string;
   workPatternLabel: string;
+  shiftId?: DashboardShiftId;
+  shiftLabel?: string;
+}
+
+const SHIFT_LABELS: Record<DashboardShiftId, string> = {
+  pagi: 'Shift Pagi',
+  siang: 'Shift Siang',
+  sore: 'Shift Sore',
+  pulang: 'Absen Pulang',
+  malam: 'Mode Malam',
+};
+
+export function parseWitaHour(timeStr?: string): number {
+  if (!timeStr) return 8;
+  const match = String(timeStr).trim().match(/^(\d{1,2})[:.]/);
+  if (!match) return 8;
+  const parsed = parseInt(match[1], 10);
+  if (Number.isNaN(parsed) || parsed < 0 || parsed > 23) return 8;
+  return parsed;
+}
+
+export function resolveDashboardShift(input: {
+  timeStr?: string;
+  hasCheckedOut?: boolean;
+  isPulangWindow?: boolean;
+}): DashboardShiftId {
+  const hour = parseWitaHour(input.timeStr);
+
+  if (input.hasCheckedOut && hour >= 4 && hour < 20) {
+    return 'pulang';
+  }
+  if (hour >= 4 && hour < 11) {
+    return 'pagi';
+  }
+  if (hour >= 11 && hour < 15) {
+    return 'siang';
+  }
+  if (hour >= 15 && hour < 18) {
+    return input.isPulangWindow ? 'pulang' : 'sore';
+  }
+  return 'malam';
 }
 
 const LIBURAN_KEYWORDS_RE =
@@ -72,6 +118,30 @@ function normalizeDayName(raw: string): string {
 }
 
 export function resolveDashboardDayTheme(input: DashboardDayInput): DashboardDayTheme {
+  const base = resolveBaseDashboardDayTheme(input);
+  const hasShiftInput =
+    input.timeStr !== undefined ||
+    input.hasCheckedOut !== undefined ||
+    input.isPulangWindow !== undefined;
+
+  if (!hasShiftInput) {
+    return base;
+  }
+
+  const shiftId = resolveDashboardShift({
+    timeStr: input.timeStr,
+    hasCheckedOut: input.hasCheckedOut,
+    isPulangWindow: input.isPulangWindow,
+  });
+
+  return {
+    ...base,
+    shiftId,
+    shiftLabel: SHIFT_LABELS[shiftId],
+  };
+}
+
+function resolveBaseDashboardDayTheme(input: DashboardDayInput): DashboardDayTheme {
   const day = normalizeDayName(input.dayName);
   const hariSekolah: 5 | 6 = input.hariSekolah === 5 ? 5 : 6;
   const workPatternLabel = `${hariSekolah} Hari Kerja`;

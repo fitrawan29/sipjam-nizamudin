@@ -45,8 +45,14 @@ export default function HomeViewGuru({
   onOpenAccountSettings,
   schoolName: initialSchoolName,
 }: HomeViewGuruProps) {
-  const timeStr = getWitaTimeStr();
+  const [timeStr, setTimeStr] = useState<string>(() => getWitaTimeStr());
   const hariIni = getWitaDayName();
+
+  useEffect(() => {
+    const syncClock = () => setTimeStr(getWitaTimeStr());
+    const timer = setInterval(syncClock, 60_000);
+    return () => clearInterval(timer);
+  }, []);
   
   const dateParts = getWitaDateStr().split('-'); // [YYYY, MM, DD]
   const dashboardDateStr = `${hariIni}, ${dateParts[2]}-${dateParts[1]}-${dateParts[0]}`;
@@ -655,6 +661,9 @@ export default function HomeViewGuru({
     isOutsideEffectiveSemester: dailyState?.isOutsideEffectiveSemester,
     activeKegiatanName: dailyState?.blokInfo?.nama_kegiatan || null,
     kalenderKegiatan: dailyState?.kalenderKegiatan || null,
+    timeStr,
+    hasCheckedOut: Boolean(dailyState?.presensiPulang && !dailyState?.presensiPulangDitolak),
+    isPulangWindow: Boolean(dailyState?.canPresensiPulang),
   });
 
   return (
