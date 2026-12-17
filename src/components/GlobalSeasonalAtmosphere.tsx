@@ -1,15 +1,31 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { getWitaDateStr } from '@/lib/wita';
+import { getWitaDateStr, getWitaTimeStr } from '@/lib/wita';
 import { resolveLoginSeasonalTheme, type LoginSeasonalTheme } from '@/lib/loginSeasonalTheme';
 import { LoginSeasonalBackdrop, LoginSeasonalPill } from './LoginSeasonalAtmosphere';
-import FestiveCanvasEngine from './FestiveCanvasEngine';
+import FestiveCanvasEngine, { type TimeMoodId } from './FestiveCanvasEngine';
 
 export type MotionIntensityMode = 'meriah' | 'halus' | 'jeda';
 
 const MOTION_MODE_STORAGE_KEY = 'sipjam_motion_mode';
 const LEGACY_PAUSED_KEY = 'sipjam_motion_paused';
+
+function resolveWitaTimeMood(timeStr: string): TimeMoodId {
+  const hour = parseInt(String(timeStr || '08:00').split(':')[0] || '8', 10);
+  if (Number.isNaN(hour)) return 'pagi';
+  if (hour >= 4 && hour < 11) return 'pagi';
+  if (hour >= 11 && hour < 15) return 'siang';
+  if (hour >= 15 && hour < 18) return 'sore';
+  return 'malam';
+}
+
+const TIME_MOOD_LABELS: Record<TimeMoodId, string> = {
+  pagi: 'Pagi',
+  siang: 'Siang',
+  sore: 'Sore',
+  malam: 'Malam',
+};
 
 function readSavedMotionMode(): MotionIntensityMode {
   try {
@@ -33,40 +49,60 @@ function nextMotionMode(current: MotionIntensityMode): MotionIntensityMode {
 }
 
 /**
- * Global Seasonal Atmosphere Overlay (All Pages, All Menus, All Roles)
- * 100% Client-Side: 0 DB Queries, 0 Network Calls, 0 Console Logs, 0 Supabase Egress.
+ * Global Visual Skin & Festive Atmosphere Orchestrator (All Pages, All Menus, All Roles)
+ * 100% Client-Side: 0 DB Queries, 0 Network Calls, 0 Console Logs, 0 Supabase Egress/Logs.
  *
- * Features:
- * 1. FestiveCanvasEngine (HTML5 Canvas 2D physics: fireworks, snow bokeh, sky lanterns, petals, confetti, shooting stars)
- * 2. LoginSeasonalBackdrop (ornamen vektor gantung & sudut)
- * 3. One-time 4s Festive Celebration Greeting on Peak SKB Holidays / Cuti Bersama (sessionStorage)
- * 4. 3-Mode Intensity Toggle (Meriah -> Halus -> Jeda) persisted in localStorage
+ * Mengubah tampilan visual aplikasi secara menyeluruh (hanya tampilan, 0% perubahan logika/DB):
+ * 1. Menyuntikkan html[data-time-mood="pagi|siang|sore|malam"] & html[data-festive-skin="..."]
+ * 2. Merender Top Festive Ribbon Bar berkilau di tepi paling atas viewport
+ * 3. Menjalankan FestiveCanvasEngine (8 preset SKB + 4 preset waktu WITA hari kerja)
+ * 4. Menampilkan Momen Perayaan Pembuka 4.4 detik pada Hari Puncak / Cuti Bersama SKB
+ * 5. Menyediakan kontrol 3-mode (Meriah -> Halus -> Jeda) di localStorage setiap hari
  */
 export default function GlobalSeasonalAtmosphere() {
+  const [mounted, setMounted] = useState(false);
   const [theme, setTheme] = useState<LoginSeasonalTheme | null>(null);
+  const [timeMood, setTimeMood] = useState<TimeMoodId>('pagi');
   const [mode, setMode] = useState<MotionIntensityMode>('meriah');
   const [showCelebration, setShowCelebration] = useState(false);
 
   useEffect(() => {
-    const todayWita = getWitaDateStr();
-    const resolved = resolveLoginSeasonalTheme(todayWita);
-    setTheme(resolved);
+    setMounted(true);
 
-    const savedMode = readSavedMotionMode();
-    setMode(savedMode);
-    document.documentElement.dataset.motionPaused = savedMode === 'jeda' ? 'true' : 'false';
+    const syncAtmosphere = (allowCelebration: boolean) => {
+      const todayWita = getWitaDateStr();
+      const currentMood = resolveWitaTimeMood(getWitaTimeStr());
+      const resolved = resolveLoginSeasonalTheme(todayWita);
 
-    if (resolved && (resolved.isPeakDay || resolved.isCutiBersama) && savedMode !== 'jeda') {
-      try {
-        const seenKey = `sipjam_celebration_seen_${todayWita}_${resolved.id}`;
-        if (!sessionStorage.getItem(seenKey)) {
-          sessionStorage.setItem(seenKey, '1');
-          setShowCelebration(true);
+      setTheme(resolved);
+      setTimeMood(currentMood);
+
+      const savedMode = readSavedMotionMode();
+      setMode(savedMode);
+
+      const root = document.documentElement;
+      root.dataset.timeMood = currentMood;
+      root.dataset.festiveSkin = resolved ? resolved.id : 'none';
+      root.dataset.motionMode = savedMode;
+      root.dataset.motionPaused = savedMode === 'jeda' ? 'true' : 'false';
+
+      if (allowCelebration && resolved && (resolved.isPeakDay || resolved.isCutiBersama) && savedMode !== 'jeda') {
+        try {
+          const seenKey = `sipjam_celebration_seen_${todayWita}_${resolved.id}`;
+          if (!sessionStorage.getItem(seenKey)) {
+            sessionStorage.setItem(seenKey, '1');
+            setShowCelebration(true);
+          }
+        } catch {
+          // Ignore sessionStorage errors
         }
-      } catch {
-        // Ignore sessionStorage errors
       }
-    }
+    };
+
+    syncAtmosphere(true);
+    // Pembaruan jam WITA & pergantian hari murni di RAM browser setiap 60 detik (0 network/DB)
+    const interval = window.setInterval(() => syncAtmosphere(false), 60_000);
+    return () => window.clearInterval(interval);
   }, []);
 
   useEffect(() => {
@@ -81,6 +117,7 @@ export default function GlobalSeasonalAtmosphere() {
       try {
         localStorage.setItem(MOTION_MODE_STORAGE_KEY, next);
         localStorage.setItem(LEGACY_PAUSED_KEY, next === 'jeda' ? 'true' : 'false');
+        document.documentElement.dataset.motionMode = next;
         document.documentElement.dataset.motionPaused = next === 'jeda' ? 'true' : 'false';
       } catch {
         // Ignore storage errors
@@ -92,35 +129,38 @@ export default function GlobalSeasonalAtmosphere() {
     });
   };
 
-  if (!theme) return null;
+  if (!mounted) return null;
 
-  const modeMeta: Record<MotionIntensityMode, { icon: string; label: string; tip: string }> = {
-    meriah: {
-      icon: 'fa-sparkles',
-      label: 'Meriah',
-      tip: `Animasi ${theme.badgeLabel} aktif penuh · Klik untuk ubah ke Halus`,
-    },
-    halus: {
-      icon: 'fa-feather',
-      label: 'Halus',
-      tip: `Animasi ${theme.badgeLabel} mode hemat · Klik untuk Jeda`,
-    },
-    jeda: {
-      icon: 'fa-pause',
-      label: 'Jeda',
-      tip: `Animasi dijeda · Klik untuk aktifkan mode Meriah`,
-    },
-  };
-
-  const activeMeta = modeMeta[mode];
+  const contextLabel = theme ? theme.badgeLabel.split('·')[0].trim() : TIME_MOOD_LABELS[timeMood];
+  const modeLabel = mode === 'meriah' ? 'Meriah' : mode === 'halus' ? 'Halus' : 'Jeda';
+  const modeTip =
+    mode === 'meriah'
+      ? `Suasana ${contextLabel} aktif meriah · Klik untuk ubah ke Halus`
+      : mode === 'halus'
+      ? `Suasana ${contextLabel} mode halus · Klik untuk Jeda`
+      : `Animasi dijeda · Klik untuk aktifkan mode Meriah`;
 
   return (
     <>
-      {mode !== 'jeda' && <LoginSeasonalBackdrop theme={theme} variant="global" />}
-      {mode === 'meriah' && <FestiveCanvasEngine theme={theme} intensity="meriah" />}
+      {/* Pita Dekoratif Meriah di Tepi Paling Atas Layar */}
+      {mode !== 'jeda' && (
+        <div
+          aria-hidden="true"
+          data-festive-ribbon="true"
+          className="fixed top-0 inset-x-0 h-[3px] z-[55] pointer-events-none select-none print:hidden no-print festive-top-ribbon"
+        />
+      )}
 
-      {/* Momen Perayaan Pembuka 4 Detik pada Hari Puncak / Cuti Bersama SKB */}
-      {showCelebration && mode !== 'jeda' && (
+      {/* Lapisan Ornamen Vektor Sudut saat Hari Besar SKB / Peringatan */}
+      {theme && mode !== 'jeda' && <LoginSeasonalBackdrop theme={theme} variant="global" />}
+
+      {/* Mesin Partikel Canvas 2D (Hari Besar SKB + Siklus Pagi/Siang/Sore/Malam) */}
+      {mode === 'meriah' && (
+        <FestiveCanvasEngine theme={theme} timeMood={timeMood} intensity="meriah" />
+      )}
+
+      {/* Momen Perayaan Pembuka 4.4 Detik pada Hari Puncak / Cuti Bersama SKB */}
+      {theme && showCelebration && mode !== 'jeda' && (
         <div
           role="status"
           aria-live="polite"
@@ -156,7 +196,7 @@ export default function GlobalSeasonalAtmosphere() {
         type="button"
         onClick={cycleMode}
         aria-pressed={mode === 'jeda'}
-        title={activeMeta.tip}
+        title={modeTip}
         data-motion-toggle="true"
         data-motion-mode={mode}
         className="fixed bottom-3 left-3 z-[35] print:hidden no-print inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-slate-900/72 hover:bg-slate-900/88 dark:bg-slate-800/82 dark:hover:bg-slate-700/90 text-white border border-white/18 backdrop-blur-sm shadow-sm transition-transform active:scale-95 cursor-pointer"
@@ -165,7 +205,7 @@ export default function GlobalSeasonalAtmosphere() {
           className={`fa-solid ${mode === 'meriah' ? 'fa-wand-magic-sparkles text-amber-300' : mode === 'halus' ? 'fa-feather text-sky-300' : 'fa-pause text-slate-300'} text-[10px]`}
           aria-hidden="true"
         ></i>
-        <span>Animasi: {activeMeta.label}</span>
+        <span className="max-w-[130px] truncate">{contextLabel} · {modeLabel}</span>
       </button>
     </>
   );

@@ -3,6 +3,8 @@
 import { useEffect, useRef } from 'react';
 import type { LoginSeasonalEffectId, LoginSeasonalTheme } from '@/lib/loginSeasonalTheme';
 
+export type TimeMoodId = 'pagi' | 'siang' | 'sore' | 'malam';
+
 type FestivePreset =
   | 'fireworks'
   | 'snow_bokeh'
@@ -11,7 +13,11 @@ type FestivePreset =
   | 'merah_putih_confetti'
   | 'golden_stardust'
   | 'nyepi_constellation'
-  | 'dawn_sparkles';
+  | 'dawn_sparkles'
+  | 'workday_pagi'
+  | 'workday_siang'
+  | 'workday_sore'
+  | 'workday_malam';
 
 interface Particle {
   x: number;
@@ -50,12 +56,21 @@ interface ShootingStar {
   length: number;
 }
 
-function mapThemeToPreset(id: LoginSeasonalEffectId, isPeakDay: boolean): FestivePreset {
-  switch (id) {
+function mapThemeToPreset(
+  theme: LoginSeasonalTheme | null,
+  timeMood: TimeMoodId
+): FestivePreset {
+  if (!theme) {
+    if (timeMood === 'pagi') return 'workday_pagi';
+    if (timeMood === 'siang') return 'workday_siang';
+    if (timeMood === 'sore') return 'workday_sore';
+    return 'workday_malam';
+  }
+  switch (theme.id) {
     case 'tahun_baru':
       return 'fireworks';
     case 'idul_fitri':
-      return isPeakDay ? 'fireworks' : 'golden_stardust';
+      return theme.isPeakDay ? 'fireworks' : 'golden_stardust';
     case 'natal':
       return 'snow_bokeh';
     case 'waisak':
@@ -79,7 +94,7 @@ function mapThemeToPreset(id: LoginSeasonalEffectId, isPeakDay: boolean): Festiv
   }
 }
 
-function getFireworkPalette(id: LoginSeasonalEffectId): string[] {
+function getFireworkPalette(id?: LoginSeasonalEffectId): string[] {
   if (id === 'idul_fitri') return ['#FDE68A', '#F59E0B', '#34D399', '#10B981', '#FEF3C7'];
   if (id === 'imlek') return ['#EF4444', '#F59E0B', '#FDE68A', '#DC2626', '#FEF3C7'];
   if (id === 'kemerdekaan') return ['#EF4444', '#FFFFFF', '#FDE68A', '#F59E0B'];
@@ -87,15 +102,18 @@ function getFireworkPalette(id: LoginSeasonalEffectId): string[] {
 }
 
 /**
- * Pure Client-Side HTML5 Canvas 2D Festive Particle Engine
+ * Pure Client-Side HTML5 Canvas 2D Festive & Time-of-Day Particle Engine
  * - 0 External Dependencies, 0 DB Queries, 0 Network Calls, 0 Supabase Egress/Logs
+ * - Supports 8 SKB Holiday presets + 4 WITA Workday presets (pagi/siang/sore/malam)
  * - Auto-throttles on mobile, pauses on hidden tab / student exam / reduced motion
  */
 export default function FestiveCanvasEngine({
   theme,
+  timeMood = 'pagi',
   intensity = 'meriah',
 }: {
-  theme: LoginSeasonalTheme;
+  theme: LoginSeasonalTheme | null;
+  timeMood?: TimeMoodId;
   intensity?: 'meriah' | 'halus';
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -112,12 +130,15 @@ export default function FestiveCanvasEngine({
     const ctx = canvas.getContext('2d', { alpha: true });
     if (!ctx) return;
 
-    const preset = mapThemeToPreset(theme.id, theme.isPeakDay);
-    const fwPalette = getFireworkPalette(theme.id);
+    const preset = mapThemeToPreset(theme, timeMood);
+    const isPeak = Boolean(theme?.isPeakDay);
+    const fwPalette = getFireworkPalette(theme?.id);
     const hasFireworks =
       preset === 'fireworks' ||
-      (preset === 'meihua_fireworks' && theme.isPeakDay) ||
-      (preset === 'merah_putih_confetti' && theme.isPeakDay);
+      (preset === 'meihua_fireworks' && isPeak) ||
+      (preset === 'merah_putih_confetti' && isPeak);
+    const hasShootingStars =
+      preset === 'nyepi_constellation' || preset === 'workday_malam';
 
     let width = window.innerWidth;
     let height = window.innerHeight;
@@ -139,7 +160,13 @@ export default function FestiveCanvasEngine({
     const rockets: FireworkRocket[] = [];
     const shootingStars: ShootingStar[] = [];
 
-    const baseCount = isMobile ? 24 : 46;
+    const baseCount = theme
+      ? isMobile
+        ? isPeak ? 30 : 24
+        : isPeak ? 58 : 46
+      : isMobile
+      ? 16
+      : 28;
     const rand = (min: number, max: number) => min + Math.random() * (max - min);
     const pick = <T,>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)];
 
@@ -218,14 +245,15 @@ export default function FestiveCanvasEngine({
           kind: 'ribbon',
         };
       }
-      if (preset === 'nyepi_constellation') {
+      if (preset === 'nyepi_constellation' || preset === 'workday_malam') {
+        const isFirefly = preset === 'workday_malam' && Math.random() < 0.25;
         return {
           x: rand(0, width),
           y: rand(0, height),
-          vx: 0,
-          vy: 0,
-          size: rand(1.4, 3.4) * depth,
-          alpha: rand(0.25, 0.85),
+          vx: isFirefly ? rand(-8, 8) : 0,
+          vy: isFirefly ? -rand(8, 18) : 0,
+          size: isFirefly ? rand(2.2, 4.2) * depth : rand(1.3, 3.2) * depth,
+          alpha: isFirefly ? rand(0.3, 0.65) : rand(0.25, 0.8),
           life: 0,
           maxLife: 999,
           color: pick(['#FEF3C7', '#FDE68A', '#BAE6FD', '#FFFFFF']),
@@ -233,7 +261,61 @@ export default function FestiveCanvasEngine({
           vRot: 0,
           phase: rand(0, Math.PI * 2),
           depth,
-          kind: 'star',
+          kind: isFirefly ? 'mote' : 'star',
+        };
+      }
+      if (preset === 'workday_pagi') {
+        return {
+          x: rand(0, width),
+          y: randomY ? rand(0, height) : height + rand(6, 24),
+          vx: rand(4, 14) * depth,
+          vy: -rand(12, 26) * depth,
+          size: rand(2.2, 5.2) * depth,
+          alpha: rand(0.24, 0.56),
+          life: 0,
+          maxLife: 999,
+          color: pick(['#FDE68A', '#38BDF8', '#6EE7B7', '#FEF3C7']),
+          rot: 0,
+          vRot: 0,
+          phase: rand(0, Math.PI * 2),
+          depth,
+          kind: 'mote',
+        };
+      }
+      if (preset === 'workday_siang') {
+        return {
+          x: rand(0, width),
+          y: randomY ? rand(0, height) : height + rand(6, 24),
+          vx: rand(-6, 6) * depth,
+          vy: -rand(8, 20) * depth,
+          size: rand(2, 4.4) * depth,
+          alpha: rand(0.18, 0.42),
+          life: 0,
+          maxLife: 999,
+          color: pick(['#38BDF8', '#14B8A6', '#BAE6FD', '#FDE68A']),
+          rot: 0,
+          vRot: 0,
+          phase: rand(0, Math.PI * 2),
+          depth,
+          kind: 'mote',
+        };
+      }
+      if (preset === 'workday_sore') {
+        return {
+          x: rand(0, width),
+          y: randomY ? rand(0, height) : rand(-16, height * 0.7),
+          vx: rand(12, 26) * depth,
+          vy: rand(-6, 10) * depth,
+          size: rand(2.6, 6) * depth,
+          alpha: rand(0.24, 0.58),
+          life: 0,
+          maxLife: 999,
+          color: pick(['#FDBA74', '#F59E0B', '#FDE68A', '#FEF3C7']),
+          rot: 0,
+          vRot: 0,
+          phase: rand(0, Math.PI * 2),
+          depth,
+          kind: 'mote',
         };
       }
       if (preset === 'fireworks') {
@@ -367,11 +449,11 @@ export default function FestiveCanvasEngine({
       // Launch festive fireworks periodically
       if (hasFireworks && elapsed >= nextRocketAt) {
         launchRocket();
-        nextRocketAt = elapsed + rand(theme.isPeakDay ? 1.6 : 2.8, theme.isPeakDay ? 3.0 : 4.6);
+        nextRocketAt = elapsed + rand(isPeak ? 1.4 : 2.6, isPeak ? 2.6 : 4.2);
       }
 
-      // Launch serene shooting stars on Nyepi
-      if (preset === 'nyepi_constellation' && elapsed >= nextShootingAt) {
+      // Launch serene shooting stars on Nyepi & Night workdays
+      if (hasShootingStars && elapsed >= nextShootingAt) {
         shootingStars.push({
           x: rand(width * 0.15, width * 0.85),
           y: rand(height * 0.06, height * 0.35),
@@ -381,7 +463,7 @@ export default function FestiveCanvasEngine({
           maxLife: rand(0.7, 1.15),
           length: rand(55, 95),
         });
-        nextShootingAt = elapsed + rand(3.5, 7.0);
+        nextShootingAt = elapsed + rand(preset === 'nyepi_constellation' ? 3.5 : 5.5, preset === 'nyepi_constellation' ? 7.0 : 9.5);
       }
 
       // Update & draw rockets
@@ -587,7 +669,7 @@ export default function FestiveCanvasEngine({
       window.removeEventListener('resize', resize);
       document.removeEventListener('visibilitychange', handleVisibility);
     };
-  }, [theme.id, theme.isPeakDay, intensity]);
+  }, [theme?.id, theme?.isPeakDay, timeMood, intensity]);
 
   if (intensity !== 'meriah') return null;
 
@@ -595,7 +677,7 @@ export default function FestiveCanvasEngine({
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      data-festive-canvas={theme.id}
+      data-festive-canvas={theme ? theme.id : `workday_${timeMood}`}
       className="pointer-events-none select-none fixed inset-0 z-[26] w-full h-full print:hidden no-print"
     />
   );

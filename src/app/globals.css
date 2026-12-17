@@ -2615,9 +2615,163 @@ html[data-motion-paused="true"] .login-season-shimmer {
   .login-season-firework,
   .login-season-slow-spin,
   .login-season-ray-pulse,
-  .login-season-shimmer {
+  .login-season-shimmer,
+  .festive-top-ribbon {
     animation: none !important;
   }
 }
+
+/* ==========================================================================
+   FULL-APP VISUAL SKIN: WITA TIME-OF-DAY (PAGI/SIANG/SORE/MALAM) & SKB 3 MENTERI
+   100% Client-Side CSS Tokens (0 DB Queries, 0 Supabase Egress, 0 Violet/Lavender)
+   ========================================================================== */
+
+:root {
+  --festive-ribbon: linear-gradient(90deg, #0F766E, #0284C7, #F59E0B, #0F766E);
+  --festive-body-wash: none;
+  --festive-shell-tint: transparent;
+}
+
+@keyframes festiveRibbonShift {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+.festive-top-ribbon {
+  background-image: var(--festive-ribbon);
+  background-size: 200% 100%;
+  animation: festiveRibbonShift 7s linear infinite;
+  box-shadow: 0 1px 10px rgba(15, 118, 110, 0.28);
+}
+
+/* 1. SIKLUS WAKTU WITA HARI KERJA (Pagi / Siang / Sore / Malam) */
+html[data-time-mood="pagi"] {
+  --festive-ribbon: linear-gradient(90deg, #0284C7, #14B8A6, #F59E0B, #0284C7);
+  --festive-body-wash: radial-gradient(circle at 12% 0%, rgba(56, 189, 248, 0.14), transparent 46%),
+    radial-gradient(circle at 88% 8%, rgba(251, 191, 36, 0.13), transparent 42%);
+  --festive-shell-tint: rgba(14, 165, 233, 0.16);
+}
+html.dark[data-time-mood="pagi"] {
+  --festive-body-wash: radial-gradient(circle at 12% 0%, rgba(56, 189, 248, 0.12), transparent 46%),
+    radial-gradient(circle at 88% 8%, rgba(245, 158, 11, 0.11), transparent 42%);
+  --festive-shell-tint: rgba(56, 189, 248, 0.18);
+}
+
+html[data-time-mood="siang"] {
+  --festive-ribbon: linear-gradient(90deg, #0F766E, #2563EB, #0EA5E9, #0F766E);
+  --festive-body-wash: radial-gradient(circle at 50% -6%, rgba(14, 165, 233, 0.11), transparent 50%),
+    radial-gradient(circle at 90% 100%, rgba(20, 184, 166, 0.08), transparent 44%);
+  --festive-shell-tint: rgba(20, 184, 166, 0.15);
+}
+html.dark[data-time-mood="siang"] {
+  --festive-body-wash: radial-gradient(circle at 50% -6%, rgba(14, 165, 233, 0.1), transparent 50%),
+    radial-gradient(circle at 90% 100%, rgba(20, 184, 166, 0.08), transparent 44%);
+  --festive-shell-tint: rgba(45, 212, 191, 0.16);
+}
+
+html[data-time-mood="sore"] {
+  --festive-ribbon: linear-gradient(90deg, #D97706, #F59E0B, #0F766E, #D97706);
+  --festive-body-wash: radial-gradient(circle at 86% 4%, rgba(245, 158, 11, 0.18), transparent 46%),
+    radial-gradient(circle at 12% 96%, rgba(15, 118, 110, 0.1), transparent 46%);
+  --festive-shell-tint: rgba(245, 158, 11, 0.22);
+}
+html.dark[data-time-mood="sore"] {
+  --festive-body-wash: radial-gradient(circle at 86% 4%, rgba(245, 158, 11, 0.16), transparent 46%),
+    radial-gradient(circle at 12% 96%, rgba(20, 184, 166, 0.1), transparent 46%);
+  --festive-shell-tint: rgba(251, 191, 36, 0.2);
+}
+
+html[data-time-mood="malam"] {
+  --festive-ribbon: linear-gradient(90deg, #0F172A, #1D4ED8, #F59E0B, #0F766E);
+  --festive-body-wash: radial-gradient(circle at 82% 4%, rgba(30, 58, 138, 0.16), transparent 46%),
+    radial-gradient(circle at 14% 92%, rgba(15, 118, 110, 0.12), transparent 44%);
+  --festive-shell-tint: rgba(56, 189, 248, 0.18);
+}
+html.dark[data-time-mood="malam"] {
+  --festive-body-wash: radial-gradient(circle at 82% 4%, rgba(37, 99, 235, 0.16), transparent 48%),
+    radial-gradient(circle at 14% 92%, rgba(245, 158, 11, 0.1), transparent 44%);
+  --festive-shell-tint: rgba(251, 191, 36, 0.18);
+}
+
+/* 2. FULL-APP FESTIVE SKIN: HARI BESAR SKB 3 MENTERI & PERINGATAN NASIONAL */
+html[data-festive-skin="ramadan"],
+html[data-festive-skin="idul_fitri"],
+html[data-festive-skin="idul_adha"],
+html[data-festive-skin="tahun_baru_islam"],
+html[data-festive-skin="maulid_isra"] {
+  --festive-ribbon: linear-gradient(90deg, #047857, #10B981, #F59E0B, #047857);
+  --festive-body-wash: radial-gradient(circle at 12% 0%, rgba(16, 185, 129, 0.18), transparent 46%),
+    radial-gradient(circle at 88% 8%, rgba(245, 158, 11, 0.16), transparent 44%);
+  --festive-shell-tint: rgba(16, 185, 129, 0.24);
+}
+
+html[data-festive-skin="natal"] {
+  --festive-ribbon: linear-gradient(90deg, #065F46, #DC2626, #F59E0B, #0284C7, #065F46);
+  --festive-body-wash: radial-gradient(circle at 10% 0%, rgba(56, 189, 248, 0.18), transparent 46%),
+    radial-gradient(circle at 90% 6%, rgba(16, 185, 129, 0.15), transparent 44%),
+    radial-gradient(circle at 50% 100%, rgba(245, 158, 11, 0.12), transparent 42%);
+  --festive-shell-tint: rgba(14, 165, 233, 0.24);
+}
+
+html[data-festive-skin="imlek"] {
+  --festive-ribbon: linear-gradient(90deg, #991B1B, #EF4444, #F59E0B, #991B1B);
+  --festive-body-wash: radial-gradient(circle at 12% 0%, rgba(220, 38, 38, 0.16), transparent 46%),
+    radial-gradient(circle at 88% 8%, rgba(245, 158, 11, 0.18), transparent 44%);
+  --festive-shell-tint: rgba(220, 38, 38, 0.22);
+}
+
+html[data-festive-skin="kemerdekaan"] {
+  --festive-ribbon: linear-gradient(90deg, #DC2626, #FFFFFF, #DC2626, #F59E0B, #DC2626);
+  --festive-body-wash: radial-gradient(circle at 12% 0%, rgba(220, 38, 38, 0.16), transparent 46%),
+    radial-gradient(circle at 88% 8%, rgba(245, 158, 11, 0.14), transparent 44%);
+  --festive-shell-tint: rgba(220, 38, 38, 0.22);
+}
+
+html[data-festive-skin="waisak"] {
+  --festive-ribbon: linear-gradient(90deg, #1E3A8A, #D97706, #FDE68A, #1E3A8A);
+  --festive-body-wash: radial-gradient(circle at 15% 0%, rgba(245, 158, 11, 0.18), transparent 48%),
+    radial-gradient(circle at 85% 95%, rgba(30, 58, 138, 0.12), transparent 46%);
+  --festive-shell-tint: rgba(245, 158, 11, 0.24);
+}
+
+html[data-festive-skin="nyepi"] {
+  --festive-ribbon: linear-gradient(90deg, #0F172A, #0F766E, #FDE68A, #0F172A);
+  --festive-body-wash: radial-gradient(circle at 80% 4%, rgba(15, 118, 110, 0.15), transparent 48%),
+    radial-gradient(circle at 18% 92%, rgba(30, 41, 59, 0.14), transparent 46%);
+  --festive-shell-tint: rgba(15, 118, 110, 0.22);
+}
+
+html[data-festive-skin="tahun_baru"],
+html[data-festive-skin="paskah"],
+html[data-festive-skin="pendidikan_nasional"],
+html[data-festive-skin="nasional_lainnya"] {
+  --festive-ribbon: linear-gradient(90deg, #1D4ED8, #0EA5E9, #F59E0B, #1D4ED8);
+  --festive-body-wash: radial-gradient(circle at 12% 0%, rgba(37, 99, 235, 0.15), transparent 46%),
+    radial-gradient(circle at 88% 8%, rgba(245, 158, 11, 0.15), transparent 44%);
+  --festive-shell-tint: rgba(37, 99, 235, 0.2);
+}
+
+/* Penerapan Wash & Aksen Tampilan ke Body & Shell (tanpa mengganggu kontras atau layout) */
+html[data-time-mood]:not([data-motion-paused="true"]) body {
+  background-image: var(--festive-body-wash);
+  background-attachment: fixed;
+}
+
+html[data-festive-skin]:not([data-festive-skin="none"]):not([data-motion-paused="true"]) .neu-shell-surface {
+  border-color: var(--festive-shell-tint);
+}
+
+/* Netralisasi total saat ujian siswa aktif */
+body:has(#student-exam-container) {
+  background-image: none !important;
+}
+body:has(#student-exam-container) [data-festive-ribbon] {
+  display: none !important;
+}
+
 
 

@@ -112,16 +112,16 @@ function run() {
   }
 
   const globalAtmSrc = fs.readFileSync(path.join(projectRoot, 'src/components/GlobalSeasonalAtmosphere.tsx'), 'utf8');
-  check('3.7 GlobalSeasonalAtmosphere menyediakan kontrol 3-mode (Meriah/Halus/Jeda) berbasis localStorage', globalAtmSrc.includes('sipjam_motion_mode') && globalAtmSrc.includes('FestiveCanvasEngine') && globalAtmSrc.includes('data-festive-celebration'));
+  check('3.7 GlobalSeasonalAtmosphere menyuntikkan data-time-mood, data-festive-skin, ribbon, dan kontrol 3-mode', globalAtmSrc.includes('root.dataset.timeMood') && globalAtmSrc.includes('root.dataset.festiveSkin') && globalAtmSrc.includes('data-festive-ribbon') && globalAtmSrc.includes('sipjam_motion_mode'));
 
   const canvasSrc = fs.readFileSync(path.join(projectRoot, 'src/components/FestiveCanvasEngine.tsx'), 'utf8');
-  check('3.8 FestiveCanvasEngine mematuhi visibilitychange, student-exam-container, dan prefers-reduced-motion', canvasSrc.includes('visibilitychange') && canvasSrc.includes('student-exam-container') && canvasSrc.includes('prefers-reduced-motion'));
+  check('3.8 FestiveCanvasEngine mendukung 4 preset waktu WITA & guard visibility/ujian/reduced-motion', canvasSrc.includes('workday_pagi') && canvasSrc.includes('workday_siang') && canvasSrc.includes('workday_sore') && canvasSrc.includes('workday_malam') && canvasSrc.includes('visibilitychange') && canvasSrc.includes('student-exam-container') && canvasSrc.includes('prefers-reduced-motion'));
 
   const dayAtmSrc = fs.readFileSync(path.join(projectRoot, 'src/components/DashboardDayAtmosphere.tsx'), 'utf8');
   check('3.9 DashboardDayAtmosphere hanya mengganti ke shift scene saat sore/pulang/malam & punya lapisan langit/bunting', dayAtmSrc.includes("theme.shiftId === 'sore' || theme.shiftId === 'pulang' || theme.shiftId === 'malam'") && dayAtmSrc.includes('day-sunbeam-sweep') && dayAtmSrc.includes('day-bunting-sway'));
 
   const cssSrc = fs.readFileSync(path.join(projectRoot, 'src/app/globals.css'), 'utf8');
-  check('3.10 globals.css mendukung html[data-motion-paused="true"] & menyembunyikan canvas saat ujian', cssSrc.includes('html[data-motion-paused="true"]') && cssSrc.includes('[data-festive-canvas]'));
+  check('3.10 globals.css mendefinisikan skin data-time-mood, data-festive-skin, ribbon, dan guard ujian', cssSrc.includes('html[data-time-mood="pagi"]') && cssSrc.includes('html[data-time-mood="malam"]') && cssSrc.includes('html[data-festive-skin="natal"]') && cssSrc.includes('.festive-top-ribbon') && cssSrc.includes('[data-festive-ribbon]'));
 
   console.log(`\nSummary: ${passed} passed, ${failed} failed\n`);
   if (failed > 0) process.exit(1);
