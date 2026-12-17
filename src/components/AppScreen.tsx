@@ -1088,6 +1088,8 @@ export default function AppScreen({
                 key={item.id}
                 type="button"
                 data-tour={(item as any).dataTour || item.id}
+                data-nav-item="sidebar"
+                data-nav-active={isActive ? 'true' : undefined}
                 onClick={() => handleNavigation(item.id)}
                 title={isCollapsed ? item.label : undefined}
                 className={`w-full text-left ${isCollapsed ? 'px-2 justify-center' : 'px-2.5 sm:px-3 justify-between'} py-2 sm:py-2.5 min-h-[38px] sm:min-h-[42px] text-xs sm:text-[13px] rounded-xl flex items-center gap-2 sm:gap-2.5 transition-colors duration-150 select-none cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] dark:focus-visible:ring-blue-400 ${
@@ -1377,6 +1379,8 @@ export default function AppScreen({
               <button
                 key={item.id}
                 type="button"
+                data-nav-item="bottom"
+                data-nav-active={isActive ? 'true' : undefined}
                 onClick={() => handleNavigation(item.id)}
                 className={`flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 min-h-[46px] sm:min-h-[52px] px-1 sm:px-1.5 py-1 rounded-xl transition-colors cursor-pointer ${
                   isActive
