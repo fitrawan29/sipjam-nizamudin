@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { supabase, isSchemaCacheOrMissingTableError } from '@/lib/supabaseClient';
+import { subscribeRealtimeTable } from '@/lib/realtimeHub';
 import Swal from 'sweetalert2';
 import { showToast } from '@/lib/toast';
 import { 
@@ -289,20 +290,27 @@ export default function AdminVerifView({
     let verifDebounceTimer: NodeJS.Timeout | null = null;
     const scheduleVerifRefresh = (tabTarget: 'Presensi' | 'Jurnal' | 'Piket') => {
       if (activeTabRef.current !== tabTarget) return;
+      if (typeof document !== 'undefined' && document.hidden) return;
       if (verifDebounceTimer) clearTimeout(verifDebounceTimer);
       verifDebounceTimer = setTimeout(() => {
+        if (typeof document !== 'undefined' && document.hidden) return;
         loadDataRef.current();
-      }, 1500);
+      }, 2000);
     };
 
-    const rtFilter = user?.sekolah_id ? { filter: `sekolah_id=eq.${user.sekolah_id}` } : {};
-    const channelUnified = supabase
-      .channel(`verif-unified-${user?.sekolah_id || 'global'}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'presensi_guru', ...rtFilter }, () => scheduleVerifRefresh('Presensi'))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'jurnal_pembelajaran', ...rtFilter }, () => scheduleVerifRefresh('Jurnal'))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'jurnal_bk', ...rtFilter }, () => scheduleVerifRefresh('Jurnal'))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'laporan_piket', ...rtFilter }, () => scheduleVerifRefresh('Piket'))
-      .subscribe();
+    // Consolidated Realtime Hub (verif-unified- replaced by single app-level hub)
+    const unsubVerif = subscribeRealtimeTable(
+      ['presensi_guru', 'jurnal_pembelajaran', 'jurnal_bk', 'laporan_piket'],
+      (evt) => {
+        const tabTarget: 'Presensi' | 'Jurnal' | 'Piket' =
+          evt.table === 'presensi_guru'
+            ? 'Presensi'
+            : evt.table === 'laporan_piket'
+            ? 'Piket'
+            : 'Jurnal';
+        scheduleVerifRefresh(tabTarget);
+      }
+    );
 
     const handleBkUpdated = () => {
       if (activeTabRef.current === 'Jurnal') loadDataRef.current();
@@ -316,7 +324,7 @@ export default function AdminVerifView({
       if (typeof window !== 'undefined') {
         window.removeEventListener('sipjam:jurnal_bk_updated', handleBkUpdated);
       }
-      supabase.removeChannel(channelUnified);
+      unsubVerif();
     };
   }, [user?.sekolah_id]);
 

@@ -81,7 +81,8 @@ async function run() {
   check('3.8 useSessionSync.ts excludes avatar blob from routine session validation select', !sessionSyncSrc.includes('session_token, avatar, kota_kabupaten'));
 
   const rekapSiswaSrc = fs.readFileSync(path.join(projectRoot, 'src/components/RekapSiswaView.tsx'), 'utf8');
-  check('3.9 RekapSiswaView.tsx scopes presensi_siswa realtime with sekolah_id filter', rekapSiswaSrc.includes("table: 'presensi_siswa', ...rtFilter"));
+  const realtimeHubSrc = fs.readFileSync(path.join(projectRoot, 'src/lib/realtimeHub.ts'), 'utf8');
+  check('3.9 RekapSiswaView.tsx uses school-scoped realtimeHub for presensi_siswa', rekapSiswaSrc.includes('subscribeRealtimeTable(') && realtimeHubSrc.includes("'presensi_siswa'") && realtimeHubSrc.includes('sekolah_id=eq.'));
 
   const piketSrc = fs.readFileSync(path.join(projectRoot, 'src/components/PiketView.tsx'), 'utf8');
   check('3.10 PiketView.tsx skips 60s fallback polling when Realtime is SUBSCRIBED', piketSrc.includes('if (isRealtimeConnected) return;'));

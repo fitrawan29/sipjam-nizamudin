@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabaseClient';
+import { subscribeRealtimeTable } from '@/lib/realtimeHub';
 import Swal from 'sweetalert2';
 import { PrintHeader, PrintSignature, formatPeriodHeader } from './PrintHeader';
 import { triggerPrintWithGps } from '@/utils/printWithGps';
@@ -448,28 +449,48 @@ export default function RekapSiswaView({
     fetchGerbangAttendance();
 
     let gerbangDebounce: NodeJS.Timeout | null = null;
-    const rtFilter = user?.sekolah_id ? { filter: `sekolah_id=eq.${user.sekolah_id}` } : {};
-    const channelGerbang = supabase
-      .channel(`realtime-presensi-siswa-${user?.sekolah_id || 'global'}-${gerbangKelas}`)
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'presensi_siswa', ...rtFilter },
-        (payload: any) => {
-          if (typeof document !== 'undefined' && document.hidden) return;
-          const rec = payload?.new || payload?.old;
-          if (rec?.kelas && gerbangKelas && rec.kelas !== gerbangKelas) return;
-          if (rec?.tanggal && gerbangTanggal && rec.tanggal !== gerbangTanggal) return;
-          if (gerbangDebounce) clearTimeout(gerbangDebounce);
-          gerbangDebounce = setTimeout(() => {
-            fetchGerbangAttendance();
-          }, 3000);
+    const unsubGerbang = subscribeRealtimeTable(
+      ['presensi_siswa', 'absensi', 'jurnal_pembelajaran'],
+      (payload) => {
+        if (typeof document !== 'undefined' && document.hidden) return;
+        const rec = payload?.new || payload?.old;
+        if (rec?.kelas && gerbangKelas && rec.kelas !== gerbangKelas) return;
+        if (rec?.tanggal && gerbangTanggal && rec.tanggal !== gerbangTanggal) return;
+
+        // 0-REST incremental patch for presensi_siswa gate scans
+        if (payload.table === 'presensi_siswa' && (payload.eventType === 'INSERT' || payload.eventType === 'UPDATE') && payload.new?.nisn) {
+          const incoming = payload.new;
+          const st = String(incoming.status || '').toLowerCase();
+          setGerbangStudents((prev) => {
+            let changed = false;
+            const next = prev.map((s) => {
+              if (s.nisn !== incoming.nisn) return s;
+              changed = true;
+              const isPulang = st === 'pulang' || Boolean(incoming.jam_pulang);
+              return {
+                ...s,
+                jamDatang: incoming.jam_datang || (st !== 'pulang' ? incoming.waktu : s.jamDatang) || s.jamDatang,
+                jamPulang: incoming.jam_pulang || (isPulang ? incoming.waktu : s.jamPulang) || s.jamPulang,
+                hasDatang: s.hasDatang || !isPulang || Boolean(incoming.jam_datang),
+                hasPulang: s.hasPulang || isPulang,
+                isBolos: isPulang ? false : s.isBolos,
+              };
+            });
+            return changed ? next : prev;
+          });
+          return;
         }
-      )
-      .subscribe();
+
+        if (gerbangDebounce) clearTimeout(gerbangDebounce);
+        gerbangDebounce = setTimeout(() => {
+          if (typeof document === 'undefined' || !document.hidden) fetchGerbangAttendance();
+        }, 3000);
+      }
+    );
 
     return () => {
       if (gerbangDebounce) clearTimeout(gerbangDebounce);
-      supabase.removeChannel(channelGerbang);
+      unsubGerbang();
     };
   }, [gerbangKelas, gerbangTanggal, user?.sekolah_id]);
 

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { supabase } from '@/lib/supabaseClient';
+import { subscribeRealtimeTable, applyRowPatch } from '@/lib/realtimeHub';
 import { getWitaDateStr, getWitaTimeStr, getWitaDayName, extractWitaDateStr, getWitaStartOfDay, getWitaEndOfDay } from '@/lib/wita';
 import {
   resolveLinkedUserForTeacher,
@@ -176,6 +177,29 @@ export default function AdminRekapView({
     };
     window.addEventListener('sipjam:config_updated', onConfigUpdated);
     return () => window.removeEventListener('sipjam:config_updated', onConfigUpdated);
+  }, []);
+
+  // 0-REST live incremental patching from consolidated Realtime Hub
+  useEffect(() => {
+    const unsubRekap = subscribeRealtimeTable(
+      ['presensi_guru', 'jurnal_pembelajaran', 'jurnal_bk', 'laporan_piket'],
+      (evt) => {
+        setRekapData((prev) => {
+          if (!prev) return prev;
+          if (evt.table === 'presensi_guru') {
+            return { ...prev, presensi: applyRowPatch(prev.presensi, evt).rows };
+          }
+          if (evt.table === 'jurnal_pembelajaran' || evt.table === 'jurnal_bk') {
+            return { ...prev, jurnal: applyRowPatch(prev.jurnal, evt).rows };
+          }
+          if (evt.table === 'laporan_piket') {
+            return { ...prev, piket: applyRowPatch(prev.piket, evt).rows };
+          }
+          return prev;
+        });
+      }
+    );
+    return () => unsubRekap();
   }, []);
 
   const tarikDataRekap = async (isCustom: boolean = false) => {

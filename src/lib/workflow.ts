@@ -2282,6 +2282,13 @@ export function invalidateGuruDailyStateCache(teacherKey?: string): void {
   }
 }
 
+export function notifyDailyStateMutated(detail?: Record<string, any>): void {
+  invalidateGuruDailyStateCache();
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('sipjam:state_mutated', { detail: detail || {} }));
+  }
+}
+
 if (typeof window !== 'undefined') {
   window.addEventListener('sipjam:guru_updated', () => {
     invalidateGuruDailyStateCache();

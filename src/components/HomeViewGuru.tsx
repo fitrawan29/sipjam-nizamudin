@@ -8,9 +8,10 @@ import {
   parseTimeToMinutes,
   getWitaGreeting
 } from '@/lib/wita';
-import { 
-  getGuruDailyState, 
-  GuruDailyState, 
+import {
+  getGuruDailyState,
+  GuruDailyState,
+  invalidateGuruDailyStateCache,
   isJurnalMatchJadwal,
   evaluatePresensiPulangTiming,
   hasAttendanceData,
@@ -20,6 +21,7 @@ import {
   getVerifStatusBadgeMeta
 } from '@/lib/workflow';
 import { supabase } from '@/lib/supabaseClient';
+import { subscribeRealtimeTable, subscribeRealtimeStatus } from '@/lib/realtimeHub';
 import { getCachedPengaturan, getCachedSekolahProfile } from '@/lib/schoolDataCache';
 import { getTeacherDisciplineWarnings, TeacherWarningSummary } from '@/lib/warningSystem';
 import { renderUserAvatar } from '@/lib/avatars';
@@ -191,23 +193,30 @@ export default function HomeViewGuru({
   }, [user?.nama, user?.username, user?.sekolah_id, user?.id, selectedMonth, configSyncTick, fetchAttendanceStats]);
 
   const refreshTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const lastHeavyStatsRefreshRef = useRef<number>(Date.now());
 
-  const refreshDailyWorkflow = useCallback((immediate?: boolean) => {
+  const refreshDailyWorkflow = useCallback((immediate?: boolean, opts?: { skipHeavyStats?: boolean }) => {
     if (!user?.nama) return;
     if (refreshTimerRef.current) {
       clearTimeout(refreshTimerRef.current);
     }
     const run = async () => {
       try {
-        const state = await getGuruDailyState(user.nama, user.username, user.id, user.sekolah_id);
+        invalidateGuruDailyStateCache();
+        const state = await getGuruDailyState(user.nama, user.username, user.id, user.sekolah_id, { forceFresh: true });
         setDailyState(state);
-        fetchAttendanceStats();
-        getTeacherDisciplineWarnings(user.nama, user.sekolah_id, selectedMonth)
-          .then(setTeacherWarnings)
-          .catch(err => console.error('Error refreshing discipline warnings:', err));
-        fetchUserRejectedItemsWithin7Days(supabase, user, { isBk })
-          .then(setRejected7Days)
-          .catch(() => {});
+        const now = Date.now();
+        const shouldRefreshHeavy = !opts?.skipHeavyStats && (immediate === true || now - lastHeavyStatsRefreshRef.current >= 60_000);
+        if (shouldRefreshHeavy) {
+          lastHeavyStatsRefreshRef.current = now;
+          fetchAttendanceStats();
+          getTeacherDisciplineWarnings(user.nama, user.sekolah_id, selectedMonth)
+            .then(setTeacherWarnings)
+            .catch(err => console.error('Error refreshing discipline warnings:', err));
+          fetchUserRejectedItemsWithin7Days(supabase, user, { isBk })
+            .then(setRejected7Days)
+            .catch(() => {});
+        }
       } catch (err) {
         console.error('Error refreshing guru daily state:', err);
       } finally {
@@ -218,26 +227,13 @@ export default function HomeViewGuru({
     if (immediate === true) {
       run();
     } else {
-      refreshTimerRef.current = setTimeout(run, 1000);
+      refreshTimerRef.current = setTimeout(run, 800);
     }
-  }, [user?.nama, user?.username, user?.id, user?.sekolah_id, selectedMonth, fetchAttendanceStats]);
+  }, [user?.nama, user?.username, user?.id, user?.sekolah_id, selectedMonth, fetchAttendanceStats, isBk]);
 
-  // Realtime subscription: filter row changes by current teacher to avoid school-wide N^2 query storms
+  // Consolidated Realtime Hub subscription: filter row changes by current teacher to avoid school-wide N^2 query storms
   useEffect(() => {
     if (!user?.nama) return;
-
-    const channelName = `realtime-guru-state-${user?.id || user?.nama || 'anon'}`;
-    const existing = supabase.getChannels().find(
-      (ch: any) => ch.topic === `realtime:${channelName}` || ch.topic === channelName
-    );
-    if (existing) {
-      try {
-        (supabase as any).realtime?._remove?.(existing);
-        existing.unsubscribe();
-      } catch (_) {
-        supabase.removeChannel(existing);
-      }
-    }
 
     const myCleanName = (user?.nama || '').split(',')[0].trim().toLowerCase();
     const isPayloadForCurrentTeacher = (payload: any): boolean => {
@@ -249,36 +245,28 @@ export default function HomeViewGuru({
       return Boolean(myCleanName && (recName === myCleanName || recName.includes(myCleanName) || myCleanName.includes(recName)));
     };
 
-    const rtFilter = user?.sekolah_id ? { filter: `sekolah_id=eq.${user.sekolah_id}` } : {};
-    let wasDisconnected = false;
-    const channel = supabase
-      .channel(channelName)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'data_guru', ...rtFilter }, (payload: any) => {
-        if (isPayloadForCurrentTeacher(payload)) refreshDailyWorkflow();
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'jurnal_bk', ...rtFilter }, (payload: any) => {
-        if (isPayloadForCurrentTeacher(payload)) refreshDailyWorkflow();
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'presensi_guru', ...rtFilter }, (payload: any) => {
-        if (isPayloadForCurrentTeacher(payload)) refreshDailyWorkflow();
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'jurnal_pembelajaran', ...rtFilter }, (payload: any) => {
-        if (isPayloadForCurrentTeacher(payload)) refreshDailyWorkflow();
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'laporan_piket', ...rtFilter }, (payload: any) => {
-        if (isPayloadForCurrentTeacher(payload)) refreshDailyWorkflow();
-      })
-      .on('broadcast', { event: 'config_updated' }, () => {
-        refreshDailyWorkflow();
-      })
-      .subscribe((status) => {
-        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
-          wasDisconnected = true;
-        } else if (status === 'SUBSCRIBED' && wasDisconnected) {
-          wasDisconnected = false;
-          refreshDailyWorkflow();
+    const unsubTables = subscribeRealtimeTable(
+      ['jurnal_bk', 'presensi_guru', 'jurnal_pembelajaran', 'laporan_piket'],
+      (payload) => {
+        if (isPayloadForCurrentTeacher(payload)) {
+          // Only trigger heavy monthly warnings/stats if verification status changed (e.g. Ditolak/Disetujui)
+          const statusChanged = payload.eventType === 'UPDATE' && payload.new?.status_verifikasi && payload.new?.status_verifikasi !== payload.old?.status_verifikasi;
+          refreshDailyWorkflow(false, { skipHeavyStats: !statusChanged });
         }
-      });
+      }
+    );
+
+    const unsubStatus = subscribeRealtimeStatus((status, reconnected) => {
+      if (status === 'SUBSCRIBED' && reconnected) {
+        refreshDailyWorkflow(false, { skipHeavyStats: true });
+      }
+    });
+
+    const handleGuruOrStateMutated = () => {
+      refreshDailyWorkflow(false, { skipHeavyStats: true });
+    };
+    window.addEventListener('sipjam:guru_updated', handleGuruOrStateMutated);
+    window.addEventListener('sipjam:state_mutated', handleGuruOrStateMutated);
 
     const handleWindowConfigSync = (e?: any) => {
       if (e?.detail?.config?.kop_sekolah) {
@@ -323,12 +311,10 @@ export default function HomeViewGuru({
       if (refreshTimerRef.current) {
         clearTimeout(refreshTimerRef.current);
       }
-      try {
-        (supabase as any).realtime?._remove?.(channel);
-        channel.unsubscribe();
-      } catch (_) {
-        supabase.removeChannel(channel);
-      }
+      unsubTables();
+      unsubStatus();
+      window.removeEventListener('sipjam:guru_updated', handleGuruOrStateMutated);
+      window.removeEventListener('sipjam:state_mutated', handleGuruOrStateMutated);
       window.removeEventListener('sipjam:config_updated', handleWindowConfigSync);
       window.removeEventListener('sipjam:guru_updated', handleWindowConfigSync);
       window.removeEventListener('sipjam:jurnal_bk_updated', handleWindowConfigSync);

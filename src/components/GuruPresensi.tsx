@@ -4,7 +4,8 @@ import { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import Swal from 'sweetalert2';
 import { showToast } from '@/lib/toast';
-import { getGuruDailyState, GuruDailyState } from '@/lib/workflow';
+import { getGuruDailyState, GuruDailyState, notifyDailyStateMutated } from '@/lib/workflow';
+import { subscribeRealtimeTable, matchesUserRecord } from '@/lib/realtimeHub';
 import { getCachedPengaturan } from '@/lib/schoolDataCache';
 import { recordUnfilledJournalsAndPiket, autoFillKbmJournalsForLeave } from '@/lib/attendanceAlpa';
 import { uploadToDrive, detectMimeType, validatePresensiFile, normalizeDriveTeacherFolder } from '@/lib/driveUpload';
@@ -372,9 +373,19 @@ export default function GuruPresensi({
     const onStorage = (e: StorageEvent) => {
       if (e.key === 'sipjam_config_sync') syncJamPresensi();
     };
+    let presensiRtTimer: NodeJS.Timeout | null = null;
+    const unsubPresensi = subscribeRealtimeTable('presensi_guru', (evt) => {
+      if (!matchesUserRecord(evt, user)) return;
+      if (presensiRtTimer) clearTimeout(presensiRtTimer);
+      presensiRtTimer = setTimeout(() => {
+        if (typeof document === 'undefined' || !document.hidden) syncJamPresensi();
+      }, 600);
+    });
     window.addEventListener('sipjam:config_updated', syncJamPresensi);
     window.addEventListener('storage', onStorage);
     return () => {
+      if (presensiRtTimer) clearTimeout(presensiRtTimer);
+      unsubPresensi();
       window.removeEventListener('sipjam:config_updated', syncJamPresensi);
       window.removeEventListener('storage', onStorage);
     };
@@ -942,8 +953,9 @@ export default function GuruPresensi({
     }
 
     // R3: Record unfilled journals and piket automatically upon presensi pulang
+    notifyDailyStateMutated({ table: 'presensi_guru', tipeAbsen });
     if (tipeAbsen === 'Pulang') {
-      getGuruDailyState(user.nama, user.username, user.id, user.sekolah_id).then(latestState => {
+      getGuruDailyState(user.nama, user.username, user.id, user.sekolah_id, { forceFresh: true }).then(latestState => {
         recordUnfilledJournalsAndPiket(
           { nama_guru: (user.nama || '').trim(), user_id: user.id, sekolah_id: user.sekolah_id },
           getWitaDateStr(),
@@ -996,7 +1008,7 @@ export default function GuruPresensi({
     
     // Refresh workflow state safely
     try {
-      const state = await getGuruDailyState(user.nama, user.username, user.id, user.sekolah_id);
+      const state = await getGuruDailyState(user.nama, user.username, user.id, user.sekolah_id, { forceFresh: true });
       if (!isMountedRef.current) return;
       setDailyState(state);
       if (state.jamPresensi) {
@@ -1658,21 +1670,23 @@ export default function GuruPresensi({
         </div>
       </div>
 
-      {/* Sub-Tab 2: Riwayat Kehadiran & Status Izin */}
-      <div
-        id="panel-riwayat"
-        role="tabpanel"
-        aria-labelledby="tab-riwayat"
-        className={activeTab === 'riwayat' ? 'block' : 'hidden'}
-      >
-        <HistoryView
-          user={user}
-          initialTab="presensi"
-          onlyTab="presensi"
-          hideTabSwitch={true}
-          hideSectionWrapper={true}
-        />
-      </div>
+      {/* Sub-Tab 2: Riwayat Kehadiran & Status Izin (lazy-mounted to avoid idle REST queries & duplicate channels) */}
+      {activeTab === 'riwayat' && (
+        <div
+          id="panel-riwayat"
+          role="tabpanel"
+          aria-labelledby="tab-riwayat"
+          className="block"
+        >
+          <HistoryView
+            user={user}
+            initialTab="presensi"
+            onlyTab="presensi"
+            hideTabSwitch={true}
+            hideSectionWrapper={true}
+          />
+        </div>
+      )}
     </section>
   );
 }

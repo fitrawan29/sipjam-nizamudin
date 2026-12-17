@@ -9,7 +9,8 @@ import { triggerPrintWithGps } from '@/utils/printWithGps';
 import CameraSelfieCapture from './CameraSelfieCapture';
 import { uploadToDrive } from '@/lib/driveUpload';
 import { getWitaDateStr, getWitaTimeStr } from '@/lib/wita';
-import { evaluate7DayRepairWindow } from '@/lib/workflow';
+import { evaluate7DayRepairWindow, notifyDailyStateMutated } from '@/lib/workflow';
+import { subscribeRealtimeTable, applyRowPatch } from '@/lib/realtimeHub';
 import { transformGoogleDriveUrl, getGoogleDriveThumbnailUrl, isGoogleDriveUrl } from '@/lib/imageUrl';
 import { generateCsvString, triggerCsvDownload } from '@/lib/csvExport';
 import {
@@ -703,28 +704,31 @@ export default function BkJurnalView({
     }
   }, [draftKey, isReadOnly, loadEntries, loadStudents]);
 
-  // Realtime sync for jurnal_bk so Admin verification/rejection updates immediately for Guru BK
+  // Consolidated Realtime Hub sync for jurnal_bk (0-REST incremental patching)
   useEffect(() => {
     let rtTimer: NodeJS.Timeout | null = null;
-    const rtFilter = user?.sekolah_id ? { filter: `sekolah_id=eq.${user.sekolah_id}` } : {};
-    const channel = supabase
-      .channel(`realtime-bk-jurnal-${user?.id || user?.nama || 'anon'}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'jurnal_bk', ...rtFilter }, () => {
+    const unsub = subscribeRealtimeTable('jurnal_bk', (evt) => {
+      if (evt.eventType === 'DELETE' && !evt.old?.id) {
         if (rtTimer) clearTimeout(rtTimer);
         rtTimer = setTimeout(() => {
-          loadEntries();
-        }, 600);
-      })
-      .subscribe();
+          if (typeof document === 'undefined' || !document.hidden) loadEntries();
+        }, 1000);
+        return;
+      }
+      setEntries((prev) => applyRowPatch(prev, evt).rows);
+    });
 
-    const handleBkUpdated = () => loadEntries();
+    const handleBkUpdated = () => {
+      notifyDailyStateMutated({ table: 'jurnal_bk' });
+      loadEntries();
+    };
     if (typeof window !== 'undefined') {
       window.addEventListener('sipjam:jurnal_bk_updated', handleBkUpdated);
     }
 
     return () => {
       if (rtTimer) clearTimeout(rtTimer);
-      supabase.removeChannel(channel);
+      unsub();
       if (typeof window !== 'undefined') {
         window.removeEventListener('sipjam:jurnal_bk_updated', handleBkUpdated);
       }

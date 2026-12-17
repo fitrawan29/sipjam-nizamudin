@@ -42,6 +42,7 @@ import {
   evaluateTabRBAC,
   VIEW_ALIASES
 } from '@/lib/navigation';
+import { startSchoolRealtimeHub } from '@/lib/realtimeHub';
 import {
   supabase,
   masterSupabase,
@@ -408,6 +409,13 @@ export default function AppScreen({
       window.removeEventListener('storage', handleStorageUpdate);
     };
   }, []);
+
+  // Consolidated operational Realtime Hub (1 channel per session for presensi, jurnal, BK, piket, siswa)
+  useEffect(() => {
+    if (!user?.id) return;
+    const schoolId = user?.sekolah_id || 'a0000000-0000-0000-0000-000000000001';
+    return startSchoolRealtimeHub(schoolId, user);
+  }, [user?.sekolah_id, user?.id, user?.nama, user?.role]);
 
   // Realtime subscription for school configuration and teacher data updates (R3)
   useEffect(() => {

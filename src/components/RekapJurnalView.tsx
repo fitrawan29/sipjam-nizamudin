@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { supabase, isSchemaCacheOrMissingTableError } from '@/lib/supabaseClient';
+import { subscribeRealtimeTable, applyRowPatch } from '@/lib/realtimeHub';
 import { getWitaDateStr, getWitaDayName, getWitaTimeStr } from '@/lib/wita';
 import {
   getPresensiLeaveCategory,
@@ -470,6 +471,16 @@ export default function RekapJurnalView({
     if (!isMasterReady) return;
     tarikRekap();
   }, [isMasterReady]);
+
+  // 0-REST live incremental patching for jurnal_pembelajaran from consolidated Realtime Hub
+  useEffect(() => {
+    const unsubJurnal = subscribeRealtimeTable('jurnal_pembelajaran', (evt) => {
+      const rec = evt.new || evt.old;
+      if (rec?.tanggal && bulan && !String(rec.tanggal).startsWith(bulan)) return;
+      setJurnalData((prev) => (prev ? applyRowPatch(prev, evt).rows : prev));
+    });
+    return () => unsubJurnal();
+  }, [bulan]);
 
   const tarikRekap = async (overrideMode?: 'pribadi' | 'kelas', overrideKelas?: string) => {
     const activeMode = overrideMode || tabMode;

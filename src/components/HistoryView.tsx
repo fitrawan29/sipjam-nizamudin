@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabaseClient';
+import { subscribeRealtimeTable, applyRowPatch } from '@/lib/realtimeHub';
 import { formatTimestampWita, getWitaDateStr, getWitaStartOfDay, getWitaEndOfDay } from '@/lib/wita';
 import { transformGoogleDriveUrl } from '@/lib/imageUrl';
 import { processPendingUploads } from '@/lib/presensiUploadPersistence';
@@ -65,17 +66,20 @@ export default function HistoryView({
       }, 800);
     };
 
-    const rtFilter = user?.sekolah_id ? { filter: `sekolah_id=eq.${user.sekolah_id}` } : {};
-    const channel = supabase
-      .channel(`realtime-history-${user?.id || user?.nama || 'anon'}-${activeTab}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'presensi_guru', ...rtFilter }, scheduleRefresh)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'jurnal_pembelajaran', ...rtFilter }, scheduleRefresh)
-      .subscribe();
+    const targetTable = activeTab === 'presensi' ? 'presensi_guru' : 'jurnal_pembelajaran';
+    const unsubHistory = subscribeRealtimeTable(targetTable, (evt) => {
+      if (!isMyPayload(evt)) return;
+      if (evt.eventType === 'DELETE' && !evt.old?.id) {
+        scheduleRefresh();
+        return;
+      }
+      setDataList((prev) => applyRowPatch(prev, evt).rows);
+    });
 
     window.addEventListener('sipjam:presensi_updated', handlePresensiUpdated);
     return () => {
       if (rtTimer) clearTimeout(rtTimer);
-      supabase.removeChannel(channel);
+      unsubHistory();
       window.removeEventListener('sipjam:presensi_updated', handlePresensiUpdated);
     };
   }, [activeTab, filterBulan]);

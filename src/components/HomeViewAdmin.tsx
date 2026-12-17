@@ -31,6 +31,7 @@ import {
 import { isInvalidMapel } from '@/lib/dataIntegrityGuard';
 import { resolveCalendarDayStatus, isCalendarRowForSchool, isCalendarRowCoveringDate } from '@/lib/kalenderHoliday';
 import { supabase, isSchemaCacheOrMissingTableError } from '@/lib/supabaseClient';
+import { subscribeRealtimeTable, subscribeRealtimeStatus, applyRowPatch } from '@/lib/realtimeHub';
 import {
   getCachedDataGuru,
   getCachedJadwalPelajaran,
@@ -157,6 +158,32 @@ export default function HomeViewAdmin({
   }, [user?.sekolah_id]);
 
   const realtimeTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const adminMatrixSnapshotRef = useRef<any | null>(null);
+  const recomputeMatrixRef = useRef<(snap: any) => void>(() => {});
+  const studentPresensiTodayRef = useRef<any[]>([]);
+  const [studentLiveSummary, setStudentLiveSummary] = useState<{
+    hadir: number;
+    pulang: number;
+    izinSakit: number;
+    totalScanned: number;
+  }>({ hadir: 0, pulang: 0, izinSakit: 0, totalScanned: 0 });
+
+  const computeStudentLiveSummary = useCallback((rows: any[]) => {
+    let hadir = 0;
+    let pulang = 0;
+    let izinSakit = 0;
+    for (const r of rows) {
+      if (!r) continue;
+      const st = String(r.status || '').toLowerCase();
+      if (st.includes('izin') || st.includes('sakit')) {
+        izinSakit += 1;
+      } else {
+        hadir += 1;
+      }
+      if (r.jam_pulang) pulang += 1;
+    }
+    setStudentLiveSummary({ hadir, pulang, izinSakit, totalScanned: rows.length });
+  }, []);
 
   const cleanSchool = formatSchoolDisplayName(effectiveSchoolName || (user as any)?.sekolah_nama || 'SMA NIZAMUDIN');
   const baseSchool = cleanSchool.replace(/^admin\s+/i, '').trim() || 'Sekolah';
@@ -267,6 +294,16 @@ export default function HomeViewAdmin({
         () => ({ data: [] })
       );
 
+      let presensiSiswaTodayQ = supabase
+        .from('presensi_siswa')
+        .select('id, siswa_id, kelas, tanggal, status, jam_datang, jam_pulang, sekolah_id')
+        .eq('tanggal', todayStr);
+      if (sekolahId) presensiSiswaTodayQ = presensiSiswaTodayQ.eq('sekolah_id', sekolahId);
+      const safePresensiSiswaPromise = Promise.resolve(presensiSiswaTodayQ).then(
+        (res: any) => (res?.error ? { data: [] } : res),
+        () => ({ data: [] })
+      );
+
       const [
         teacherData,
         presensiRes,
@@ -281,7 +318,8 @@ export default function HomeViewAdmin({
         pengaturanData,
         blokData,
         jurnalBkRes,
-        usersRes
+        usersRes,
+        presensiSiswaRes
       ] = await Promise.all([
         getCachedDataGuru(sekolahId, { forceFresh }),
         presensiRecentQ,
@@ -296,9 +334,68 @@ export default function HomeViewAdmin({
         getCachedPengaturan(sekolahId, { forceFresh }),
         getCachedSistemBlokToday(todayStr, sekolahId, { forceFresh }),
         safeJurnalBkPromise,
-        safeUsersPromise
+        safeUsersPromise,
+        safePresensiSiswaPromise
       ]);
 
+      const todayStudentRows: any[] = (presensiSiswaRes as any)?.data || [];
+      studentPresensiTodayRef.current = todayStudentRows;
+      computeStudentLiveSummary(todayStudentRows);
+
+      const seenPresensiIds = new Set<string>();
+      const mergedPresensi: any[] = [];
+      for (const p of [...((presensiTodayRes as any)?.data || []), ...((presensiMultiRes as any)?.data || []), ...(presensiRes.data || [])]) {
+        if (p && (!p.id || !seenPresensiIds.has(String(p.id)))) {
+          if (p.id) seenPresensiIds.add(String(p.id));
+          mergedPresensi.push(p);
+        }
+      }
+      mergedPresensi.sort((a: any, b: any) => String(b?.timestamp || '').localeCompare(String(a?.timestamp || '')));
+
+      const snapshot = {
+        todayStr,
+        dayName,
+        teacherData,
+        rawPresensi: mergedPresensi,
+        jurnalList: jurnalRes.data || [],
+        jurnalBkList: [...((jurnalBkRes as any)?.data || [])],
+        piketLaporanList: piketLaporanRes.data || [],
+        allWeeklyJadwalData,
+        piketScheduleData,
+        penugasanPiketData,
+        kalenderData,
+        pengaturanData,
+        blokData,
+        usersList: (usersRes as any)?.data || [],
+      };
+      adminMatrixSnapshotRef.current = snapshot;
+      recomputeMatrixRef.current(snapshot);
+    } catch (err) {
+      console.error('Error fetching admin matrix:', err);
+    } finally {
+      setAdminLoading(false);
+    }
+  }, [user?.sekolah_id, computeStudentLiveSummary]);
+
+  const recomputeMatrixFromSnapshot = useCallback((snap: any) => {
+      if (!snap) return;
+      const {
+        todayStr,
+        dayName,
+        teacherData,
+        rawPresensi: snapPresensi,
+        jurnalList,
+        jurnalBkList: snapJurnalBk,
+        piketLaporanList,
+        allWeeklyJadwalData,
+        piketScheduleData,
+        penugasanPiketData,
+        kalenderData,
+        pengaturanData,
+        blokData,
+        usersList,
+      } = snap;
+      const piketLaporanRes = { data: piketLaporanList };
       const teachersRes = { data: teacherData };
       const allWeeklyJadwalRes = { data: allWeeklyJadwalData };
       const jadwalRes = { data: (allWeeklyJadwalData || []).filter((j: any) => (j.hari || '').trim().toLowerCase() === dayName.trim().toLowerCase()) };
@@ -309,17 +406,8 @@ export default function HomeViewAdmin({
       const blokRes = { data: blokData };
 
       const rawTeachers = (teachersRes.data || []).filter((t: any) => !t?.status || String(t.status).toLowerCase() !== 'nonaktif');
-      const seenPresensiIds = new Set<string>();
-      const rawPresensi: any[] = [];
-      for (const p of [...((presensiTodayRes as any)?.data || []), ...((presensiMultiRes as any)?.data || []), ...(presensiRes.data || [])]) {
-        if (p && (!p.id || !seenPresensiIds.has(String(p.id)))) {
-          if (p.id) seenPresensiIds.add(String(p.id));
-          rawPresensi.push(p);
-        }
-      }
-      rawPresensi.sort((a: any, b: any) => String(b?.timestamp || '').localeCompare(String(a?.timestamp || '')));
-      const jurnalList = jurnalRes.data || [];
-      const jurnalBkList: any[] = [...((jurnalBkRes as any)?.data || [])];
+      const rawPresensi: any[] = [...(snapPresensi || [])].sort((a: any, b: any) => String(b?.timestamp || '').localeCompare(String(a?.timestamp || '')));
+      const jurnalBkList: any[] = [...(snapJurnalBk || [])];
       if (typeof window !== 'undefined' && window.localStorage) {
         try {
           const bkCacheRaw = window.localStorage.getItem(`sipjam_jurnal_bk_cache_${user?.sekolah_id || 'default'}`);
@@ -337,7 +425,6 @@ export default function HomeViewAdmin({
           }
         } catch (_) {}
       }
-      const usersList: any[] = (usersRes as any)?.data || [];
       // Sertakan akun Guru BK dan Tenaga Tata Usaha dari tabel users jika belum memiliki baris di data_guru
       const linkedUserIds = new Set(
         rawTeachers
@@ -948,12 +1035,9 @@ export default function HomeViewAdmin({
       });
 
       setMatrixList(rows);
-    } catch (err) {
-      console.error('Error fetching admin matrix:', err);
-    } finally {
-      setAdminLoading(false);
-    }
   }, [user?.sekolah_id]);
+
+  recomputeMatrixRef.current = recomputeMatrixFromSnapshot;
 
   useEffect(() => {
     loadAdminMatrix();
@@ -1010,26 +1094,74 @@ export default function HomeViewAdmin({
       }
     };
 
-    const channelName = `realtime-admin-matrix-${user?.sekolah_id || 'default'}`;
-    const existing = supabase.getChannels().find(
-      (ch: any) => ch.topic === `realtime:${channelName}` || ch.topic === channelName
-    );
-    if (existing) {
-      try {
-        (supabase as any).realtime?._remove?.(existing);
-        existing.unsubscribe();
-      } catch (_) {
-        supabase.removeChannel(existing);
+    const unsubOps = subscribeRealtimeTable(
+      ['presensi_guru', 'jurnal_pembelajaran', 'jurnal_bk', 'laporan_piket', 'presensi_siswa'],
+      (evt) => {
+        const todayStr = getWitaDateStr();
+        if (evt.table === 'presensi_siswa') {
+          const rec = evt.new || evt.old;
+          if (rec?.tanggal && rec.tanggal !== todayStr) return;
+          const patched = applyRowPatch(studentPresensiTodayRef.current, evt);
+          if (patched.matched || evt.eventType !== 'DELETE') {
+            studentPresensiTodayRef.current = patched.rows;
+            computeStudentLiveSummary(patched.rows);
+          } else {
+            scheduleRefresh();
+          }
+          return;
+        }
+
+        const snap = adminMatrixSnapshotRef.current;
+        if (!snap || snap.todayStr !== todayStr) {
+          scheduleRefresh();
+          return;
+        }
+
+        let patchedRes: { rows: any[]; matched: boolean } | null = null;
+        if (evt.table === 'presensi_guru') {
+          patchedRes = applyRowPatch(snap.rawPresensi, evt);
+          if (patchedRes.matched || evt.eventType !== 'DELETE') {
+            snap.rawPresensi = patchedRes.rows;
+            recomputeMatrixFromSnapshot(snap);
+            return;
+          }
+        } else if (evt.table === 'jurnal_pembelajaran') {
+          const rec = evt.new || evt.old;
+          if (rec?.tanggal && rec.tanggal !== todayStr) return;
+          patchedRes = applyRowPatch(snap.jurnalList, evt);
+          if (patchedRes.matched || evt.eventType !== 'DELETE') {
+            snap.jurnalList = patchedRes.rows;
+            recomputeMatrixFromSnapshot(snap);
+            return;
+          }
+        } else if (evt.table === 'jurnal_bk') {
+          const rec = evt.new || evt.old;
+          if (rec?.tanggal && rec.tanggal !== todayStr) return;
+          patchedRes = applyRowPatch(snap.jurnalBkList, evt);
+          if (patchedRes.matched || evt.eventType !== 'DELETE') {
+            snap.jurnalBkList = patchedRes.rows;
+            recomputeMatrixFromSnapshot(snap);
+            return;
+          }
+        } else if (evt.table === 'laporan_piket') {
+          const rec = evt.new || evt.old;
+          if (rec?.tanggal && rec.tanggal !== todayStr) return;
+          patchedRes = applyRowPatch(snap.piketLaporanList, evt);
+          if (patchedRes.matched || evt.eventType !== 'DELETE') {
+            snap.piketLaporanList = patchedRes.rows;
+            recomputeMatrixFromSnapshot(snap);
+            return;
+          }
+        }
+        scheduleRefresh();
       }
-    }
-    const rtFilter = user?.sekolah_id ? { filter: `sekolah_id=eq.${user.sekolah_id}` } : {};
-    const channel = supabase
-      .channel(channelName)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'presensi_guru', ...rtFilter }, scheduleRefresh)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'jurnal_pembelajaran', ...rtFilter }, scheduleRefresh)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'jurnal_bk', ...rtFilter }, scheduleRefresh)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'laporan_piket', ...rtFilter }, scheduleRefresh)
-      .subscribe();
+    );
+
+    const unsubStatus = subscribeRealtimeStatus((status, reconnected) => {
+      if (status === 'SUBSCRIBED' && reconnected) {
+        scheduleRefresh();
+      }
+    });
 
     window.addEventListener('sipjam:config_updated', handleWindowConfigSync);
     window.addEventListener('sipjam:guru_updated', handleGuruUpdated);
@@ -1039,12 +1171,8 @@ export default function HomeViewAdmin({
     document.addEventListener('visibilitychange', handleVisibility);
     return () => {
       if (realtimeTimerRef.current) clearTimeout(realtimeTimerRef.current);
-      try {
-        (supabase as any).realtime?._remove?.(channel);
-        channel.unsubscribe();
-      } catch (_) {
-        supabase.removeChannel(channel);
-      }
+      unsubOps();
+      unsubStatus();
       window.removeEventListener('sipjam:config_updated', handleWindowConfigSync);
       window.removeEventListener('sipjam:guru_updated', handleGuruUpdated);
       window.removeEventListener('storage', handleStorageChange);
@@ -1052,7 +1180,7 @@ export default function HomeViewAdmin({
       window.removeEventListener('online', handleResumeOrFocus);
       document.removeEventListener('visibilitychange', handleVisibility);
     };
-  }, [loadAdminMatrix, user?.sekolah_id]);
+  }, [loadAdminMatrix, recomputeMatrixFromSnapshot, computeStudentLiveSummary, user?.sekolah_id]);
 
 
     // Filtered Admin Matrix
@@ -1204,7 +1332,7 @@ export default function HomeViewAdmin({
 
         {/* Unified White KPI Strip Card (Verval PTK Style) */}
         <div className="portal-card overflow-hidden">
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-px bg-slate-100 dark:bg-slate-800">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-px bg-slate-100 dark:bg-slate-800">
             {/* Total Guru */}
             <div className="p-2.5 sm:p-5 flex items-start gap-2 sm:gap-3 bg-[var(--neu-surface)]">
               <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-blue-50 dark:bg-blue-500/15 text-[#2563EB] dark:text-blue-400 flex items-center justify-center text-xs sm:text-sm shrink-0 mt-0.5">
@@ -1260,7 +1388,7 @@ export default function HomeViewAdmin({
             </div>
 
             {/* Presensi Pulang */}
-            <div className="p-2.5 sm:p-5 flex items-start gap-2 sm:gap-3 col-span-2 lg:col-span-1 bg-[var(--neu-surface)]">
+            <div className="p-2.5 sm:p-5 flex items-start gap-2 sm:gap-3 bg-[var(--neu-surface)]">
               <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center text-xs sm:text-sm shrink-0 mt-0.5">
                 <i className="fa-solid fa-right-from-bracket"></i>
               </div>
@@ -1272,6 +1400,27 @@ export default function HomeViewAdmin({
                 <p className="text-[10px] sm:text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 sm:mt-1 truncate">Sudah checkout hari ini</p>
               </div>
             </div>
+
+            {/* Presensi Siswa (Live) */}
+            <button
+              type="button"
+              onClick={() => setView('view-guru-rekap-siswa')}
+              className="p-2.5 sm:p-5 flex items-start gap-2 sm:gap-3 bg-[var(--neu-surface)] hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors text-left cursor-pointer"
+              title="Buka Rekap Presensi Siswa"
+            >
+              <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-teal-50 dark:bg-teal-500/15 text-teal-600 dark:text-teal-400 flex items-center justify-center text-xs sm:text-sm shrink-0 mt-0.5">
+                <i className="fa-solid fa-user-graduate"></i>
+              </div>
+              <div className="min-w-0">
+                <p className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 truncate">Presensi siswa</p>
+                <p className="text-lg sm:text-2xl font-extrabold font-num text-slate-900 dark:text-slate-100 leading-tight mt-0.5 sm:mt-1">
+                  {studentLiveSummary.hadir} <span className="text-[11px] sm:text-xs text-slate-400 font-semibold">hadir</span>
+                </p>
+                <p className="text-[10px] sm:text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 sm:mt-1 truncate">
+                  {studentLiveSummary.pulang} pulang{studentLiveSummary.izinSakit > 0 ? ` · ${studentLiveSummary.izinSakit} I/S` : ''}
+                </p>
+              </div>
+            </button>
           </div>
         </div>
 

@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import { supabase, isSchemaCacheOrMissingTableError } from '@/lib/supabaseClient';
 import { getCachedSekolahProfile } from '@/lib/schoolDataCache';
 import { showToast } from '@/lib/toast';
-import { getGuruDailyState, GuruDailyState, isJurnalMatchJadwal, getActiveSistemBlok, connectGuruMapelWithJadwal, filterGuruMapelByHari, resolveCanonicalClass, normalizeTeacherIdentityName, isTeacherRecordMatch, isTeacherNameEquivalent, parseLegacyOrModernAttendance, hasJournalContent, isValidLokasiKbm, resolveTeacherLokasiKbm, evaluate7DayRepairWindow } from '@/lib/workflow';
+import { getGuruDailyState, GuruDailyState, notifyDailyStateMutated, isJurnalMatchJadwal, getActiveSistemBlok, connectGuruMapelWithJadwal, filterGuruMapelByHari, resolveCanonicalClass, normalizeTeacherIdentityName, isTeacherRecordMatch, isTeacherNameEquivalent, parseLegacyOrModernAttendance, hasJournalContent, isValidLokasiKbm, resolveTeacherLokasiKbm, evaluate7DayRepairWindow } from '@/lib/workflow';
 import { uploadToDrive } from '@/lib/driveUpload';
 import { transformGoogleDriveUrl } from '@/lib/imageUrl';
 import { getWitaDateStr, getWitaDayName, getWitaTimestamp, formatPresensiTime } from '@/lib/wita';
@@ -1578,7 +1578,8 @@ export default function GuruJurnal({
       });
 
       try {
-        const updatedState = await getGuruDailyState(user.nama, user.username, user.id, user.sekolah_id);
+        notifyDailyStateMutated({ table: 'absensi' });
+        const updatedState = await getGuruDailyState(user.nama, user.username, user.id, user.sekolah_id, { forceFresh: true });
         setDailyState(updatedState);
       } catch (e) {
         console.error(e);
@@ -2069,7 +2070,8 @@ export default function GuruJurnal({
 
         // Refresh state to update canPresensiPulang
         try {
-          const updatedState = await getGuruDailyState(user.nama, user.username, user.id, user.sekolah_id);
+          notifyDailyStateMutated({ table: 'jurnal_pembelajaran' });
+          const updatedState = await getGuruDailyState(user.nama, user.username, user.id, user.sekolah_id, { forceFresh: true });
           setDailyState(updatedState);
         } catch (e) {
           console.error(e);
@@ -3427,23 +3429,25 @@ export default function GuruJurnal({
           mode="pelapor"
         />
 
-        <RekapJurnalView
-          user={user}
-          initialMode="pribadi"
-          controlledMode="pribadi"
-          hideTabSwitch={true}
-          isKepalaSekolah={isKepalaSekolah}
-          assignments={myAssignments.length > 0 ? myAssignments : assignments}
-        />
+        {activeTab === 'rekap-pribadi' && (
+          <RekapJurnalView
+            user={user}
+            initialMode="pribadi"
+            controlledMode="pribadi"
+            hideTabSwitch={true}
+            isKepalaSekolah={isKepalaSekolah}
+            assignments={myAssignments.length > 0 ? myAssignments : assignments}
+          />
+        )}
       </div>
 
       {/* Sub-Tab 3: Supervisi Kelas Binaan (Wali Kelas / Admin / Kepsek) */}
-      {canAccessSupervisi && (
+      {canAccessSupervisi && activeTab === 'supervisi-kelas' && (
         <div
           id="panel-supervisi-kelas"
           role="tabpanel"
           aria-labelledby="tab-supervisi-kelas"
-          className={activeTab === 'supervisi-kelas' ? 'block' : 'hidden'}
+          className="block"
         >
           <CatatanBkFollowUpPanel
             user={user}

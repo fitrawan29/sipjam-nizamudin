@@ -4,7 +4,8 @@ import { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import Swal from 'sweetalert2';
 import { showToast } from '@/lib/toast';
-import { getGuruDailyState, GuruDailyState } from '@/lib/workflow';
+import { getGuruDailyState, GuruDailyState, notifyDailyStateMutated } from '@/lib/workflow';
+import { subscribeRealtimeTable, subscribeRealtimeStatus, getRealtimeHubStatus, applyRowPatch } from '@/lib/realtimeHub';
 import { uploadToDrive } from '@/lib/driveUpload';
 import { getWitaDateStr, getWitaTimestamp, formatDateWita, getWitaDayName, getWitaTimeStr, formatPresensiTime } from '@/lib/wita';
 import { PrintHeader, PrintSignature } from './PrintHeader';
@@ -285,56 +286,46 @@ export default function PiketView({ user, statusKepalaSekolah }: { user: any; st
     if (activeTab === 'scan') {
       fetchTodayScanData();
 
-      // Realtime subscription to presensi_siswa: apply incremental updates in memory (0 extra REST egress per scan)
+      // Consolidated Realtime Hub subscription to presensi_siswa: 0-REST incremental updates in memory
       let realtimeDebounceTimer: NodeJS.Timeout | null = null;
-      let isRealtimeConnected = false;
-      const rtFilter = user?.sekolah_id ? { filter: `sekolah_id=eq.${user.sekolah_id}` } : {};
-      const channelName = `presensi_kiosk_${user?.sekolah_id || 'all'}`;
-      const channel = supabase
-        .channel(channelName)
-        .on(
-          'postgres_changes',
-          {
-            event: '*',
-            schema: 'public',
-            table: 'presensi_siswa',
-            ...rtFilter,
-          },
-          (payload: any) => {
-            const rec = payload.new || payload.old;
-            if (user?.sekolah_id && rec?.sekolah_id && rec.sekolah_id !== user.sekolah_id) return;
-            const todayStr = getLocalTodayDate();
+      let isRealtimeConnected = getRealtimeHubStatus() === 'SUBSCRIBED';
+      const unsubScan = subscribeRealtimeTable('presensi_siswa', (payload) => {
+        const rec = payload.new || payload.old;
+        if (user?.sekolah_id && rec?.sekolah_id && rec.sekolah_id !== user.sekolah_id) return;
+        const todayStr = getLocalTodayDate();
 
-            if ((payload.eventType === 'INSERT' || payload.eventType === 'UPDATE') && payload.new?.id) {
-              if (payload.new.tanggal && payload.new.tanggal !== todayStr) return;
-              setTodayScans((prev) => {
-                const filtered = prev.filter((item) => item.id !== payload.new.id);
-                const next = [payload.new, ...filtered].slice(0, 1000);
-                setScanSummary(computePresensiSummaryFromRows(next));
-                return next;
-              });
-              return;
-            }
+        if ((payload.eventType === 'INSERT' || payload.eventType === 'UPDATE') && payload.new?.id) {
+          if (payload.new.tanggal && payload.new.tanggal !== todayStr) return;
+          setTodayScans((prev) => {
+            const filtered = prev.filter((item) => item.id !== payload.new!.id);
+            const next = [payload.new, ...filtered].slice(0, 1000);
+            setScanSummary(computePresensiSummaryFromRows(next));
+            return next;
+          });
+          return;
+        }
 
-            if (payload.eventType === 'DELETE' && payload.old?.id) {
-              setTodayScans((prev) => {
-                const next = prev.filter((item) => item.id !== payload.old.id);
-                setScanSummary(computePresensiSummaryFromRows(next));
-                return next;
-              });
-              return;
-            }
+        if (payload.eventType === 'DELETE' && payload.old?.id) {
+          setTodayScans((prev) => {
+            const next = prev.filter((item) => item.id !== payload.old!.id);
+            setScanSummary(computePresensiSummaryFromRows(next));
+            return next;
+          });
+          return;
+        }
 
-            // Fallback full reconciliation only when payload lacks row identity
-            if (realtimeDebounceTimer) clearTimeout(realtimeDebounceTimer);
-            realtimeDebounceTimer = setTimeout(() => {
-              fetchTodayScanData();
-            }, 3000);
-          }
-        )
-        .subscribe((status) => {
-          isRealtimeConnected = status === 'SUBSCRIBED';
-        });
+        // Fallback full reconciliation only when payload lacks row identity
+        if (realtimeDebounceTimer) clearTimeout(realtimeDebounceTimer);
+        realtimeDebounceTimer = setTimeout(() => {
+          if (typeof document === 'undefined' || !document.hidden) fetchTodayScanData();
+        }, 3000);
+      });
+      const unsubScanStatus = subscribeRealtimeStatus((status, reconnected) => {
+        isRealtimeConnected = status === 'SUBSCRIBED';
+        if (isRealtimeConnected && reconnected && (typeof document === 'undefined' || !document.hidden)) {
+          fetchTodayScanData();
+        }
+      });
 
       // Fallback polling (180s) ONLY when Realtime is disconnected and tab is visible
       const pollTimer = setInterval(() => {
@@ -358,7 +349,8 @@ export default function PiketView({ user, statusKepalaSekolah }: { user: any; st
       }
 
       return () => {
-        supabase.removeChannel(channel);
+        unsubScan();
+        unsubScanStatus();
         clearInterval(pollTimer);
         if (realtimeDebounceTimer) clearTimeout(realtimeDebounceTimer);
         if (typeof document !== 'undefined') {
@@ -1341,20 +1333,20 @@ export default function PiketView({ user, statusKepalaSekolah }: { user: any; st
 
   useEffect(() => {
     let rtTimer: NodeJS.Timeout | null = null;
-    const rtFilter = user?.sekolah_id ? { filter: `sekolah_id=eq.${user.sekolah_id}` } : {};
-    const channel = supabase
-      .channel(`realtime-laporan-piket-${user?.id || user?.nama || 'anon'}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'laporan_piket', ...rtFilter }, () => {
+    const unsubPiket = subscribeRealtimeTable('laporan_piket', (evt) => {
+      if (evt.eventType === 'DELETE' && !evt.old?.id) {
         if (rtTimer) clearTimeout(rtTimer);
         rtTimer = setTimeout(() => {
-          fetchDataPiket();
-        }, 600);
-      })
-      .subscribe();
+          if (typeof document === 'undefined' || !document.hidden) fetchDataPiket();
+        }, 1000);
+        return;
+      }
+      setLaporanPiket((prev) => applyRowPatch(prev, evt).rows.slice(0, 10));
+    });
 
     return () => {
       if (rtTimer) clearTimeout(rtTimer);
-      supabase.removeChannel(channel);
+      unsubPiket();
     };
   }, [user?.id, user?.nama, user?.sekolah_id]);
 
@@ -1807,9 +1799,10 @@ export default function PiketView({ user, statusKepalaSekolah }: { user: any; st
       setPhotoPreviewUrl(null);
       setActiveTab('beranda');
       fetchDataPiket();
+      notifyDailyStateMutated({ table: 'laporan_piket' });
       if (isGuru) {
         try {
-          const state = await getGuruDailyState(user.nama, user.username, user.id, user.sekolah_id);
+          const state = await getGuruDailyState(user.nama, user.username, user.id, user.sekolah_id, { forceFresh: true });
           setDailyState(state);
         } catch (e) {
           console.error(e);

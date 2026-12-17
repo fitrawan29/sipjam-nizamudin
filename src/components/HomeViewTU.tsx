@@ -11,6 +11,7 @@ import {
   getWitaGreeting
 } from '@/lib/wita';
 import { supabase } from '@/lib/supabaseClient';
+import { subscribeRealtimeTable, subscribeRealtimeStatus } from '@/lib/realtimeHub';
 import {
   getCachedDataGuru,
   getCachedJadwalPiket,
@@ -625,8 +626,10 @@ export default function HomeViewTU({
 
     let tuRealtimeTimer: NodeJS.Timeout | null = null;
     const scheduleTuRefresh = () => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       if (tuRealtimeTimer) clearTimeout(tuRealtimeTimer);
       tuRealtimeTimer = setTimeout(() => {
+        if (typeof document !== 'undefined' && document.hidden) return;
         loadTuData();
       }, 600);
     };
@@ -641,20 +644,15 @@ export default function HomeViewTU({
       return Boolean(tuMyName && (recName === tuMyName || recName.includes(tuMyName) || tuMyName.includes(recName)));
     };
 
-    const rtFilter = user?.sekolah_id ? { filter: `sekolah_id=eq.${user.sekolah_id}` } : {};
-    const channelName = `realtime-tu-state-${user?.id || user?.nama || 'anon'}`;
-    const channel = supabase
-      .channel(channelName)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'presensi_guru', ...rtFilter }, (p: any) => {
+    const unsubTuTables = subscribeRealtimeTable(
+      ['presensi_guru', 'jurnal_pembelajaran', 'laporan_piket'],
+      (p) => {
         if (isTuPayloadMatch(p)) scheduleTuRefresh();
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'jurnal_pembelajaran', ...rtFilter }, (p: any) => {
-        if (isTuPayloadMatch(p)) scheduleTuRefresh();
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'laporan_piket', ...rtFilter }, (p: any) => {
-        if (isTuPayloadMatch(p)) scheduleTuRefresh();
-      })
-      .subscribe();
+      }
+    );
+    const unsubTuStatus = subscribeRealtimeStatus((status, reconnected) => {
+      if (status === 'SUBSCRIBED' && reconnected) scheduleTuRefresh();
+    });
 
     const handleWindowConfigSync = (e?: any) => {
       if (e?.detail?.config?.kop_sekolah) {
@@ -695,12 +693,8 @@ export default function HomeViewTU({
 
     return () => {
       if (tuRealtimeTimer) clearTimeout(tuRealtimeTimer);
-      try {
-        (supabase as any).realtime?._remove?.(channel);
-        channel.unsubscribe();
-      } catch (_) {
-        supabase.removeChannel(channel);
-      }
+      unsubTuTables();
+      unsubTuStatus();
       window.removeEventListener('sipjam:config_updated', handleWindowConfigSync);
       window.removeEventListener('storage', handleStorageSync);
       window.removeEventListener('focus', handleResumeOrOnline);
