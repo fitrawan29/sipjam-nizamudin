@@ -43,10 +43,25 @@ Kredensial database **TIDAK BOLEH** di-commit ke Git. Anda dapat mengonfigurasin
 ]
 ```
 
-> **Catatan:** Anda juga dapat menggunakan secret terpisah seperti `DB_URL_NIZAMUDIN` dan `DB_URL_SMANTUTUYAN`. Sistem akan otomatis mendeteksi kedua format tersebut.
-> 
-> *Lokasi URI Koneksi di Supabase Dashboard:*
-> Masuk ke Project Supabase -> **Project Settings** -> **Database** -> **Connection string** -> Pilih tab **URI** (Gunakan Transaction Pooler port `6543` atau Direct port `5432`).
+> **Catatan Penting (IPv4 untuk GitHub Actions):**
+> - **WAJIB** gunakan URI **Session Pooler** (`aws-0-ap-southeast-1.pooler.supabase.com:5432`) atau **Transaction Pooler** (`:6543`). Jangan gunakan Direct Connection (`db.<ref>.supabase.co:5432`) karena Supabase Free Tier menggunakan IPv6-only untuk Direct Connection, sedangkan runner GitHub Actions hanya mendukung IPv4.
+> - *Lokasi URI di Supabase Dashboard:* Project Supabase -> klik tombol **Connect** (atas) -> tab **Connection String** -> pilih **Session pooler** atau **Transaction pooler** -> salin URI dan ganti `[YOUR-PASSWORD]` dengan password database project tersebut.
+> - Anda juga dapat menggunakan secret terpisah (`DB_URL_NIZAMUDIN`, `DB_URL_SMANTUTUYAN`), namun **`SUPABASE_CLUSTER_DBS` lebih disarankan** karena menambah sekolah ke-3, ke-4, dst. cukup menambah 1 objek JSON di secret tersebut tanpa perlu mengubah file workflow.
+
+### Setup Awal 1-Klik untuk 2 Sekolah yang Sudah Aktif (Wajib 1x)
+Setelah mengisi secret `SUPABASE_CLUSTER_DBS` di GitHub:
+1. Buka tab **Actions** -> **Supabase Multi-Database Schema Sync** -> klik **Run workflow**.
+2. Jalankan dulu dengan `mode: dry-run` untuk memastikan kedua database terhubung.
+3. Jalankan 1 kali dengan `mode: baseline` agar seluruh file migrasi lama di `supabase/migrations/` ditandai sudah terpasang di `public._schema_migrations` tanpa dieksekusi ulang.
+4. Selesai! Mulai saat itu, setiap file `.sql` baru yang di-push ke `supabase/migrations/` di branch `main` otomatis dieksekusi ke semua database sekolah + otomatis me-refresh schema cache PostgREST (`NOTIFY pgrst, 'reload schema'`).
+
+### Cara Menambah Sekolah Baru (Sekolah ke-3, ke-4, dst.)
+1. Buat project Supabase baru dan salin **Session Pooler URI**-nya.
+2. Tambahkan 1 objek `{ "name": "Nama Sekolah Baru", "url": "postgresql://..." }` ke secret GitHub `SUPABASE_CLUSTER_DBS`.
+3. Buka **Actions** -> **Supabase Multi-Database Schema Sync** -> **Run workflow**:
+   - Pilih `mode: init-new-school`
+   - Isi `school`: `Nama Sekolah Baru`
+4. Workflow akan otomatis menjalankan `supabase/SETUP_NEW_SCHOOL_TEMPLATE.sql`, menandai semua migrasi sebagai *baselined*, dan me-reload schema cache. *(Aman: mode ini otomatis menolak jika tabel `public.sekolah` sudah ada).*
 
 ---
 

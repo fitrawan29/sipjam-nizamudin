@@ -10,13 +10,23 @@ on:
       - '.github/workflows/supabase-multi-db-sync.yml'
   workflow_dispatch:
     inputs:
-      dry_run:
-        description: 'Jalankan simulasi tanpa mengeksekusi perubahan (Dry Run)'
-        required: false
-        default: false
-        type: boolean
+      mode:
+        description: 'Mode eksekusi (sync = jalankan migrasi baru, dry-run = simulasi, baseline = tandai 63+ migrasi lama sudah terpasang, init-new-school = pasang template & baseline untuk DB sekolah baru yang kosong)'
+        required: true
+        default: 'sync'
+        type: choice
+        options:
+          - sync
+          - dry-run
+          - baseline
+          - init-new-school
       school:
-        description: 'Target sekolah tertentu (contoh: SMANTUTUYAN atau kosongkan untuk semua)'
+        description: 'Target sekolah tertentu (contoh: SMANTUTUYAN atau SMA Nizamudin; kosongkan untuk semua kecuali mode init-new-school)'
+        required: false
+        default: ''
+        type: string
+      file:
+        description: 'Jalankan 1 file migrasi tertentu saja (opsional, contoh: 20261216_ensure_data_guru_schema_parity.sql)'
         required: false
         default: ''
         type: string
@@ -49,13 +59,23 @@ jobs:
           SUPABASE_CLUSTER_DBS: ${{ secrets.SUPABASE_CLUSTER_DBS }}
           DB_URL_NIZAMUDIN: ${{ secrets.DB_URL_NIZAMUDIN }}
           DB_URL_SMANTUTUYAN: ${{ secrets.DB_URL_SMANTUTUYAN }}
+          INPUT_MODE: ${{ github.event.inputs.mode }}
+          INPUT_SCHOOL: ${{ github.event.inputs.school }}
+          INPUT_FILE: ${{ github.event.inputs.file }}
         run: |
-          ARGS=""
-          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
-            ARGS="$ARGS --dry-run"
+          ARGS=()
+          if [ "$INPUT_MODE" = "dry-run" ]; then
+            ARGS+=("--dry-run")
+          elif [ "$INPUT_MODE" = "baseline" ]; then
+            ARGS+=("--baseline")
+          elif [ "$INPUT_MODE" = "init-new-school" ]; then
+            ARGS+=("--init")
           fi
-          if [ -n "${{ github.event.inputs.school }}" ]; then
-            ARGS="$ARGS --school=${{ github.event.inputs.school }}"
+          if [ -n "$INPUT_SCHOOL" ]; then
+            ARGS+=("--school=$INPUT_SCHOOL")
           fi
-          echo "Menjalankan sinkronisasi migrasi dengan parameter: $ARGS"
-          npx tsx scripts/multi-db-migrator.ts $ARGS
+          if [ -n "$INPUT_FILE" ]; then
+            ARGS+=("--file=$INPUT_FILE")
+          fi
+          echo "Menjalankan sinkronisasi migrasi dengan mode: ${INPUT_MODE:-sync}"
+          npx tsx scripts/multi-db-migrator.ts "${ARGS[@]}"
