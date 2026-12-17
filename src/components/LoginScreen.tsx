@@ -6,13 +6,11 @@ import Swal from 'sweetalert2';
 import showToast from '@/lib/toast';
 import { AppUser } from '@/types/user';
 import { getWitaDateLong, getWitaDateStr, getWitaGreeting, getWitaTimeStr } from '@/lib/wita';
-import { getGoogleDriveThumbnailUrl } from '@/lib/imageUrl';
 import { LoginSignatureBadge, type LoginTimeMood } from './LoginSignatureScene';
 import { resolveLoginSeasonalTheme, type LoginSeasonalTheme } from '@/lib/loginSeasonalTheme';
 import { LoginSeasonalBannerDecor, LoginSeasonalPill } from './LoginSeasonalAtmosphere';
 import VectorPeopleScene, { type VectorTimeMood } from './VectorPeopleScene';
 
-const DEFAULT_SCHOOL_BG = '/images/school-campus-bg.jpg';
 const WEATHER_CACHE_KEY = 'sipjam_weather_cache_v1';
 const WEATHER_CACHE_TTL_MS = 30 * 60 * 1000;
 
@@ -105,20 +103,6 @@ function AnimatedWeatherIcon({ mood }: { mood: WeatherMood }) {
   );
 }
 
-function resolveSafeBgUrl(rawUrl: string | null | undefined): string {
-  if (!rawUrl || typeof rawUrl !== 'string') return DEFAULT_SCHOOL_BG;
-  const trimmed = rawUrl.trim();
-  if (!trimmed) return DEFAULT_SCHOOL_BG;
-  if (
-    !trimmed.startsWith('https://') &&
-    !trimmed.startsWith('http://') &&
-    !(trimmed.startsWith('/') && !trimmed.startsWith('//'))
-  ) {
-    return DEFAULT_SCHOOL_BG;
-  }
-  return getGoogleDriveThumbnailUrl(trimmed, 1600) || DEFAULT_SCHOOL_BG;
-}
-
 const SCHOOL_PILLARS = [
   {
     icon: 'fa-id-card-clip',
@@ -145,7 +129,6 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [schoolBgUrl, setSchoolBgUrl] = useState<string>(DEFAULT_SCHOOL_BG);
   const [witaLabel, setWitaLabel] = useState<string>('');
   const [weather, setWeather] = useState<WeatherState>(() => ({ mood: 'morning', label: 'Pagi Cerah' }));
   const [seasonalTheme, setSeasonalTheme] = useState<LoginSeasonalTheme | null>(null);
@@ -165,14 +148,7 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
     setWeather(fallbackWeather);
 
     let active = true;
-    let lastSekolahId = '';
     try {
-      const cachedBg = localStorage.getItem('sipjam_login_bg_url');
-      if (cachedBg) {
-        setSchoolBgUrl(resolveSafeBgUrl(cachedBg));
-      }
-      lastSekolahId = localStorage.getItem('sipjam_last_sekolah_id') || '';
-
       const rawWeather = localStorage.getItem(WEATHER_CACHE_KEY);
       if (rawWeather) {
         const parsed = JSON.parse(rawWeather);
@@ -213,26 +189,6 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
         })
         .catch(() => {});
     }
-
-    const query = lastSekolahId ? `?sekolah_id=${encodeURIComponent(lastSekolahId)}` : '';
-    fetch(`/api/login-branding${query}`, { cache: 'no-store' })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!active || !data) return;
-        if (data.bgUrl) {
-          const resolved = resolveSafeBgUrl(data.bgUrl);
-          setSchoolBgUrl(resolved);
-          try {
-            localStorage.setItem('sipjam_login_bg_url', data.bgUrl);
-          } catch (_) {}
-        } else {
-          setSchoolBgUrl(DEFAULT_SCHOOL_BG);
-          try {
-            localStorage.removeItem('sipjam_login_bg_url');
-          } catch (_) {}
-        }
-      })
-      .catch(() => {});
 
     return () => {
       active = false;
@@ -297,12 +253,6 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
       Swal.fire('Error', 'Koneksi ke server gagal. Periksa internet Anda.', 'error');
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleBgError = () => {
-    if (schoolBgUrl !== DEFAULT_SCHOOL_BG) {
-      setSchoolBgUrl(DEFAULT_SCHOOL_BG);
     }
   };
 
@@ -390,24 +340,12 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
                   />
                 </div>
 
-                {/* Subtle Framed Campus Atmosphere Strip */}
-                <div className="pt-1 xl:pt-2">
-                  <div className="relative h-20 xl:h-24 rounded-xl overflow-hidden border border-white/20 bg-blue-900/30">
-                    <img
-                      src={schoolBgUrl}
-                      alt=""
-                      aria-hidden="true"
-                      onError={handleBgError}
-                      className="w-full h-full object-cover object-center login-campus-pan"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#1E3A8A]/70 via-[#1D4ED8]/20 to-transparent" />
-                    <div className="absolute bottom-2 left-3 right-3 flex items-center justify-between text-[11px] font-medium text-white/95">
-                      <span className="inline-flex items-center gap-1.5 truncate">
-                        <i className="fa-solid fa-building-columns text-amber-300 text-[10px] shrink-0"></i>
-                        <span className="truncate">Kepala Sekolah &middot; Guru &middot; Wali Kelas &middot; BK &middot; TU</span>
-                      </span>
-                    </div>
-                  </div>
+                {/* Clean Institutional Roles Strip (No School Photo) */}
+                <div className="pt-2 border-t border-white/15 flex items-center text-[11px] font-medium text-white/90">
+                  <span className="inline-flex items-center gap-1.5 truncate">
+                    <i className="fa-solid fa-building-columns text-amber-300 text-[10px] shrink-0"></i>
+                    <span className="truncate">Kepala Sekolah &middot; Guru &middot; Wali Kelas &middot; BK &middot; TU</span>
+                  </span>
                 </div>
               </div>
             </div>
