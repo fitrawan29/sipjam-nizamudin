@@ -8,16 +8,22 @@
  * 4. Hari kerja normal (Senin–Jumat + Sabtu jika pola 6 hari kerja)
  */
 
+import { resolveSkbDayInfo, type LoginSeasonalTheme } from './loginSeasonalTheme';
+
 export type DashboardDayCategory = 'liburan' | 'libur' | 'kegiatan' | 'kerja';
 
 export type DashboardShiftId = 'pagi' | 'siang' | 'sore' | 'pulang' | 'malam';
 
 export type DashboardDayThemeId =
   | 'liburan'
+  | 'cuti_bersama'
   | 'libur_nasional'
   | 'libur_sabtu'
   | 'libur_minggu'
   | 'kegiatan_ujian'
+  | 'kegiatan_rapat'
+  | 'kegiatan_rapor'
+  | 'kegiatan_lomba'
   | 'kegiatan'
   | 'kerja_senin'
   | 'kerja_selasa'
@@ -38,6 +44,7 @@ export interface DashboardDayInput {
   timeStr?: string;
   hasCheckedOut?: boolean;
   isPulangWindow?: boolean;
+  witaDateStr?: string;
 }
 
 export interface DashboardDayTheme {
@@ -49,6 +56,7 @@ export interface DashboardDayTheme {
   workPatternLabel: string;
   shiftId?: DashboardShiftId;
   shiftLabel?: string;
+  seasonalTheme?: LoginSeasonalTheme | null;
 }
 
 const SHIFT_LABELS: Record<DashboardShiftId, string> = {
@@ -99,6 +107,17 @@ const WEEKEND_KETERANGAN_RE =
 const UJIAN_KEYWORDS_RE =
   /ujian|\bpas\b|\bpts\b|\bpat\b|\basat\b|\basas\b|sumatif|asesmen|try\s*out/i;
 
+const RAPAT_KEYWORDS_RE =
+  /rapat|workshop|\biht\b|bintek|bimtek|mgmp|sosialisasi|seminar|pelatihan|musyawarah|koordinasi|briefing/i;
+
+const RAPOR_KEYWORDS_RE =
+  /rapor|pembagian\s+rapor|pengolahan\s+nilai|penerimaan\s+rapor/i;
+
+const LOMBA_KEYWORDS_RE =
+  /class\s*meeting|\bp5\b|lomba|pramuka|pentas|ekskul|ekstrakurikuler|olimpiade|festival|porseni|upacara|peringatan|karya\s+wisata|study\s+tour/i;
+
+const CUTI_BERSAMA_RE = /cuti\s+bersama/i;
+
 function truncateLabel(text: string, maxLen = 28): string {
   const clean = text.trim().replace(/\s+/g, ' ');
   if (clean.length <= maxLen) return clean;
@@ -118,14 +137,19 @@ function normalizeDayName(raw: string): string {
 }
 
 export function resolveDashboardDayTheme(input: DashboardDayInput): DashboardDayTheme {
-  const base = resolveBaseDashboardDayTheme(input);
+  const skbInfo = input.witaDateStr ? resolveSkbDayInfo(input.witaDateStr) : null;
+  const base = resolveBaseDashboardDayTheme(input, skbInfo);
   const hasShiftInput =
     input.timeStr !== undefined ||
     input.hasCheckedOut !== undefined ||
     input.isPulangWindow !== undefined;
 
+  const withSeasonal: DashboardDayTheme = skbInfo
+    ? { ...base, seasonalTheme: skbInfo }
+    : base;
+
   if (!hasShiftInput) {
-    return base;
+    return withSeasonal;
   }
 
   const shiftId = resolveDashboardShift({
@@ -135,13 +159,16 @@ export function resolveDashboardDayTheme(input: DashboardDayInput): DashboardDay
   });
 
   return {
-    ...base,
+    ...withSeasonal,
     shiftId,
     shiftLabel: SHIFT_LABELS[shiftId],
   };
 }
 
-function resolveBaseDashboardDayTheme(input: DashboardDayInput): DashboardDayTheme {
+function resolveBaseDashboardDayTheme(
+  input: DashboardDayInput,
+  skbInfo: LoginSeasonalTheme | null
+): DashboardDayTheme {
   const day = normalizeDayName(input.dayName);
   const hariSekolah: 5 | 6 = input.hariSekolah === 5 ? 5 : 6;
   const workPatternLabel = `${hariSekolah} Hari Kerja`;
@@ -158,7 +185,24 @@ function resolveBaseDashboardDayTheme(input: DashboardDayInput): DashboardDayThe
   );
   const hasExplicitActivity = Boolean(blokName || hasKalenderKegiatan);
 
-  // 1. PRIORITAS 1: Liburan Panjang / Liburan Semester (jangan menimpa hari Kegiatan / Sistem Blok aktif)
+  // 1a. PRIORITAS 1a: Cuti Bersama SKB 3 Menteri (explicit SKB atau teks kalender "Cuti Bersama")
+  if (!hasExplicitActivity && (skbInfo?.isCutiBersama || (input.isLibur && CUTI_BERSAMA_RE.test(ketLibur)))) {
+    const label = ketLibur && CUTI_BERSAMA_RE.test(ketLibur)
+      ? truncateLabel(ketLibur, 26)
+      : skbInfo?.title
+      ? truncateLabel(skbInfo.title, 26)
+      : 'Cuti Bersama · SKB';
+    return {
+      id: 'cuti_bersama',
+      category: 'libur',
+      bannerClass: 'day-theme-cuti-bersama',
+      badgeLabel: label,
+      accentTitle: 'Cuti Bersama SKB',
+      workPatternLabel,
+    };
+  }
+
+  // 1b. PRIORITAS 1b: Liburan Panjang / Liburan Semester (jangan menimpa hari Kegiatan / Sistem Blok aktif)
   if ((input.isOutsideEffectiveSemester && !hasExplicitActivity) || (input.isLibur && LIBURAN_KEYWORDS_RE.test(ketLibur))) {
     const label = input.isOutsideEffectiveSemester && (!input.isLibur || !LIBURAN_KEYWORDS_RE.test(ketLibur))
       ? 'Liburan Semester'
@@ -220,17 +264,47 @@ function resolveBaseDashboardDayTheme(input: DashboardDayInput): DashboardDayThe
     };
   }
 
-  // 3. PRIORITAS 3: Hari Kegiatan Khusus (Sistem Blok / Agenda Kalender Kegiatan & Ujian)
+  // 3. PRIORITAS 3: Hari Kegiatan Khusus (Sistem Blok / Agenda Kalender Kegiatan, Ujian, Rapat, Rapor, Lomba)
   if (hasExplicitActivity) {
     const kegiatanLabel = blokName || calKet || calTipe || 'Kegiatan Sekolah';
-    const isUjian = UJIAN_KEYWORDS_RE.test(kegiatanLabel) || UJIAN_KEYWORDS_RE.test(calTipe);
-    if (isUjian) {
+    const combinedText = `${kegiatanLabel} ${calTipe}`;
+    if (UJIAN_KEYWORDS_RE.test(combinedText)) {
       return {
         id: 'kegiatan_ujian',
         category: 'kegiatan',
         bannerClass: 'day-theme-kegiatan-ujian',
         badgeLabel: `Agenda Ujian · ${truncateLabel(kegiatanLabel, 22)}`,
         accentTitle: 'Hari Ujian & Asesmen',
+        workPatternLabel,
+      };
+    }
+    if (RAPOR_KEYWORDS_RE.test(combinedText)) {
+      return {
+        id: 'kegiatan_rapor',
+        category: 'kegiatan',
+        bannerClass: 'day-theme-kegiatan-rapor',
+        badgeLabel: `Agenda Rapor · ${truncateLabel(kegiatanLabel, 22)}`,
+        accentTitle: 'Hari Pengolahan & Pembagian Rapor',
+        workPatternLabel,
+      };
+    }
+    if (RAPAT_KEYWORDS_RE.test(combinedText)) {
+      return {
+        id: 'kegiatan_rapat',
+        category: 'kegiatan',
+        bannerClass: 'day-theme-kegiatan-rapat',
+        badgeLabel: `Agenda Rapat · ${truncateLabel(kegiatanLabel, 22)}`,
+        accentTitle: 'Hari Rapat & Pengembangan',
+        workPatternLabel,
+      };
+    }
+    if (LOMBA_KEYWORDS_RE.test(combinedText)) {
+      return {
+        id: 'kegiatan_lomba',
+        category: 'kegiatan',
+        bannerClass: 'day-theme-kegiatan-lomba',
+        badgeLabel: `Kegiatan · ${truncateLabel(kegiatanLabel, 22)}`,
+        accentTitle: 'Hari Kegiatan & Apresiasi Sekolah',
         workPatternLabel,
       };
     }

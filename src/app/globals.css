@@ -1658,6 +1658,18 @@ html[data-ui-preset="glass-teal"] .splash-canvas {
 .portal-hero-banner.day-theme-kegiatan-ujian {
   background: linear-gradient(100deg, #1E3A8A 0%, #1D4ED8 54%, #B45309 100%);
 }
+.portal-hero-banner.day-theme-kegiatan-rapat {
+  background: linear-gradient(100deg, #0F766E 0%, #1D4ED8 56%, #0369A1 100%);
+}
+.portal-hero-banner.day-theme-kegiatan-rapor {
+  background: linear-gradient(100deg, #047857 0%, #0F766E 54%, #D97706 100%);
+}
+.portal-hero-banner.day-theme-kegiatan-lomba {
+  background: linear-gradient(100deg, #0369A1 0%, #0D9488 52%, #D97706 100%);
+}
+.portal-hero-banner.day-theme-cuti-bersama {
+  background: linear-gradient(100deg, #0F766E 0%, #1E40AF 54%, #B45309 100%);
+}
 .portal-hero-banner.day-theme-libur-nasional {
   background: linear-gradient(100deg, #1E293B 0%, #334155 52%, #B45309 100%);
 }
@@ -1697,6 +1709,18 @@ html[data-ui-preset="glass-teal"] .splash-canvas {
 }
 .dark .portal-hero-banner.day-theme-kegiatan-ujian {
   background: linear-gradient(100deg, #172554 0%, #1E3A8A 55%, #92400E 100%);
+}
+.dark .portal-hero-banner.day-theme-kegiatan-rapat {
+  background: linear-gradient(100deg, #115E59 0%, #1E3A8A 56%, #075985 100%);
+}
+.dark .portal-hero-banner.day-theme-kegiatan-rapor {
+  background: linear-gradient(100deg, #065F46 0%, #115E59 54%, #92400E 100%);
+}
+.dark .portal-hero-banner.day-theme-kegiatan-lomba {
+  background: linear-gradient(100deg, #075985 0%, #0F766E 52%, #92400E 100%);
+}
+.dark .portal-hero-banner.day-theme-cuti-bersama {
+  background: linear-gradient(100deg, #115E59 0%, #172554 54%, #92400E 100%);
 }
 .dark .portal-hero-banner.day-theme-libur-nasional {
   background: linear-gradient(100deg, #0F172A 0%, #1E293B 55%, #92400E 100%);
@@ -2428,9 +2452,53 @@ html[data-ui-preset="glass-teal"] .splash-canvas {
   animation: loginSeasonShimmer 6.5s ease-in-out infinite;
 }
 
-/* Auto-hide global seasonal overlay during student exams to preserve focus */
-body:has(#student-exam-container) [data-global-seasonal-atmosphere] {
+/* Auto-hide global seasonal overlay and motion toggle during student exams to preserve focus */
+body:has(#student-exam-container) [data-global-seasonal-atmosphere],
+body:has(#student-exam-container) [data-motion-toggle] {
   display: none !important;
+}
+
+/* User-triggered pause control persisted in localStorage (0 DB queries) */
+html[data-motion-paused="true"] .day-anim-flag,
+html[data-motion-paused="true"] .day-anim-float,
+html[data-motion-paused="true"] .day-anim-sun,
+html[data-motion-paused="true"] .day-anim-spark,
+html[data-motion-paused="true"] .day-anim-compass,
+html[data-motion-paused="true"] .day-anim-steam,
+html[data-motion-paused="true"] .day-anim-palm,
+html[data-motion-paused="true"] .day-anim-wave,
+html[data-motion-paused="true"] .day-anim-bar,
+html[data-motion-paused="true"] .day-anim-twinkle,
+html[data-motion-paused="true"] .day-char-breathe,
+html[data-motion-paused="true"] .day-char-wave,
+html[data-motion-paused="true"] .day-char-nod,
+html[data-motion-paused="true"] .day-char-point,
+html[data-motion-paused="true"] .day-char-type,
+html[data-motion-paused="true"] .day-char-gesture,
+html[data-motion-paused="true"] .day-char-walk,
+html[data-motion-paused="true"] .day-char-sway,
+html[data-motion-paused="true"] .day-char-cheer,
+html[data-motion-paused="true"] .day-char-sip,
+html[data-motion-paused="true"] .day-char-pack,
+html[data-motion-paused="true"] .day-anim-moon,
+html[data-motion-paused="true"] .login-sig-beam,
+html[data-motion-paused="true"] .login-sig-radar,
+html[data-motion-paused="true"] .login-sig-check,
+html[data-motion-paused="true"] .login-sig-pulse,
+html[data-motion-paused="true"] .login-sig-hand,
+html[data-motion-paused="true"] .login-season-float,
+html[data-motion-paused="true"] .login-season-sway,
+html[data-motion-paused="true"] .login-season-twinkle,
+html[data-motion-paused="true"] .login-season-fall,
+html[data-motion-paused="true"] .login-season-rise,
+html[data-motion-paused="true"] .login-season-rise-bg,
+html[data-motion-paused="true"] .login-season-ribbon,
+html[data-motion-paused="true"] .login-season-fall-sway,
+html[data-motion-paused="true"] .login-season-firework,
+html[data-motion-paused="true"] .login-season-slow-spin,
+html[data-motion-paused="true"] .login-season-ray-pulse,
+html[data-motion-paused="true"] .login-season-shimmer {
+  animation-play-state: paused !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

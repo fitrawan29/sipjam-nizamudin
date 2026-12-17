@@ -2,6 +2,7 @@
 
 import React from 'react';
 import type { DashboardDayTheme } from '@/lib/dashboardDayTheme';
+import { LoginSeasonalBannerDecor, LoginSeasonalPill } from './LoginSeasonalAtmosphere';
 
 /**
  * Pure Presentational Dashboard Day Atmosphere & Moving Human Vector Characters
@@ -26,6 +27,15 @@ export function DashboardDayIcon({ theme }: { theme: DashboardDayTheme }) {
             <path d="M14.5 12c2.5-1.8 5-1.4 6.5.3-2-.2-4 .2-5.6 1.2" fill="currentColor" opacity="0.85" />
           </g>
           <path d="M4.5 22.8c2.2-1 4.4-1 6.6 0s4.4 1 6.6 0 4.4-1 5.8 0" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" className="day-anim-wave" opacity="0.85" />
+        </svg>
+      );
+
+    case 'cuti_bersama':
+      return (
+        <svg viewBox="0 0 28 28" className="w-5 h-5 sm:w-6 sm:h-6 text-white" fill="none" aria-hidden="true">
+          <rect x="4.5" y="7" width="19" height="16" rx="3.2" stroke="currentColor" strokeWidth="1.7" fill="currentColor" fillOpacity="0.14" />
+          <path d="M4.5 11.5h19M9.5 4.8v3.4M18.5 4.8v3.4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+          <path d="M10.2 17.2l2.5 2.4 5.2-5.2" stroke="#FDE68A" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className="day-anim-twinkle" />
         </svg>
       );
 
@@ -74,6 +84,33 @@ export function DashboardDayIcon({ theme }: { theme: DashboardDayTheme }) {
           <path d="M9.5 10h7M9.5 13.8h5M9.5 17.6h4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
           <circle cx="20.2" cy="18.8" r="4.2" className="fill-amber-300/95" />
           <path d="M20.2 16.8v2.2l1.4 1" stroke="#1E3A8A" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="day-anim-compass" />
+        </svg>
+      );
+
+    case 'kegiatan_rapat':
+      return (
+        <svg viewBox="0 0 28 28" className="w-5 h-5 sm:w-6 sm:h-6 text-white" fill="none" aria-hidden="true">
+          <rect x="4.8" y="6.5" width="18.4" height="12.5" rx="2.4" stroke="currentColor" strokeWidth="1.6" fill="currentColor" fillOpacity="0.14" />
+          <path d="M8.5 11h11M8.5 14.8h7" stroke="#FDE68A" strokeWidth="1.6" strokeLinecap="round" />
+          <path d="M10 22.5l4-3.5 4 3.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+
+    case 'kegiatan_rapor':
+      return (
+        <svg viewBox="0 0 28 28" className="w-5 h-5 sm:w-6 sm:h-6 text-white" fill="none" aria-hidden="true">
+          <path d="M6 6.5h11a3 3 0 0 1 3 3v12.5H8.5A2.5 2.5 0 0 1 6 19.5v-13Z" stroke="currentColor" strokeWidth="1.7" fill="currentColor" fillOpacity="0.14" />
+          <path d="M9.5 11h7M9.5 14.8h5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          <circle cx="20.5" cy="18.5" r="3.6" className="fill-amber-300 day-anim-twinkle" />
+        </svg>
+      );
+
+    case 'kegiatan_lomba':
+      return (
+        <svg viewBox="0 0 28 28" className="w-5 h-5 sm:w-6 sm:h-6 text-white" fill="none" aria-hidden="true">
+          <path d="M9 6.5h10v5a5 5 0 0 1-10 0v-5Z" stroke="currentColor" strokeWidth="1.7" fill="currentColor" fillOpacity="0.16" />
+          <path d="M9 8.5H6.5a2 2 0 0 0 2 4M19 8.5h2.5a2 2 0 0 1-2 4M14 16.5v4M10.5 21.5h7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+          <circle cx="14" cy="10.5" r="1.5" className="fill-amber-300 day-anim-twinkle" />
         </svg>
       );
 
@@ -178,19 +215,29 @@ export function DashboardDayBadge({ theme }: { theme: DashboardDayTheme }) {
   const shiftSuffix =
     theme.category === 'kerja' && theme.shiftLabel ? ` · ${theme.shiftLabel}` : '';
 
+  const showSeasonalPill = Boolean(
+    theme.seasonalTheme &&
+    theme.id !== 'cuti_bersama' &&
+    !theme.badgeLabel.toLowerCase().includes(theme.seasonalTheme.badgeLabel.toLowerCase().slice(0, 10))
+  );
+
   return (
-    <span
-      className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-white/14 border border-white/20 text-white/95 tracking-tight max-w-full"
-      title={theme.shiftLabel ? `${theme.accentTitle} (${theme.shiftLabel})` : theme.accentTitle}
-    >
-      <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotColor} day-anim-twinkle`} />
-      <span className="truncate">{theme.badgeLabel}{shiftSuffix}</span>
+    <span className="inline-flex flex-wrap items-center gap-1.5 max-w-full">
+      <span
+        className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-white/14 border border-white/20 text-white/95 tracking-tight max-w-full"
+        title={theme.shiftLabel ? `${theme.accentTitle} (${theme.shiftLabel})` : theme.accentTitle}
+      >
+        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotColor} day-anim-twinkle`} />
+        <span className="truncate">{theme.badgeLabel}{shiftSuffix}</span>
+      </span>
+      {showSeasonalPill && theme.seasonalTheme && (
+        <LoginSeasonalPill theme={theme.seasonalTheme} />
+      )}
     </span>
   );
 }
 
 export function DashboardDayBackdrop({ theme }: { theme: DashboardDayTheme }) {
-  void theme;
   return (
     <div
       className="pointer-events-none select-none absolute inset-0 overflow-hidden"
@@ -198,6 +245,7 @@ export function DashboardDayBackdrop({ theme }: { theme: DashboardDayTheme }) {
     >
       <div className="absolute -right-12 -top-16 w-56 h-56 sm:w-72 sm:h-72 rounded-full bg-white/10 blur-2xl day-anim-float" />
       <div className="absolute -left-10 -bottom-20 w-44 h-44 rounded-full bg-white/5 blur-2xl" />
+      {theme.seasonalTheme && <LoginSeasonalBannerDecor theme={theme.seasonalTheme} />}
     </div>
   );
 }
@@ -205,10 +253,16 @@ export function DashboardDayBackdrop({ theme }: { theme: DashboardDayTheme }) {
 /**
  * Panggung Karakter Vektor Orang Bergerak (Articulated Editorial Inline SVG)
  * Tampil jelas & proporsional di dalam .portal-hero-banner tanpa mengganggu CTA atau teks.
+ * - Pada jam kerja inti (Pagi/Siang): menampilkan karakter unik Senin–Sabtu.
+ * - Pada jam transisi (Sore, Absen Pulang, Malam): menampilkan adegan shift kontekstual.
  */
 export function DashboardDayCharacterScene({ theme }: { theme: DashboardDayTheme }) {
-  const activeShift = theme.category === 'kerja' ? theme.shiftId : undefined;
-  const sceneTitle = activeShift && theme.shiftLabel
+  const activeShift =
+    theme.category === 'kerja' &&
+    (theme.shiftId === 'sore' || theme.shiftId === 'pulang' || theme.shiftId === 'malam')
+      ? theme.shiftId
+      : undefined;
+  const sceneTitle = theme.shiftLabel
     ? `${theme.accentTitle} · ${theme.shiftLabel}`
     : theme.accentTitle;
 
@@ -219,84 +273,7 @@ export function DashboardDayCharacterScene({ theme }: { theme: DashboardDayTheme
       title={sceneTitle}
       data-shift-scene={activeShift || theme.id}
     >
-      {/* === SHIFT-BASED ANIMATED HUMAN VECTOR SCENES (HARI KERJA) === */}
-
-      {/* SHIFT PAGI: Matahari terbit cerah, figur semangat melangkah & melambai menyapa pagi */}
-      {activeShift === 'pagi' && (
-        <svg viewBox="0 0 144 96" className="w-full h-full" fill="none">
-          <ellipse cx="72" cy="86" rx="48" ry="5" fill="#FFFFFF" fillOpacity="0.18" />
-          {/* Matahari terbit hangat + sinar berputar lembut */}
-          <g className="day-anim-sun">
-            <circle cx="114" cy="24" r="10.5" fill="#FDE68A" />
-            <path d="M114 8v4M114 36v4M98 24h4M126 24h4M103 13l3 3M122 32l3 3M125 13l-3 3M106 32l-3 3" stroke="#FDE68A" strokeWidth="1.8" strokeLinecap="round" opacity="0.85" />
-          </g>
-          {/* Awan pagi lembut */}
-          <path d="M18 30h24a5.5 5.5 0 0 0 .8-10.9 8 8 0 0 0-15.4-1.8A6 6 0 0 0 18 30Z" fill="#FFFFFF" fillOpacity="0.26" className="day-anim-float" />
-          {/* Karakter Berangkat Pagi */}
-          <g className="day-char-walk">
-            {/* Kaki melangkah */}
-            <path d="M62 66l-4 18M76 66l5 18" stroke="#0F172A" strokeWidth="5.2" strokeLinecap="round" />
-            {/* Badan kemeja cerah */}
-            <rect x="56" y="41" width="26" height="27" rx="8" fill="#FFFFFF" />
-            <path d="M69 41v15" stroke="#0284C7" strokeWidth="2.4" strokeLinecap="round" />
-            {/* Lengan kiri membawa tas kerja pagi */}
-            <g className="day-char-sway">
-              <path d="M57 48l-9 13" stroke="#E2E8F0" strokeWidth="4.6" strokeLinecap="round" />
-              <rect x="35" y="59" width="17" height="13" rx="3" fill="#0F766E" stroke="#CCFBF1" strokeWidth="1.4" />
-              <path d="M40 59v-3h7v3" stroke="#CCFBF1" strokeWidth="1.4" strokeLinecap="round" />
-            </g>
-            {/* Lengan kanan melambai semangat pagi */}
-            <g className="day-char-wave">
-              <path d="M81 46l13-13" stroke="#FFFFFF" strokeWidth="4.8" strokeLinecap="round" />
-              <circle cx="95" cy="32" r="3.3" fill="#FED7AA" />
-            </g>
-            {/* Kepala & senyum cerah */}
-            <g className="day-char-nod">
-              <circle cx="69" cy="28" r="9.6" fill="#FED7AA" />
-              <path d="M59.5 26c1-6 5-8.5 9.5-8.5s8.5 2.5 9.5 8.5c-3-2-6-2.5-9.5-2.5s-6.5.5-9.5 2.5Z" fill="#1E293B" />
-              <circle cx="66.5" cy="28" r="1.2" fill="#0F172A" />
-              <circle cx="72" cy="28" r="1.2" fill="#0F172A" />
-              <path d="M66.5 32.5c1.5 1.3 3.5 1.3 5 0" stroke="#9A3412" strokeWidth="1.3" strokeLinecap="round" />
-            </g>
-          </g>
-        </svg>
-      )}
-
-      {/* SHIFT SIANG: Matahari tinggi, figur fokus aktif mengajar / bekerja dengan papan & laptop */}
-      {activeShift === 'siang' && (
-        <svg viewBox="0 0 144 96" className="w-full h-full" fill="none">
-          <ellipse cx="72" cy="86" rx="50" ry="5" fill="#FFFFFF" fillOpacity="0.18" />
-          {/* Matahari siang cerah di atas */}
-          <circle cx="26" cy="20" r="8" fill="#FDE68A" className="day-anim-float" />
-          {/* Papan materi & progres siang */}
-          <rect x="70" y="16" width="56" height="40" rx="6" fill="#0F766E" stroke="#E2E8F0" strokeWidth="2.4" />
-          <path d="M79 27h24M79 35h34M79 43h20" stroke="#CCFBF1" strokeWidth="2.3" strokeLinecap="round" opacity="0.92" />
-          <circle cx="116" cy="25" r="3.2" fill="#FDE68A" className="day-anim-spark" />
-          <line x1="82" y1="56" x2="77" y2="83" stroke="#CBD5E1" strokeWidth="2.6" strokeLinecap="round" />
-          <line x1="114" y1="56" x2="119" y2="83" stroke="#CBD5E1" strokeWidth="2.6" strokeLinecap="round" />
-          {/* Karakter Aktif Siang */}
-          <g className="day-char-breathe">
-            <path d="M39 66v18M50 66v18" stroke="#0F172A" strokeWidth="5.2" strokeLinecap="round" />
-            <rect x="32" y="42" width="25" height="26" rx="8" fill="#E0F2FE" />
-            {/* Lengan kiri memegang buku catatan */}
-            <path d="M33 48l-7 11" stroke="#BAE6FD" strokeWidth="4.4" strokeLinecap="round" />
-            <rect x="19" y="55" width="12" height="10" rx="2" fill="#F59E0B" stroke="#FEF3C7" strokeWidth="1.2" />
-            {/* Lengan kanan menunjuk papan materi */}
-            <g className="day-char-point">
-              <path d="M56 47l17-10" stroke="#E0F2FE" strokeWidth="4.6" strokeLinecap="round" />
-              <line x1="72" y1="37" x2="88" y2="28" stroke="#FDE68A" strokeWidth="2.1" strokeLinecap="round" />
-              <circle cx="73" cy="37" r="3.2" fill="#FED7AA" />
-            </g>
-            <g className="day-char-nod">
-              <circle cx="44.5" cy="29" r="9.4" fill="#FED7AA" />
-              <path d="M35 27c1-6 5-8.5 9.5-8.5S53 21 54 27c-3-2-6-2.5-9.5-2.5S38 25 35 27Z" fill="#1E293B" />
-              <circle cx="42" cy="29" r="1.2" fill="#0F172A" />
-              <circle cx="47.5" cy="29" r="1.2" fill="#0F172A" />
-              <path d="M42.5 33c1.3 1.1 3 1.1 4.2 0" stroke="#9A3412" strokeWidth="1.2" strokeLinecap="round" />
-            </g>
-          </g>
-        </svg>
-      )}
+      {/* === SHIFT TRANSITION HUMAN VECTOR SCENES (SORE / PULANG / MALAM) === */}
 
       {/* SHIFT SORE: Matahari senja jingga, figur merapikan berkas/buku di meja jelang selesai */}
       {activeShift === 'sore' && (
@@ -665,6 +642,99 @@ export function DashboardDayCharacterScene({ theme }: { theme: DashboardDayTheme
               <path d="M50.5 27c1-6 5-8.5 9.5-8.5s8.5 2.5 9.5 8.5c-3-2-6-2.5-9.5-2.5s-6.5.5-9.5 2.5Z" fill="#1E293B" />
               <circle cx="57.5" cy="29" r="1.2" fill="#0F172A" />
               <circle cx="63" cy="29" r="1.2" fill="#0F172A" />
+            </g>
+          </g>
+        </svg>
+      )}
+
+      {/* 7c. KEGIATAN RAPAT / WORKSHOP / IHT: Dua figur berdiskusi di depan layar presentasi */}
+      {theme.id === 'kegiatan_rapat' && (
+        <svg viewBox="0 0 144 96" className="w-full h-full" fill="none">
+          <ellipse cx="72" cy="86" rx="50" ry="5" fill="#FFFFFF" fillOpacity="0.18" />
+          <rect x="74" y="16" width="54" height="36" rx="5" fill="#0F766E" stroke="#E2E8F0" strokeWidth="2.2" />
+          <path d="M84 26h24M84 34h34M84 42h18" stroke="#FDE68A" strokeWidth="2.2" strokeLinecap="round" />
+          <line x1="101" y1="52" x2="101" y2="66" stroke="#CBD5E1" strokeWidth="2.6" />
+          <g className="day-char-breathe">
+            <path d="M36 66v18M47 66v18" stroke="#0F172A" strokeWidth="5" strokeLinecap="round" />
+            <rect x="29" y="42" width="25" height="26" rx="8" fill="#FFFFFF" />
+            <g className="day-char-point">
+              <path d="M53 47l18-10" stroke="#FFFFFF" strokeWidth="4.4" strokeLinecap="round" />
+              <circle cx="72" cy="36" r="3" fill="#FED7AA" />
+            </g>
+            <g className="day-char-nod">
+              <circle cx="41.5" cy="29" r="9.2" fill="#FED7AA" />
+              <path d="M32 27c1-6 5-8.5 9.5-8.5s8.5 2.5 9.5 8.5c-3-2-6-2.5-9.5-2.5s-6.5.5-9.5 2.5Z" fill="#1E293B" />
+            </g>
+          </g>
+          <rect x="70" y="66" width="54" height="7" rx="3" fill="#FFFFFF" fillOpacity="0.85" />
+        </svg>
+      )}
+
+      {/* 7d. KEGIATAN RAPOR: Figur membawa map rapor emas + bintang apresiasi */}
+      {theme.id === 'kegiatan_rapor' && (
+        <svg viewBox="0 0 144 96" className="w-full h-full" fill="none">
+          <ellipse cx="72" cy="86" rx="46" ry="5" fill="#FFFFFF" fillOpacity="0.18" />
+          <path d="M112 18l2.6 5.2 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8L112 18Z" fill="#FDE68A" className="day-anim-twinkle" />
+          <g className="day-char-breathe">
+            <path d="M56 66v18M68 66v18" stroke="#0F172A" strokeWidth="5.2" strokeLinecap="round" />
+            <rect x="49" y="42" width="26" height="26" rx="8" fill="#CCFBF1" />
+            <g className="day-char-cheer">
+              <path d="M74 48l16-8" stroke="#CCFBF1" strokeWidth="4.6" strokeLinecap="round" />
+              <rect x="86" y="28" width="18" height="24" rx="3" fill="#D97706" stroke="#FEF3C7" strokeWidth="1.6" />
+              <path d="M90 36h10M90 41h7" stroke="#FEF3C7" strokeWidth="1.5" strokeLinecap="round" />
+            </g>
+            <g className="day-char-nod">
+              <circle cx="62" cy="29" r="9.5" fill="#FED7AA" />
+              <path d="M52.5 27c1-6 5-8.5 9.5-8.5s8.5 2.5 9.5 8.5c-3-2-6-2.5-9.5-2.5s-6.5.5-9.5 2.5Z" fill="#1E293B" />
+              <path d="M59.5 33c1.5 1.3 3.5 1.3 5 0" stroke="#9A3412" strokeWidth="1.3" strokeLinecap="round" />
+            </g>
+          </g>
+        </svg>
+      )}
+
+      {/* 7e. KEGIATAN LOMBA / CLASSMEETING / P5 / PRAMUKA: Figur mengangkat piala prestasi */}
+      {theme.id === 'kegiatan_lomba' && (
+        <svg viewBox="0 0 144 96" className="w-full h-full" fill="none">
+          <ellipse cx="72" cy="86" rx="46" ry="5" fill="#FFFFFF" fillOpacity="0.18" />
+          <circle cx="28" cy="24" r="3" fill="#FDE68A" className="day-anim-twinkle" />
+          <circle cx="118" cy="22" r="3.2" fill="#FFFFFF" className="day-anim-twinkle" style={{ animationDelay: '0.7s' }} />
+          <g className="day-char-breathe">
+            <path d="M58 66v18M70 66v18" stroke="#0F172A" strokeWidth="5.2" strokeLinecap="round" />
+            <rect x="51" y="42" width="26" height="26" rx="8" fill="#FEF3C7" />
+            <path d="M52 48l-10-8" stroke="#FDE68A" strokeWidth="4.6" strokeLinecap="round" />
+            <g className="day-char-cheer">
+              <path d="M76 47l15-11" stroke="#FEF3C7" strokeWidth="4.6" strokeLinecap="round" />
+              <path d="M89 20h14v7a7 7 0 0 1-14 0v-7Z" fill="#F59E0B" stroke="#FEF3C7" strokeWidth="1.5" />
+              <path d="M96 34v5M91 39h10" stroke="#FEF3C7" strokeWidth="1.8" strokeLinecap="round" />
+            </g>
+            <g className="day-char-nod">
+              <circle cx="64" cy="29" r="9.5" fill="#FED7AA" />
+              <path d="M54.5 27c1-6 5-8.5 9.5-8.5s8.5 2.5 9.5 8.5c-3-2-6-2.5-9.5-2.5s-6.5.5-9.5 2.5Z" fill="#1E293B" />
+              <path d="M61.5 33c1.5 1.3 3.5 1.3 5 0" stroke="#9A3412" strokeWidth="1.3" strokeLinecap="round" />
+            </g>
+          </g>
+        </svg>
+      )}
+
+      {/* 8a. CUTI BERSAMA SKB: Kalender centang SKB + figur santai melambai */}
+      {theme.id === 'cuti_bersama' && (
+        <svg viewBox="0 0 144 96" className="w-full h-full" fill="none">
+          <ellipse cx="72" cy="86" rx="48" ry="5" fill="#FFFFFF" fillOpacity="0.18" />
+          <rect x="86" y="20" width="40" height="38" rx="6" fill="#FFFFFF" fillOpacity="0.16" stroke="#FDE68A" strokeWidth="2.2" />
+          <path d="M86 31h40" stroke="#FDE68A" strokeWidth="2" />
+          <path d="M98 44l5 5 11-11" stroke="#A7F3D0" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" className="day-anim-twinkle" />
+          <g className="day-char-breathe">
+            <path d="M44 66v18M56 66v18" stroke="#0F172A" strokeWidth="5.2" strokeLinecap="round" />
+            <rect x="37" y="42" width="26" height="26" rx="8" fill="#E0F2FE" />
+            <path d="M38 49l-6 12" stroke="#BAE6FD" strokeWidth="4.6" strokeLinecap="round" />
+            <g className="day-char-wave">
+              <path d="M62 47l13-12" stroke="#E0F2FE" strokeWidth="4.6" strokeLinecap="round" />
+              <circle cx="76" cy="34" r="3.2" fill="#FED7AA" />
+            </g>
+            <g className="day-char-nod">
+              <circle cx="50" cy="29" r="9.5" fill="#FED7AA" />
+              <path d="M40.5 27c1-6 5-8.5 9.5-8.5s8.5 2.5 9.5 8.5c-3-2-6-2.5-9.5-2.5s-6.5.5-9.5 2.5Z" fill="#1E293B" />
+              <path d="M47.5 33c1.5 1.3 3.5 1.3 5 0" stroke="#9A3412" strokeWidth="1.3" strokeLinecap="round" />
             </g>
           </g>
         </svg>

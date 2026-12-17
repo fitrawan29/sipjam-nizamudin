@@ -986,6 +986,7 @@ export default function HomeViewTU({
     timeStr,
     hasCheckedOut: Boolean(dailyState?.presensiPulang && !dailyState?.presensiPulangDitolak),
     isPulangWindow: Boolean(dailyState?.canPresensiPulang),
+    witaDateStr: getWitaDateStr(),
   });
 
   return (

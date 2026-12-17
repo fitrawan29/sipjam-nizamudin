@@ -650,6 +650,7 @@ export default function HomeViewGuru({
     timeStr,
     hasCheckedOut: Boolean(dailyState?.presensiPulang && !dailyState?.presensiPulangDitolak),
     isPulangWindow: Boolean(dailyState?.canPresensiPulang),
+    witaDateStr: getWitaDateStr(),
   });
 
   return (

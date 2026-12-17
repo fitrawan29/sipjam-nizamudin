@@ -1244,6 +1244,7 @@ export default function HomeViewAdmin({
     kalenderKegiatan: dayMeta.kalenderKegiatan,
     timeStr,
     hasCheckedOut: Boolean(adminKPIs.wajibPulang > 0 && adminKPIs.sudahPulang >= adminKPIs.wajibPulang),
+    witaDateStr: getWitaDateStr(),
   });
 
   return (

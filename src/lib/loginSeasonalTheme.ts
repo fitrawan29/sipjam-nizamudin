@@ -50,6 +50,16 @@ export interface LoginSeasonalTheme {
   subtitle: string;
   bannerClass: string;
   isPeakDay: boolean;
+  isCutiBersama?: boolean;
+  isSkbOfficial?: boolean;
+}
+
+export interface SkbCutiBersamaEntry {
+  date: string;
+  label: string;
+  effectId: LoginSeasonalEffectId;
+  category: LoginSeasonalCategory;
+  bannerClass: string;
 }
 
 interface SkbYearHolidays {
@@ -61,9 +71,10 @@ interface SkbYearHolidays {
   idulAdha: string;
   tahunBaruIslam: string;
   maulidNabi: string;
+  cutiBersama: SkbCutiBersamaEntry[];
 }
 
-// Tabel tanggal resmi SKB 3 Menteri (2025–2030) untuk akurasi tanggal merah bergerak Indonesia.
+// Tabel tanggal resmi SKB 3 Menteri (2025–2030) untuk Libur Nasional bergerak & Cuti Bersama Indonesia.
 // Untuk tahun di luar rentang ini, resolver otomatis fallback ke Intl Hijri/Chinese & algoritma Easter.
 const SKB_HOLIDAYS: Record<number, SkbYearHolidays> = {
   2025: {
@@ -75,6 +86,18 @@ const SKB_HOLIDAYS: Record<number, SkbYearHolidays> = {
     idulAdha: '2025-06-06',
     tahunBaruIslam: '2025-06-27',
     maulidNabi: '2025-09-05',
+    cutiBersama: [
+      { date: '2025-01-28', label: 'Cuti Bersama Imlek', effectId: 'imlek', category: 'konghucu', bannerClass: 'login-season-imlek' },
+      { date: '2025-03-28', label: 'Cuti Bersama Nyepi', effectId: 'nyepi', category: 'hindu', bannerClass: 'login-season-nyepi' },
+      { date: '2025-04-02', label: 'Cuti Bersama Idul Fitri', effectId: 'idul_fitri', category: 'islam', bannerClass: 'login-season-idul-fitri' },
+      { date: '2025-04-03', label: 'Cuti Bersama Idul Fitri', effectId: 'idul_fitri', category: 'islam', bannerClass: 'login-season-idul-fitri' },
+      { date: '2025-04-04', label: 'Cuti Bersama Idul Fitri', effectId: 'idul_fitri', category: 'islam', bannerClass: 'login-season-idul-fitri' },
+      { date: '2025-04-07', label: 'Cuti Bersama Idul Fitri', effectId: 'idul_fitri', category: 'islam', bannerClass: 'login-season-idul-fitri' },
+      { date: '2025-05-13', label: 'Cuti Bersama Waisak', effectId: 'waisak', category: 'buddha', bannerClass: 'login-season-waisak' },
+      { date: '2025-05-30', label: 'Cuti Bersama Kenaikan Yesus Kristus', effectId: 'paskah', category: 'kristen', bannerClass: 'login-season-paskah' },
+      { date: '2025-06-09', label: 'Cuti Bersama Idul Adha', effectId: 'idul_adha', category: 'islam', bannerClass: 'login-season-idul-adha' },
+      { date: '2025-12-26', label: 'Cuti Bersama Natal', effectId: 'natal', category: 'kristen', bannerClass: 'login-season-natal' },
+    ],
   },
   2026: {
     israMiraj: ['2026-01-16'],
@@ -85,6 +108,16 @@ const SKB_HOLIDAYS: Record<number, SkbYearHolidays> = {
     idulAdha: '2026-05-27',
     tahunBaruIslam: '2026-06-16',
     maulidNabi: '2026-08-25',
+    cutiBersama: [
+      { date: '2026-02-16', label: 'Cuti Bersama Imlek', effectId: 'imlek', category: 'konghucu', bannerClass: 'login-season-imlek' },
+      { date: '2026-03-18', label: 'Cuti Bersama Nyepi', effectId: 'nyepi', category: 'hindu', bannerClass: 'login-season-nyepi' },
+      { date: '2026-03-20', label: 'Cuti Bersama Idul Fitri', effectId: 'idul_fitri', category: 'islam', bannerClass: 'login-season-idul-fitri' },
+      { date: '2026-03-23', label: 'Cuti Bersama Idul Fitri', effectId: 'idul_fitri', category: 'islam', bannerClass: 'login-season-idul-fitri' },
+      { date: '2026-03-24', label: 'Cuti Bersama Idul Fitri', effectId: 'idul_fitri', category: 'islam', bannerClass: 'login-season-idul-fitri' },
+      { date: '2026-05-15', label: 'Cuti Bersama Kenaikan Yesus Kristus', effectId: 'paskah', category: 'kristen', bannerClass: 'login-season-paskah' },
+      { date: '2026-05-28', label: 'Cuti Bersama Idul Adha', effectId: 'idul_adha', category: 'islam', bannerClass: 'login-season-idul-adha' },
+      { date: '2026-12-24', label: 'Cuti Bersama Natal', effectId: 'natal', category: 'kristen', bannerClass: 'login-season-natal' },
+    ],
   },
   2027: {
     israMiraj: ['2027-01-05', '2027-12-26'],
@@ -95,6 +128,13 @@ const SKB_HOLIDAYS: Record<number, SkbYearHolidays> = {
     idulAdha: '2027-05-17',
     tahunBaruIslam: '2027-06-06',
     maulidNabi: '2027-08-15',
+    cutiBersama: [
+      { date: '2027-02-05', label: 'Cuti Bersama Imlek', effectId: 'imlek', category: 'konghucu', bannerClass: 'login-season-imlek' },
+      { date: '2027-03-09', label: 'Cuti Bersama Nyepi', effectId: 'nyepi', category: 'hindu', bannerClass: 'login-season-nyepi' },
+      { date: '2027-03-12', label: 'Cuti Bersama Idul Fitri', effectId: 'idul_fitri', category: 'islam', bannerClass: 'login-season-idul-fitri' },
+      { date: '2027-05-18', label: 'Cuti Bersama Idul Adha', effectId: 'idul_adha', category: 'islam', bannerClass: 'login-season-idul-adha' },
+      { date: '2027-12-24', label: 'Cuti Bersama Natal', effectId: 'natal', category: 'kristen', bannerClass: 'login-season-natal' },
+    ],
   },
   2028: {
     israMiraj: ['2028-12-14'],
@@ -105,6 +145,12 @@ const SKB_HOLIDAYS: Record<number, SkbYearHolidays> = {
     idulAdha: '2028-05-05',
     tahunBaruIslam: '2028-05-25',
     maulidNabi: '2028-08-03',
+    cutiBersama: [
+      { date: '2028-01-25', label: 'Cuti Bersama Imlek', effectId: 'imlek', category: 'konghucu', bannerClass: 'login-season-imlek' },
+      { date: '2028-02-29', label: 'Cuti Bersama Idul Fitri', effectId: 'idul_fitri', category: 'islam', bannerClass: 'login-season-idul-fitri' },
+      { date: '2028-03-01', label: 'Cuti Bersama Idul Fitri', effectId: 'idul_fitri', category: 'islam', bannerClass: 'login-season-idul-fitri' },
+      { date: '2028-12-26', label: 'Cuti Bersama Natal', effectId: 'natal', category: 'kristen', bannerClass: 'login-season-natal' },
+    ],
   },
   2029: {
     israMiraj: ['2029-12-03'],
@@ -115,6 +161,11 @@ const SKB_HOLIDAYS: Record<number, SkbYearHolidays> = {
     idulAdha: '2029-04-24',
     tahunBaruIslam: '2029-05-15',
     maulidNabi: '2029-07-24',
+    cutiBersama: [
+      { date: '2029-02-12', label: 'Cuti Bersama Imlek', effectId: 'imlek', category: 'konghucu', bannerClass: 'login-season-imlek' },
+      { date: '2029-02-14', label: 'Cuti Bersama Idul Fitri', effectId: 'idul_fitri', category: 'islam', bannerClass: 'login-season-idul-fitri' },
+      { date: '2029-12-24', label: 'Cuti Bersama Natal', effectId: 'natal', category: 'kristen', bannerClass: 'login-season-natal' },
+    ],
   },
   2030: {
     israMiraj: ['2030-11-23'],
@@ -125,6 +176,11 @@ const SKB_HOLIDAYS: Record<number, SkbYearHolidays> = {
     idulAdha: '2030-04-13',
     tahunBaruIslam: '2030-05-04',
     maulidNabi: '2030-07-13',
+    cutiBersama: [
+      { date: '2030-02-04', label: 'Cuti Bersama Imlek & Idul Fitri', effectId: 'idul_fitri', category: 'islam', bannerClass: 'login-season-idul-fitri' },
+      { date: '2030-02-07', label: 'Cuti Bersama Idul Fitri', effectId: 'idul_fitri', category: 'islam', bannerClass: 'login-season-idul-fitri' },
+      { date: '2030-12-26', label: 'Cuti Bersama Natal', effectId: 'natal', category: 'kristen', bannerClass: 'login-season-natal' },
+    ],
   },
 };
 
@@ -307,13 +363,45 @@ function resolvePeakReligiousOrNational(dateStr: string, year: number, month: nu
     };
   }
 
-  // 6. Hari Raya Natal (Puncak 24–26 Desember)
-  if (month === 12 && day >= 24 && day <= 26) {
+  // 6. Hari Raya Natal (Puncak 25 Desember; 24/26 dicek Cuti Bersama SKB terlebih dahulu)
+  if (month === 12 && day === 25) {
     return {
       id: 'natal',
       category: 'kristen',
       title: 'Selamat Hari Raya Natal',
       badgeLabel: 'Hari Raya Natal',
+      subtitle: 'Damai sejahtera, kasih, dan sukacita bagi semua',
+      bannerClass: 'login-season-natal',
+      isPeakDay: true,
+      isSkbOfficial: true,
+    };
+  }
+
+  // 6b. Cuti Bersama Resmi SKB 3 Menteri
+  if (skb) {
+    const cuti = skb.cutiBersama.find((c) => c.date === dateStr);
+    if (cuti) {
+      return {
+        id: cuti.effectId,
+        category: cuti.category,
+        title: cuti.label,
+        badgeLabel: `${cuti.label} · SKB`,
+        subtitle: 'Cuti bersama nasional sesuai SKB 3 Menteri',
+        bannerClass: cuti.bannerClass,
+        isPeakDay: false,
+        isCutiBersama: true,
+        isSkbOfficial: true,
+      };
+    }
+  }
+
+  // 6c. Malam Natal / Pasca Natal non-Cuti Bersama (24 & 26 Desember)
+  if (month === 12 && (day === 24 || day === 26)) {
+    return {
+      id: 'natal',
+      category: 'kristen',
+      title: 'Selamat Hari Raya Natal',
+      badgeLabel: 'Suasana Natal',
       subtitle: 'Damai sejahtera, kasih, dan sukacita bagi semua',
       bannerClass: 'login-season-natal',
       isPeakDay: true,
@@ -470,6 +558,28 @@ function resolvePeakReligiousOrNational(dateStr: string, year: number, month: nu
       isPeakDay: true,
     };
   }
+  if (month === 7 && day === 23) {
+    return {
+      id: 'pendidikan_nasional',
+      category: 'pendidikan',
+      title: 'Selamat Hari Anak Nasional',
+      badgeLabel: 'Hari Anak Nasional · 23 Jul',
+      subtitle: 'Anak terlindungi, Indonesia maju · Sekolah ramah anak',
+      bannerClass: 'login-season-pendidikan',
+      isPeakDay: true,
+    };
+  }
+  if (month === 8 && day === 14) {
+    return {
+      id: 'pendidikan_nasional',
+      category: 'pendidikan',
+      title: 'Selamat Hari Pramuka',
+      badgeLabel: 'Hari Pramuka · 14 Agt',
+      subtitle: 'Satyaku kudarmakan, darmaku kubaktikan untuk negeri',
+      bannerClass: 'login-season-pendidikan',
+      isPeakDay: true,
+    };
+  }
   if (month === 8 && day >= 15 && day <= 18) {
     const hutKe = year - 1945;
     return {
@@ -479,6 +589,18 @@ function resolvePeakReligiousOrNational(dateStr: string, year: number, month: nu
       badgeLabel: `HUT ke-${hutKe} RI · 17 Agt`,
       subtitle: 'Merah Putih berkibar · Terus melaju untuk Indonesia maju',
       bannerClass: 'login-season-kemerdekaan',
+      isPeakDay: true,
+      isSkbOfficial: day === 17,
+    };
+  }
+  if (month === 10 && day === 22) {
+    return {
+      id: 'pendidikan_nasional',
+      category: 'pendidikan',
+      title: 'Selamat Hari Santri Nasional',
+      badgeLabel: 'Hari Santri · 22 Okt',
+      subtitle: 'Meneladani semangat keilmuan, akhlak, dan kebangsaan',
+      bannerClass: 'login-season-pendidikan',
       isPeakDay: true,
     };
   }
@@ -762,4 +884,15 @@ export function resolveLoginSeasonalTheme(witaDateStr?: string): LoginSeasonalTh
   if (peak) return peak;
 
   return resolveSeasonalMonthOrWindow(target, parsed.year, parsed.month);
+}
+
+/**
+ * Mengembalikan informasi Hari Besar SKB / Cuti Bersama / Peringatan Nasional (hanya pada hari puncak & cuti bersama)
+ * untuk integrasi langsung ke Dashboard Hero Banner tanpa query database.
+ */
+export function resolveSkbDayInfo(witaDateStr?: string): LoginSeasonalTheme | null {
+  const target = (witaDateStr || getWitaDateStr()).trim().slice(0, 10);
+  const parsed = parseYmd(target);
+  if (!parsed) return null;
+  return resolvePeakReligiousOrNational(target, parsed.year, parsed.month, parsed.day);
 }

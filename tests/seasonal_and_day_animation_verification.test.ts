@@ -1,0 +1,126 @@
+import * as fs from 'fs';
+import * as path from 'path';
+import {
+  resolveLoginSeasonalTheme,
+  resolveSkbDayInfo,
+} from '../src/lib/loginSeasonalTheme';
+import {
+  resolveDashboardDayTheme,
+} from '../src/lib/dashboardDayTheme';
+
+const projectRoot = path.resolve(__dirname, '..');
+
+let passed = 0;
+let failed = 0;
+
+function check(label: string, cond: boolean, detail?: string) {
+  if (cond) {
+    passed++;
+    console.log(`  ✔ PASS: ${label}`);
+  } else {
+    failed++;
+    console.error(`  ✖ FAIL: ${label}${detail ? ` — ${detail}` : ''}`);
+  }
+}
+
+function run() {
+  console.log('\n=== SKB SEASONAL & DASHBOARD DAY ANIMATION VERIFICATION (0 SUPABASE FOOTPRINT) ===\n');
+
+  // 1. SKB 3 Menteri 2025–2026 Libur Nasional & Cuti Bersama
+  const idulFitri2026 = resolveSkbDayInfo('2026-03-21');
+  check('1.1 SKB 2026 Idul Fitri terdeteksi sebagai hari puncak', idulFitri2026?.id === 'idul_fitri' && idulFitri2026?.isPeakDay === true);
+
+  const cutiFitri2026 = resolveSkbDayInfo('2026-03-23');
+  check('1.2 SKB 2026 Cuti Bersama Idul Fitri terdeteksi', cutiFitri2026?.id === 'idul_fitri' && cutiFitri2026?.isCutiBersama === true && cutiFitri2026?.isSkbOfficial === true);
+
+  const cutiImlek2026 = resolveSkbDayInfo('2026-02-16');
+  check('1.3 SKB 2026 Cuti Bersama Imlek terdeteksi', cutiImlek2026?.id === 'imlek' && cutiImlek2026?.isCutiBersama === true);
+
+  const cutiNatal2026 = resolveSkbDayInfo('2026-12-24');
+  check('1.4 SKB 2026 Cuti Bersama Natal terdeteksi', cutiNatal2026?.id === 'natal' && cutiNatal2026?.isCutiBersama === true);
+
+  const natal2026 = resolveSkbDayInfo('2026-12-25');
+  check('1.5 SKB 2026 Hari Raya Natal terdeteksi sebagai puncak resmi', natal2026?.id === 'natal' && natal2026?.isPeakDay === true && natal2026?.isSkbOfficial === true);
+
+  const pramuka = resolveSkbDayInfo('2026-08-14');
+  check('1.6 Hari Pramuka (14 Agt) terdeteksi', pramuka?.id === 'pendidikan_nasional' && pramuka?.badgeLabel.includes('Pramuka'));
+
+  const santri = resolveSkbDayInfo('2026-10-22');
+  check('1.7 Hari Santri Nasional (22 Okt) terdeteksi', santri?.id === 'pendidikan_nasional' && santri?.badgeLabel.includes('Santri'));
+
+  const normalDay = resolveLoginSeasonalTheme('2026-04-08');
+  check('1.8 Hari biasa di luar jendela SKB/musiman mengembalikan null', normalDay === null);
+
+  // 2. Dashboard Day Theme: Cuti Bersama, Libur, Kegiatan Spesifik, Hari Kerja + Shift
+  const cutiDash = resolveDashboardDayTheme({
+    dayName: 'Senin',
+    hariSekolah: 5,
+    witaDateStr: '2026-03-23',
+    timeStr: '08:00',
+  });
+  check('2.1 Dashboard otomatis mendeteksi Cuti Bersama SKB tanpa input manual DB', cutiDash.id === 'cuti_bersama' && cutiDash.seasonalTheme?.isCutiBersama === true);
+
+  const ujianDash = resolveDashboardDayTheme({
+    dayName: 'Selasa',
+    activeKegiatanName: 'Penilaian Akhir Semester (PAS)',
+    timeStr: '09:00',
+  });
+  check('2.2 Hari Kegiatan Ujian terdeteksi sebagai kegiatan_ujian', ujianDash.id === 'kegiatan_ujian');
+
+  const rapatDash = resolveDashboardDayTheme({
+    dayName: 'Rabu',
+    activeKegiatanName: 'Rapat Kerja & IHT Kurikulum',
+    timeStr: '10:00',
+  });
+  check('2.3 Hari Kegiatan Rapat/IHT terdeteksi sebagai kegiatan_rapat', rapatDash.id === 'kegiatan_rapat');
+
+  const raporDash = resolveDashboardDayTheme({
+    dayName: 'Jumat',
+    kalenderKegiatan: { tipe: 'Kegiatan', keterangan: 'Pembagian Rapor Semester Ganjil' },
+    timeStr: '08:30',
+  });
+  check('2.4 Hari Pembagian Rapor terdeteksi sebagai kegiatan_rapor', raporDash.id === 'kegiatan_rapor');
+
+  const lombaDash = resolveDashboardDayTheme({
+    dayName: 'Kamis',
+    activeKegiatanName: 'Classmeeting & Lomba P5',
+    timeStr: '09:30',
+  });
+  check('2.5 Hari Classmeeting/Lomba terdeteksi sebagai kegiatan_lomba', lombaDash.id === 'kegiatan_lomba');
+
+  const seninPagi = resolveDashboardDayTheme({
+    dayName: 'Senin',
+    hariSekolah: 5,
+    timeStr: '07:30',
+    witaDateStr: '2026-08-17',
+  });
+  check('2.6 Hari Kerja pada tanggal SKB HUT RI membawa seasonalTheme kemerdekaan', seninPagi.id === 'kerja_senin' && seninPagi.shiftId === 'pagi' && seninPagi.seasonalTheme?.id === 'kemerdekaan');
+
+  // 3. Static checks: Zero-Supabase-Footprint & Pause Control & Shift vs Day fix
+  const zeroDbFiles = [
+    'src/lib/loginSeasonalTheme.ts',
+    'src/lib/dashboardDayTheme.ts',
+    'src/components/DashboardDayAtmosphere.tsx',
+    'src/components/GlobalSeasonalAtmosphere.tsx',
+    'src/components/LoginSeasonalAtmosphere.tsx',
+  ];
+  for (const rel of zeroDbFiles) {
+    const src = fs.readFileSync(path.join(projectRoot, rel), 'utf8');
+    const hasSupabaseOrFetch = src.includes('supabaseClient') || src.includes("from('") || src.includes('fetch(');
+    check(`3.x Zero-Supabase-Footprint: ${rel} bebas query/fetch`, !hasSupabaseOrFetch);
+  }
+
+  const globalAtmSrc = fs.readFileSync(path.join(projectRoot, 'src/components/GlobalSeasonalAtmosphere.tsx'), 'utf8');
+  check('3.6 GlobalSeasonalAtmosphere menyediakan tombol pause berbasis localStorage', globalAtmSrc.includes('sipjam_motion_paused') && globalAtmSrc.includes('aria-pressed'));
+
+  const dayAtmSrc = fs.readFileSync(path.join(projectRoot, 'src/components/DashboardDayAtmosphere.tsx'), 'utf8');
+  check('3.7 DashboardDayAtmosphere hanya mengganti ke shift scene saat sore/pulang/malam', dayAtmSrc.includes("theme.shiftId === 'sore' || theme.shiftId === 'pulang' || theme.shiftId === 'malam'"));
+
+  const cssSrc = fs.readFileSync(path.join(projectRoot, 'src/app/globals.css'), 'utf8');
+  check('3.8 globals.css mendukung html[data-motion-paused="true"]', cssSrc.includes('html[data-motion-paused="true"]'));
+
+  console.log(`\nSummary: ${passed} passed, ${failed} failed\n`);
+  if (failed > 0) process.exit(1);
+}
+
+run();
