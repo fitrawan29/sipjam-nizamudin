@@ -238,13 +238,80 @@ export function DashboardDayBadge({ theme }: { theme: DashboardDayTheme }) {
 }
 
 export function DashboardDayBackdrop({ theme }: { theme: DashboardDayTheme }) {
+  const isNight = theme.shiftId === 'malam';
+  const isSunset = theme.shiftId === 'sore';
+  const isPulang = theme.shiftId === 'pulang';
+  const isMorningOrDay = !isNight && !isSunset && !isPulang;
+  const hasBunting =
+    theme.id === 'kegiatan_lomba' || theme.id === 'kegiatan' || theme.id === 'kegiatan_rapor';
+  const isUjian = theme.id === 'kegiatan_ujian';
+  const isFestiveRest =
+    theme.id === 'cuti_bersama' || theme.id === 'liburan' || theme.id === 'libur_nasional';
+
   return (
     <div
       className="pointer-events-none select-none absolute inset-0 overflow-hidden"
       aria-hidden="true"
     >
-      <div className="absolute -right-12 -top-16 w-56 h-56 sm:w-72 sm:h-72 rounded-full bg-white/10 blur-2xl day-anim-float" />
-      <div className="absolute -left-10 -bottom-20 w-44 h-44 rounded-full bg-white/5 blur-2xl" />
+      {/* Lapisan 1: Ambient Depth Orbs */}
+      <div className="absolute -right-12 -top-16 w-60 h-60 sm:w-80 sm:h-80 rounded-full bg-white/12 blur-2xl day-anim-float" />
+      <div className="absolute -left-10 -bottom-20 w-48 h-48 rounded-full bg-amber-200/10 blur-2xl" />
+
+      {/* Lapisan 2: Dinamika Langit & Cahaya WITA */}
+      {isMorningOrDay && (
+        <div className="absolute -inset-y-8 left-1/4 w-1/3 bg-gradient-to-r from-transparent via-white/14 to-transparent -skew-x-12 day-sunbeam-sweep" />
+      )}
+
+      {isSunset && (
+        <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-amber-300/20 via-orange-300/10 to-transparent" />
+      )}
+
+      {isPulang && (
+        <>
+          <div className="absolute inset-y-0 -left-1/3 w-1/3 bg-gradient-to-r from-transparent via-emerald-200/22 to-transparent -skew-x-12 login-season-shimmer" />
+          <svg viewBox="0 0 240 90" className="absolute right-4 top-1 w-56 h-20 opacity-65" fill="none">
+            <path d="M180 18l2 4.2 4.6.6-3.3 3.2.8 4.6-4.1-2.2-4.1 2.2.8-4.6-3.3-3.2 4.6-.6 2-4.2Z" fill="#FDE68A" className="day-anim-twinkle" />
+            <circle cx="145" cy="24" r="2.2" fill="#A7F3D0" className="day-anim-twinkle" style={{ animationDelay: '0.6s' }} />
+            <circle cx="215" cy="36" r="1.8" fill="#FFFFFF" className="day-anim-twinkle" style={{ animationDelay: '1.1s' }} />
+          </svg>
+        </>
+      )}
+
+      {isNight && (
+        <svg viewBox="0 0 360 120" className="absolute right-0 top-0 w-72 h-28 opacity-75" fill="none">
+          <circle cx="190" cy="22" r="1.6" fill="#FFFFFF" className="day-anim-twinkle" />
+          <circle cx="240" cy="34" r="2" fill="#FDE68A" className="day-anim-twinkle" style={{ animationDelay: '0.6s' }} />
+          <circle cx="295" cy="18" r="1.5" fill="#BAE6FD" className="day-anim-twinkle" style={{ animationDelay: '1.2s' }} />
+          <circle cx="332" cy="40" r="1.8" fill="#FFFFFF" className="day-anim-twinkle" style={{ animationDelay: '1.7s' }} />
+          <line x1="210" y1="10" x2="255" y2="30" stroke="#FEF3C7" strokeWidth="1.6" strokeLinecap="round" className="day-shooting-star" />
+        </svg>
+      )}
+
+      {/* Lapisan 3: Dekorasi Konteks Kegiatan / Ujian / Libur */}
+      {hasBunting && (
+        <svg viewBox="0 0 420 52" className="absolute top-0 right-0 w-72 sm:w-96 h-12 opacity-65 day-bunting-sway" fill="none">
+          <path d="M10 4 Q 110 26, 210 10 T 410 8" stroke="#FEF3C7" strokeWidth="1.2" strokeOpacity="0.7" />
+          <polygon points="48,13 62,15 53,27" fill="#FDE68A" fillOpacity="0.85" />
+          <polygon points="94,18 108,19 100,31" fill="#34D399" fillOpacity="0.82" />
+          <polygon points="142,17 156,16 149,29" fill="#38BDF8" fillOpacity="0.82" />
+          <polygon points="190,11 204,10 197,23" fill="#F59E0B" fillOpacity="0.85" />
+          <polygon points="242,14 256,16 248,28" fill="#FEF3C7" fillOpacity="0.8" />
+          <polygon points="292,16 306,15 299,28" fill="#34D399" fillOpacity="0.82" />
+          <polygon points="342,13 356,11 349,24" fill="#FDE68A" fillOpacity="0.85" />
+        </svg>
+      )}
+
+      {isUjian && (
+        <svg viewBox="0 0 200 120" className="absolute right-8 top-0 w-48 h-28 opacity-40" fill="none">
+          <circle cx="130" cy="56" r="24" stroke="#FDE68A" strokeWidth="1.2" strokeDasharray="4 4" className="login-season-slow-spin" />
+          <circle cx="130" cy="56" r="42" stroke="#BAE6FD" strokeWidth="1" strokeDasharray="3 6" className="login-season-ray-pulse" />
+        </svg>
+      )}
+
+      {isFestiveRest && (
+        <div className="absolute inset-y-0 -left-1/3 w-1/3 bg-gradient-to-r from-transparent via-amber-200/18 to-transparent -skew-x-12 login-season-shimmer" />
+      )}
+
       {theme.seasonalTheme && <LoginSeasonalBannerDecor theme={theme.seasonalTheme} />}
     </div>
   );
@@ -268,7 +335,7 @@ export function DashboardDayCharacterScene({ theme }: { theme: DashboardDayTheme
 
   return (
     <div
-      className="flex items-center justify-center shrink-0 w-[75px] h-[50px] sm:w-28 sm:h-20 lg:w-40 lg:h-24 rounded-lg sm:rounded-xl bg-white/10 border border-white/15 backdrop-blur-[2px] px-1 py-0.5 sm:px-1.5 sm:py-1 select-none pointer-events-none"
+      className="flex items-center justify-center shrink-0 w-[78px] h-[52px] sm:w-32 sm:h-20 lg:w-44 lg:h-24 rounded-xl bg-gradient-to-b from-white/16 to-white/8 border border-white/25 shadow-inner backdrop-blur-[3px] px-1 py-0.5 sm:px-2 sm:py-1 select-none pointer-events-none"
       aria-hidden="true"
       title={sceneTitle}
       data-shift-scene={activeShift || theme.id}

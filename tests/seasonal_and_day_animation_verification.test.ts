@@ -103,6 +103,7 @@ function run() {
     'src/components/DashboardDayAtmosphere.tsx',
     'src/components/GlobalSeasonalAtmosphere.tsx',
     'src/components/LoginSeasonalAtmosphere.tsx',
+    'src/components/FestiveCanvasEngine.tsx',
   ];
   for (const rel of zeroDbFiles) {
     const src = fs.readFileSync(path.join(projectRoot, rel), 'utf8');
@@ -111,13 +112,16 @@ function run() {
   }
 
   const globalAtmSrc = fs.readFileSync(path.join(projectRoot, 'src/components/GlobalSeasonalAtmosphere.tsx'), 'utf8');
-  check('3.6 GlobalSeasonalAtmosphere menyediakan tombol pause berbasis localStorage', globalAtmSrc.includes('sipjam_motion_paused') && globalAtmSrc.includes('aria-pressed'));
+  check('3.7 GlobalSeasonalAtmosphere menyediakan kontrol 3-mode (Meriah/Halus/Jeda) berbasis localStorage', globalAtmSrc.includes('sipjam_motion_mode') && globalAtmSrc.includes('FestiveCanvasEngine') && globalAtmSrc.includes('data-festive-celebration'));
+
+  const canvasSrc = fs.readFileSync(path.join(projectRoot, 'src/components/FestiveCanvasEngine.tsx'), 'utf8');
+  check('3.8 FestiveCanvasEngine mematuhi visibilitychange, student-exam-container, dan prefers-reduced-motion', canvasSrc.includes('visibilitychange') && canvasSrc.includes('student-exam-container') && canvasSrc.includes('prefers-reduced-motion'));
 
   const dayAtmSrc = fs.readFileSync(path.join(projectRoot, 'src/components/DashboardDayAtmosphere.tsx'), 'utf8');
-  check('3.7 DashboardDayAtmosphere hanya mengganti ke shift scene saat sore/pulang/malam', dayAtmSrc.includes("theme.shiftId === 'sore' || theme.shiftId === 'pulang' || theme.shiftId === 'malam'"));
+  check('3.9 DashboardDayAtmosphere hanya mengganti ke shift scene saat sore/pulang/malam & punya lapisan langit/bunting', dayAtmSrc.includes("theme.shiftId === 'sore' || theme.shiftId === 'pulang' || theme.shiftId === 'malam'") && dayAtmSrc.includes('day-sunbeam-sweep') && dayAtmSrc.includes('day-bunting-sway'));
 
   const cssSrc = fs.readFileSync(path.join(projectRoot, 'src/app/globals.css'), 'utf8');
-  check('3.8 globals.css mendukung html[data-motion-paused="true"]', cssSrc.includes('html[data-motion-paused="true"]'));
+  check('3.10 globals.css mendukung html[data-motion-paused="true"] & menyembunyikan canvas saat ujian', cssSrc.includes('html[data-motion-paused="true"]') && cssSrc.includes('[data-festive-canvas]'));
 
   console.log(`\nSummary: ${passed} passed, ${failed} failed\n`);
   if (failed > 0) process.exit(1);

@@ -2452,13 +2452,84 @@ html[data-ui-preset="glass-teal"] .splash-canvas {
   animation: loginSeasonShimmer 6.5s ease-in-out infinite;
 }
 
-/* Auto-hide global seasonal overlay and motion toggle during student exams to preserve focus */
+/* Auto-hide global seasonal overlay, canvas, celebration toast, and motion toggle during student exams */
 body:has(#student-exam-container) [data-global-seasonal-atmosphere],
+body:has(#student-exam-container) [data-festive-canvas],
+body:has(#student-exam-container) [data-festive-celebration],
 body:has(#student-exam-container) [data-motion-toggle] {
   display: none !important;
 }
 
+@keyframes daySunbeamSweep {
+  0%, 100% {
+    transform: translate3d(-35%, 0, 0) skewX(-12deg);
+    opacity: 0.25;
+  }
+  50% {
+    transform: translate3d(65%, 0, 0) skewX(-12deg);
+    opacity: 0.7;
+  }
+}
+
+@keyframes dayShootingStar {
+  0%, 72% {
+    transform: translate3d(-40px, -18px, 0);
+    opacity: 0;
+  }
+  80% {
+    opacity: 0.95;
+  }
+  96% {
+    transform: translate3d(70px, 32px, 0);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(70px, 32px, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes dayBuntingSway {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(-0.6deg);
+  }
+  50% {
+    transform: translate3d(0, 1.5px, 0) rotate(0.6deg);
+  }
+}
+
+@keyframes festiveToastEnter {
+  0% {
+    transform: translate3d(0, -18px, 0) scale(0.96);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+  }
+}
+
+.day-sunbeam-sweep {
+  animation: daySunbeamSweep 9.5s ease-in-out infinite;
+}
+
+.day-shooting-star {
+  animation: dayShootingStar 7.5s ease-out infinite;
+}
+
+.day-bunting-sway {
+  animation: dayBuntingSway 4.8s ease-in-out infinite;
+  transform-origin: top center;
+}
+
+.festive-toast-enter {
+  animation: festiveToastEnter 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 /* User-triggered pause control persisted in localStorage (0 DB queries) */
+html[data-motion-paused="true"] .day-sunbeam-sweep,
+html[data-motion-paused="true"] .day-shooting-star,
+html[data-motion-paused="true"] .day-bunting-sway,
 html[data-motion-paused="true"] .day-anim-flag,
 html[data-motion-paused="true"] .day-anim-float,
 html[data-motion-paused="true"] .day-anim-sun,
@@ -2502,6 +2573,10 @@ html[data-motion-paused="true"] .login-season-shimmer {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .day-sunbeam-sweep,
+  .day-shooting-star,
+  .day-bunting-sway,
+  .festive-toast-enter,
   .day-anim-flag,
   .day-anim-float,
   .day-anim-sun,
