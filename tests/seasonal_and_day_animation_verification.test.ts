@@ -105,6 +105,7 @@ function run() {
     'src/components/LoginSeasonalAtmosphere.tsx',
     'src/components/FestiveCanvasEngine.tsx',
     'src/components/PreLoginSplash.tsx',
+    'src/components/VectorPeopleScene.tsx',
   ];
   for (const rel of zeroDbFiles) {
     const src = fs.readFileSync(path.join(projectRoot, rel), 'utf8');
@@ -131,7 +132,31 @@ function run() {
   check('3.12 LoginScreen.tsx menerapkan sipjam-brand-emblem & sipjam-brand-wordmark', loginSrc.includes('sipjam-brand-emblem') && loginSrc.includes('sipjam-brand-wordmark'));
 
   const splashSrc = fs.readFileSync(path.join(projectRoot, 'src/components/PreLoginSplash.tsx'), 'utf8');
-  check('3.13 PreLoginSplash.tsx adaptif SKB & waktu WITA dengan animasi start awal', splashSrc.includes('resolveLoginSeasonalTheme') && splashSrc.includes('splash-logo-reveal') && splashSrc.includes('splash-ring-pulse') && splashSrc.includes('sipjam-brand-emblem'));
+  check('3.13 PreLoginSplash.tsx adaptif SKB & waktu WITA dengan VectorPeopleScene', splashSrc.includes('resolveLoginSeasonalTheme') && splashSrc.includes('splash-logo-reveal') && splashSrc.includes('splash-ring-pulse') && splashSrc.includes('VectorPeopleScene'));
+
+  const vectorSrc = fs.readFileSync(path.join(projectRoot, 'src/components/VectorPeopleScene.tsx'), 'utf8');
+  const allVectorScenes = [
+    'idul_fitri',
+    'ramadan',
+    'idul_adha',
+    'tahun_baru_islam',
+    'maulid_isra',
+    'natal',
+    'paskah',
+    'nyepi',
+    'waisak',
+    'imlek',
+    'kemerdekaan',
+    'tahun_baru',
+    'pendidikan_nasional',
+    'nasional_lainnya',
+    "timeMood === 'pagi'",
+    "timeMood === 'siang'",
+    "timeMood === 'sore'",
+    "timeMood === 'malam'",
+  ];
+  check('3.14 VectorPeopleScene mencakup seluruh 14 perayaan SKB & 4 aktivitas waktu WITA', allVectorScenes.every((k) => vectorSrc.includes(k)));
+  check('3.15 VectorPeopleScene terpasang di LoginScreen & DashboardDayAtmosphere', loginSrc.includes('VectorPeopleScene') && dayAtmSrc.includes('VectorPeopleScene'));
 
   console.log(`\nSummary: ${passed} passed, ${failed} failed\n`);
   if (failed > 0) process.exit(1);

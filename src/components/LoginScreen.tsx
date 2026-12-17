@@ -7,9 +7,10 @@ import showToast from '@/lib/toast';
 import { AppUser } from '@/types/user';
 import { getWitaDateLong, getWitaDateStr, getWitaGreeting, getWitaTimeStr } from '@/lib/wita';
 import { getGoogleDriveThumbnailUrl } from '@/lib/imageUrl';
-import { LoginSignatureBadge, LoginSignatureScene, type LoginTimeMood } from './LoginSignatureScene';
+import { LoginSignatureBadge, type LoginTimeMood } from './LoginSignatureScene';
 import { resolveLoginSeasonalTheme, type LoginSeasonalTheme } from '@/lib/loginSeasonalTheme';
 import { LoginSeasonalBannerDecor, LoginSeasonalPill } from './LoginSeasonalAtmosphere';
+import VectorPeopleScene, { type VectorTimeMood } from './VectorPeopleScene';
 
 const DEFAULT_SCHOOL_BG = '/images/school-campus-bg.jpg';
 const WEATHER_CACHE_KEY = 'sipjam_weather_cache_v1';
@@ -381,7 +382,12 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
                       Kelola presensi gerbang pagi, pencatatan jurnal kelas, koordinasi piket, layanan BK, hingga e-rapor dalam satu ruang kerja terpadu.
                     </p>
                   </div>
-                  <LoginSignatureScene timeMood={loginTimeMood} />
+                  <VectorPeopleScene
+                    seasonalId={seasonalTheme?.id || null}
+                    timeMood={(loginTimeMood === 'morning' ? 'pagi' : loginTimeMood === 'day' ? 'siang' : loginTimeMood === 'sunset' ? 'sore' : 'malam') as VectorTimeMood}
+                    size="login"
+                    title={seasonalTheme ? seasonalTheme.title : 'Aktivitas Harian SIPJAM'}
+                  />
                 </div>
 
                 {/* Subtle Framed Campus Atmosphere Strip */}
@@ -441,7 +447,12 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
                 </p>
               </div>
               <div className="relative z-10 shrink-0">
-                <LoginSignatureScene timeMood={loginTimeMood} compact />
+                <VectorPeopleScene
+                  seasonalId={seasonalTheme?.id || null}
+                  timeMood={(loginTimeMood === 'morning' ? 'pagi' : loginTimeMood === 'day' ? 'siang' : loginTimeMood === 'sunset' ? 'sore' : 'malam') as VectorTimeMood}
+                  size="compact"
+                  title={seasonalTheme ? seasonalTheme.title : 'Aktivitas Harian SIPJAM'}
+                />
               </div>
             </div>
             <div

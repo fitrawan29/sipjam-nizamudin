@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { getWitaDateStr, getWitaTimeStr } from '@/lib/wita';
 import { resolveLoginSeasonalTheme, type LoginSeasonalTheme } from '@/lib/loginSeasonalTheme';
 import { LoginSeasonalBannerDecor, LoginSeasonalPill } from './LoginSeasonalAtmosphere';
+import VectorPeopleScene from './VectorPeopleScene';
 
 interface PreLoginSplashProps {
   onFinish: () => void;
@@ -148,8 +149,18 @@ export default function PreLoginSplash({ onFinish, durationMs = 1800 }: PreLogin
           {'Sistem Informasi Presensi & Jurnal Mengajar'}
         </p>
 
+        {/* Panggung Vektor Kegiatan Orang (Perayaan SKB / Aktivitas Pagi-Siang-Sore-Malam) */}
+        <div className="mt-4 sm:mt-5 fade-in">
+          <VectorPeopleScene
+            seasonalId={seasonalTheme?.id || null}
+            timeMood={timeMood}
+            size="splash"
+            title={seasonalTheme ? seasonalTheme.title : timeMeta.badge}
+          />
+        </div>
+
         {/* Theme-Synced Progress Track */}
-        <div className="w-48 sm:w-56 neu-inset rounded-full h-2 p-0.5 overflow-hidden mt-6 sm:mt-7">
+        <div className="w-48 sm:w-56 neu-inset rounded-full h-2 p-0.5 overflow-hidden mt-5 sm:mt-6">
           <div
             className="splash-progress-fill h-full rounded-full transition-all duration-300 ease-out"
             style={{ width: `${progress}%` }}
