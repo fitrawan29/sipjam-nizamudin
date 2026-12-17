@@ -992,12 +992,12 @@ export default function AppScreen({
       {/* Brand Header */}
       <div className={`flex items-center pb-4 mb-3 border-b border-slate-200/80 dark:border-slate-800 ${isCollapsed ? 'justify-center' : 'justify-between'}`}>
         <div className={`flex items-center gap-2.5 min-w-0 ${isCollapsed ? 'justify-center' : ''}`}>
-          <div className="w-9 h-9 bg-gradient-to-br from-[#1D4ED8] to-[#2563EB] rounded-xl flex items-center justify-center text-white shadow-xs font-bold shrink-0">
+          <div className="sipjam-brand-emblem w-9 h-9 bg-gradient-to-br from-[#1D4ED8] to-[#2563EB] rounded-xl flex items-center justify-center text-white shadow-xs font-bold shrink-0">
             <i className={`fa-solid ${isSuperadmin ? 'fa-crown' : isDinas ? 'fa-building-columns' : 'fa-graduation-cap'} text-sm`}></i>
           </div>
           {!isCollapsed && (
             <div className="min-w-0">
-              <span className="font-extrabold text-[17px] text-[#2563EB] dark:text-blue-400 tracking-tight block leading-none truncate">
+              <span className="sipjam-brand-wordmark font-extrabold text-[17px] text-[#2563EB] dark:text-blue-400 tracking-tight block leading-none truncate">
                 {isSuperadmin ? 'SIPJAM.' : isDinas ? 'SIPJAM.' : 'SIPJAM.'}
               </span>
               <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block truncate max-w-[155px] mt-1">

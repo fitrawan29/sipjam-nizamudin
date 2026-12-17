@@ -104,6 +104,7 @@ function run() {
     'src/components/GlobalSeasonalAtmosphere.tsx',
     'src/components/LoginSeasonalAtmosphere.tsx',
     'src/components/FestiveCanvasEngine.tsx',
+    'src/components/PreLoginSplash.tsx',
   ];
   for (const rel of zeroDbFiles) {
     const src = fs.readFileSync(path.join(projectRoot, rel), 'utf8');
@@ -124,7 +125,13 @@ function run() {
   check('3.10 globals.css mendefinisikan skin data-time-mood, data-festive-skin, ribbon, menu & tombol', cssSrc.includes('html[data-time-mood="pagi"]') && cssSrc.includes('html[data-time-mood="malam"]') && cssSrc.includes('html[data-festive-skin="natal"]') && cssSrc.includes('.festive-top-ribbon') && cssSrc.includes('[data-festive-ribbon]') && cssSrc.includes('--festive-accent') && cssSrc.includes('--festive-btn-bg') && cssSrc.includes('[data-nav-item="sidebar"][data-nav-active="true"]'));
 
   const appScreenSrc = fs.readFileSync(path.join(projectRoot, 'src/components/AppScreen.tsx'), 'utf8');
-  check('3.11 AppScreen.tsx menandai tombol sidebar & bottom nav dengan data-nav-item/data-nav-active', appScreenSrc.includes('data-nav-item="sidebar"') && appScreenSrc.includes('data-nav-item="bottom"') && appScreenSrc.includes('data-nav-active'));
+  check('3.11 AppScreen.tsx menandai tombol sidebar, bottom nav, dan logo SIPJAM', appScreenSrc.includes('data-nav-item="sidebar"') && appScreenSrc.includes('data-nav-item="bottom"') && appScreenSrc.includes('data-nav-active') && appScreenSrc.includes('sipjam-brand-emblem') && appScreenSrc.includes('sipjam-brand-wordmark'));
+
+  const loginSrc = fs.readFileSync(path.join(projectRoot, 'src/components/LoginScreen.tsx'), 'utf8');
+  check('3.12 LoginScreen.tsx menerapkan sipjam-brand-emblem & sipjam-brand-wordmark', loginSrc.includes('sipjam-brand-emblem') && loginSrc.includes('sipjam-brand-wordmark'));
+
+  const splashSrc = fs.readFileSync(path.join(projectRoot, 'src/components/PreLoginSplash.tsx'), 'utf8');
+  check('3.13 PreLoginSplash.tsx adaptif SKB & waktu WITA dengan animasi start awal', splashSrc.includes('resolveLoginSeasonalTheme') && splashSrc.includes('splash-logo-reveal') && splashSrc.includes('splash-ring-pulse') && splashSrc.includes('sipjam-brand-emblem'));
 
   console.log(`\nSummary: ${passed} passed, ${failed} failed\n`);
   if (failed > 0) process.exit(1);

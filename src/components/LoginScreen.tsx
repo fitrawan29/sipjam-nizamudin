@@ -313,11 +313,11 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
       {/* Clean Institutional Top Bar (Verval PTK Style) */}
       <header className="relative z-10 w-full h-14 sm:h-16 bg-white/95 dark:bg-slate-900/95 border-b border-slate-200/90 dark:border-slate-800 px-3.5 sm:px-6 lg:px-8 flex items-center justify-between gap-2.5 sm:gap-3 shrink-0 backdrop-blur-xs">
         <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
-          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-[#1D4ED8] to-[#2563EB] flex items-center justify-center text-white shadow-xs shrink-0">
+          <div className="sipjam-brand-emblem w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-[#1D4ED8] to-[#2563EB] flex items-center justify-center text-white shadow-xs shrink-0">
             <i className="fa-solid fa-graduation-cap text-xs sm:text-sm"></i>
           </div>
           <div className="min-w-0">
-            <span className="font-extrabold text-[15px] sm:text-[17px] text-[#2563EB] dark:text-blue-400 tracking-tight block leading-none">
+            <span className="sipjam-brand-wordmark font-extrabold text-[15px] sm:text-[17px] text-[#2563EB] dark:text-blue-400 tracking-tight block leading-none">
               SIPJAM.
             </span>
             <span className="text-[10px] sm:text-[11px] font-medium text-slate-500 dark:text-slate-400 block truncate mt-0.5">
@@ -450,7 +450,7 @@ export default function LoginScreen({ onLoginSuccess }: { onLoginSuccess: (user:
             >
               <div className="text-center mb-4 sm:mb-5">
                 <div className="neu-card w-14 h-14 sm:w-16 sm:h-16 xl:w-20 xl:h-20 rounded-2xl flex items-center justify-center mx-auto mb-2.5 sm:mb-3.5 p-1.5 sm:p-2 login-weather-float">
-                  <div className="w-full h-full rounded-xl bg-gradient-to-br from-[#1D4ED8] to-[#2563EB] flex items-center justify-center shadow-inner login-emblem-glow">
+                  <div className="sipjam-brand-emblem w-full h-full rounded-xl bg-gradient-to-br from-[#1D4ED8] to-[#2563EB] flex items-center justify-center shadow-inner login-emblem-glow relative">
                     <i className="fa-solid fa-graduation-cap text-xl sm:text-2xl xl:text-3xl text-white"></i>
                   </div>
                 </div>

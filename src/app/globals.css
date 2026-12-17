@@ -2901,6 +2901,80 @@ html[data-time-mood]:not([data-motion-paused="true"]) .clay-btn:active {
   transform: scale(0.98);
 }
 
+/* Logo SIPJAM & Animasi Start Awal (PreLoginSplash) adaptif tema SKB & Waktu WITA */
+@keyframes splashLogoReveal {
+  0% {
+    transform: scale(0.84) translateY(8px);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes splashRingPulse {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.55;
+  }
+  70% {
+    transform: scale(1.14);
+    opacity: 0.08;
+  }
+  100% {
+    transform: scale(1.18);
+    opacity: 0;
+  }
+}
+
+.splash-logo-reveal {
+  animation: splashLogoReveal 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.splash-ring-pulse {
+  animation: splashRingPulse 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+html[data-time-mood]:not([data-motion-paused="true"]) .sipjam-brand-emblem {
+  background-image: var(--festive-btn-bg) !important;
+  transition: transform 0.2s var(--neu-ease), filter 0.2s ease, box-shadow 0.2s ease;
+}
+@media (hover: hover) {
+  html[data-time-mood]:not([data-motion-paused="true"]) .sipjam-brand-emblem:hover {
+    transform: scale(1.04);
+    filter: brightness(1.06);
+  }
+}
+
+html[data-time-mood]:not([data-motion-paused="true"]) .sipjam-brand-wordmark {
+  color: var(--festive-accent) !important;
+  transition: color 0.25s ease;
+}
+
+html[data-time-mood]:not([data-motion-paused="true"]) .splash-progress-fill {
+  background-image: var(--festive-ribbon) !important;
+  background-size: 200% 100%;
+  animation: festiveRibbonShift 3.5s linear infinite;
+}
+
+html[data-time-mood]:not([data-motion-paused="true"]) .splash-canvas {
+  background-image: var(--festive-body-wash);
+}
+
+html[data-motion-paused="true"] .splash-logo-reveal,
+html[data-motion-paused="true"] .splash-ring-pulse,
+html[data-motion-paused="true"] .splash-progress-fill {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splash-logo-reveal,
+  .splash-ring-pulse {
+    animation: none !important;
+  }
+}
+
 /* Netralisasi total saat ujian siswa aktif */
 body:has(#student-exam-container) {
   background-image: none !important;
