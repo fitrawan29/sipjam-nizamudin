@@ -15,6 +15,8 @@ export interface ThemeContextType {
   setThemePreference: (pref: ThemePreference) => void;
   uiPreset: UiPreset;
   setUiPreset: (preset: UiPreset) => void;
+  liteMode: boolean;
+  setLiteMode: (enabled: boolean) => void;
 }
 
 const VALID_PRESETS: UiPreset[] = ['bento-clean', 'warm-paper', 'glass-teal', 'neu-classic'];
@@ -52,6 +54,8 @@ const ThemeContext = createContext<ThemeContextType>({
   setThemePreference: () => {},
   uiPreset: 'bento-clean',
   setUiPreset: () => {},
+  liteMode: false,
+  setLiteMode: () => {},
 });
 
 export function ThemeProvider({
@@ -66,6 +70,7 @@ export function ThemeProvider({
   const [themePreference, setThemePreferenceState] = useState<ThemePreference>('auto');
   const [theme, setThemeState] = useState<Theme>(defaultTheme);
   const [uiPreset, setUiPresetState] = useState<UiPreset>(defaultPreset);
+  const [liteMode, setLiteModeState] = useState<boolean>(false);
 
   useEffect(() => {
     const savedTheme = localStorage.getItem('sipjam_theme');
@@ -84,6 +89,10 @@ export function ThemeProvider({
     const activePreset = savedPreset && VALID_PRESETS.includes(savedPreset) ? savedPreset : defaultPreset;
     setUiPresetState(activePreset);
     document.documentElement.dataset.uiPreset = activePreset;
+
+    const savedLite = localStorage.getItem('sipjam_lite_mode') === 'true';
+    setLiteModeState(savedLite);
+    document.documentElement.dataset.liteMode = savedLite ? 'true' : 'false';
   }, [defaultPreset]);
 
   useEffect(() => {
@@ -112,6 +121,16 @@ export function ThemeProvider({
     setUiPresetState(nextPreset);
     document.documentElement.dataset.uiPreset = nextPreset;
     localStorage.setItem('sipjam_ui_preset', nextPreset);
+  };
+
+  const setLiteMode = (enabled: boolean) => {
+    setLiteModeState(enabled);
+    if (typeof document !== 'undefined') {
+      document.documentElement.dataset.liteMode = enabled ? 'true' : 'false';
+    }
+    try {
+      localStorage.setItem('sipjam_lite_mode', enabled ? 'true' : 'false');
+    } catch (_) {}
   };
 
   const setThemePreference = (nextPref: ThemePreference) => {
@@ -147,6 +166,8 @@ export function ThemeProvider({
         setThemePreference,
         uiPreset,
         setUiPreset,
+        liteMode,
+        setLiteMode,
       }}
     >
       {children}

@@ -49,6 +49,7 @@ import { renderUserAvatar } from '@/lib/avatars';
 import { AppUser } from '@/types/user';
 import { resolveDashboardDayTheme } from '@/lib/dashboardDayTheme';
 import { DashboardDayBackdrop, DashboardDayBadge, DashboardDayCharacterScene, DashboardDayIcon } from './DashboardDayAtmosphere';
+import ClaySkeleton from './ClaySkeleton';
 
 interface TeacherStatusRow {
   id: string;
@@ -1314,6 +1315,41 @@ export default function HomeViewAdmin({
         </div>
       </div>
 
+      {/* Action Center "Hari Ini" Admin (0 extra DB queries — derived from live matrix KPIs) */}
+      {!holidayInfo?.isHoliday && belumLengkapCount > 0 && (
+        <div className="portal-card p-3 sm:p-4 border-l-4 border-l-blue-600 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-500/15 text-blue-600 dark:text-blue-400 flex items-center justify-center text-xs shrink-0">
+              <i className="fa-solid fa-list-check"></i>
+            </span>
+            <div className="min-w-0">
+              <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100">
+                Action Center Hari Ini
+              </h3>
+              <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate">
+                {belumLengkapCount} guru belum melengkapi tugas harian · {adminKPIs.sudahDatang}/{adminKPIs.wajibDatang} sudah presensi datang
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setView('view-admin-verif')}
+              className="neu-btn px-3 py-1.5 rounded-xl text-xs font-bold text-blue-700 dark:text-blue-300 cursor-pointer"
+            >
+              Verifikasi
+            </button>
+            <button
+              type="button"
+              onClick={() => setView('view-admin-rekap')}
+              className="neu-btn px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer"
+            >
+              Lihat Rekap
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="space-y-3 sm:space-y-5">
         {/* Section Header: Ikhtisar data + Perbarui */}
         <div className="flex items-center justify-between gap-2">
@@ -1786,10 +1822,7 @@ export default function HomeViewAdmin({
 
             {/* Matrix Table / List */}
             {adminLoading && matrixList.length === 0 ? (
-              <div className="text-center py-12 text-xs text-[#475569] dark:text-[#94A3B8]">
-                <i className="fa-solid fa-circle-notch fa-spin mr-2 text-base text-[#0F766E] dark:text-teal-400"></i>
-                Memuat data matriks status guru...
-              </div>
+              <ClaySkeleton variant="table-rows" count={5} className="my-2" />
             ) : filteredMatrix.length === 0 ? (
               <div className="text-center py-10 px-4 neu-inset rounded-2xl my-2">
                 <i className="fa-solid fa-clipboard-user text-2xl text-[#475569] dark:text-[#94A3B8] mb-2"></i>

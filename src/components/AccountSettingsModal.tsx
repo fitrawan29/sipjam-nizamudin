@@ -5,6 +5,8 @@ import { supabase, masterSupabase } from '@/lib/supabaseClient';
 import { showToast } from '@/lib/toast';
 import { AVATAR_LIST, AvatarCategory, renderUserAvatar } from '@/lib/avatars';
 import { normalizeName, isForbiddenName, isDummyOrTestString } from '@/lib/dataIntegrityGuard';
+import { useTheme } from '@/context/ThemeContext';
+import { invalidateSchoolDataCache } from '@/lib/schoolDataCache';
 
 const AVATAR_CATEGORY_TABS: { id: 'all' | AvatarCategory; label: string }[] = [
   { id: 'all', label: 'Semua (50)' },
@@ -27,6 +29,7 @@ export default function AccountSettingsModal({
   user,
   onUserUpdated
 }: AccountSettingsModalProps) {
+  const { liteMode, setLiteMode } = useTheme();
   const [selectedAvatar, setSelectedAvatar] = useState<string>(user?.avatar || 'avatar_1');
   const [avatarCategory, setAvatarCategory] = useState<'all' | AvatarCategory>('all');
   const [nama, setNama] = useState<string>(user?.nama || '');
@@ -494,6 +497,65 @@ export default function AccountSettingsModal({
                 </div>
               </div>
             )}
+          </div>
+
+          {/* Performa & Cache Lokal */}
+          <div className="pt-3 border-t border-slate-200 dark:border-slate-700/80 space-y-2.5">
+            <p className="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+              <i className="fa-solid fa-gauge-high text-teal-600 dark:text-teal-400"></i>
+              Performa &amp; Cache Lokal
+            </p>
+            <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-slate-800 dark:text-slate-100">Mode Hemat Daya (Ringan)</p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Matikan animasi kanvas &amp; latar atmosfer untuk performa lebih mulus di HP
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={liteMode}
+                onClick={() => {
+                  setLiteMode(!liteMode);
+                  showToast(
+                    !liteMode ? 'Mode Hemat Daya Aktif' : 'Mode Hemat Daya Nonaktif',
+                    !liteMode ? 'Animasi latar berat dimatikan.' : 'Animasi latar diaktifkan kembali.',
+                    'success'
+                  );
+                }}
+                className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
+                  liteMode ? 'bg-teal-600' : 'bg-slate-300 dark:bg-slate-600'
+                }`}
+              >
+                <span
+                  className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+                    liteMode ? 'translate-x-6' : 'translate-x-1'
+                  }`}
+                />
+              </button>
+            </div>
+            <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-slate-800 dark:text-slate-100">Cache Data Master Lokal</p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Data sekolah disimpan lokal agar hemat kuota; segarkan jika ada perubahan terbaru
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  invalidateSchoolDataCache();
+                  if (typeof window !== 'undefined') {
+                    window.dispatchEvent(new CustomEvent('sipjam:config_updated', { detail: { manualRefresh: true } }));
+                  }
+                  showToast('Cache Disegarkan', 'Data master lokal akan dimuat ulang dari server.', 'success');
+                }}
+                className="neu-btn px-3 py-1.5 rounded-xl text-[11px] font-bold text-teal-700 dark:text-teal-300 shrink-0 cursor-pointer"
+              >
+                <i className="fa-solid fa-rotate mr-1"></i> Sinkronkan
+              </button>
+            </div>
           </div>
 
           {/* Footer Actions */}

@@ -5,6 +5,7 @@ import { getWitaDateStr, getWitaTimeStr } from '@/lib/wita';
 import { resolveLoginSeasonalTheme, type LoginSeasonalTheme } from '@/lib/loginSeasonalTheme';
 import { LoginSeasonalBackdrop, LoginSeasonalPill } from './LoginSeasonalAtmosphere';
 import FestiveCanvasEngine, { type TimeMoodId } from './FestiveCanvasEngine';
+import { useTheme } from '@/context/ThemeContext';
 
 export type MotionIntensityMode = 'meriah' | 'halus' | 'jeda';
 
@@ -60,6 +61,7 @@ function nextMotionMode(current: MotionIntensityMode): MotionIntensityMode {
  * 5. Menyediakan kontrol 3-mode (Meriah -> Halus -> Jeda) di localStorage setiap hari
  */
 export default function GlobalSeasonalAtmosphere() {
+  const { liteMode } = useTheme();
   const [mounted, setMounted] = useState(false);
   const [theme, setTheme] = useState<LoginSeasonalTheme | null>(null);
   const [timeMood, setTimeMood] = useState<TimeMoodId>('pagi');
@@ -139,6 +141,8 @@ export default function GlobalSeasonalAtmosphere() {
       : mode === 'halus'
       ? `Suasana ${contextLabel} mode halus · Klik untuk Jeda`
       : `Animasi dijeda · Klik untuk aktifkan mode Meriah`;
+
+  if (liteMode) return null;
 
   return (
     <>

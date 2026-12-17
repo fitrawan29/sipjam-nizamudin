@@ -4,6 +4,7 @@ import React from 'react';
 import type { DashboardDayTheme } from '@/lib/dashboardDayTheme';
 import { LoginSeasonalBannerDecor, LoginSeasonalPill } from './LoginSeasonalAtmosphere';
 import VectorPeopleScene from './VectorPeopleScene';
+import { useTheme } from '@/context/ThemeContext';
 
 /**
  * Pure Presentational Dashboard Day Atmosphere & Moving Human Vector Characters
@@ -239,6 +240,8 @@ export function DashboardDayBadge({ theme }: { theme: DashboardDayTheme }) {
 }
 
 export function DashboardDayBackdrop({ theme }: { theme: DashboardDayTheme }) {
+  const { liteMode } = useTheme();
+  if (liteMode) return null;
   const isNight = theme.shiftId === 'malam';
   const isSunset = theme.shiftId === 'sore';
   const isPulang = theme.shiftId === 'pulang';
@@ -325,6 +328,8 @@ export function DashboardDayBackdrop({ theme }: { theme: DashboardDayTheme }) {
  * - Pada jam transisi (Sore, Absen Pulang, Malam): menampilkan adegan shift kontekstual.
  */
 export function DashboardDayCharacterScene({ theme }: { theme: DashboardDayTheme }) {
+  const { liteMode } = useTheme();
+  if (liteMode) return null;
   // Prioritaskan adegan vektor orang merayakan Hari Besar SKB / Peringatan saat hari tersebut aktif
   if (theme.seasonalTheme) {
     const mappedMood =

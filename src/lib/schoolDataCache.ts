@@ -67,16 +67,34 @@ export async function fetchWithCache<T>(
   key: string,
   ttlMs: number,
   fetcher: () => Promise<T>,
-  options?: { forceFresh?: boolean; persistSession?: boolean }
+  options?: { forceFresh?: boolean; persistSession?: boolean; persistLocal?: boolean }
 ): Promise<T> {
   const now = Date.now();
   const forceFresh = Boolean(options?.forceFresh);
+  const persistLocal = Boolean(options?.persistLocal);
   const persistSession = options?.persistSession !== false;
 
   if (!forceFresh) {
     const mem = memoryCache.get(key);
     if (mem && mem.expiresAt > now) {
       return mem.data as T;
+    }
+
+    if (persistLocal && isRealBrowserStorageAvailable()) {
+      const localStore = getPersistentStorage();
+      if (localStore) {
+        try {
+          const raw = localStore.getItem(`${STORAGE_PREFIX}${key}`);
+          if (raw) {
+            const parsed = JSON.parse(raw) as CacheEntry<T>;
+            if (parsed && parsed.expiresAt > now) {
+              memoryCache.set(key, parsed);
+              return parsed.data;
+            }
+            localStore.removeItem(`${STORAGE_PREFIX}${key}`);
+          }
+        } catch (_) {}
+      }
     }
 
     if (persistSession && isRealBrowserStorageAvailable()) {
@@ -104,12 +122,16 @@ export async function fetchWithCache<T>(
       const data = await fetcher();
       const entry: CacheEntry<T> = { data, expiresAt: Date.now() + ttlMs };
       memoryCache.set(key, entry);
-      if (persistSession && isRealBrowserStorageAvailable()) {
+      if ((persistLocal || persistSession) && isRealBrowserStorageAvailable()) {
         try {
           const serialized = JSON.stringify(entry);
-          // Avoid blowing sessionStorage quota on oversized payloads
+          // Avoid blowing browser storage quota on oversized payloads
           if (serialized.length < 250_000) {
-            window.sessionStorage.setItem(`${STORAGE_PREFIX}${key}`, serialized);
+            if (persistLocal) {
+              getPersistentStorage()?.setItem(`${STORAGE_PREFIX}${key}`, serialized);
+            } else if (persistSession) {
+              window.sessionStorage.setItem(`${STORAGE_PREFIX}${key}`, serialized);
+            }
           }
         } catch (_) {}
       }
@@ -130,17 +152,24 @@ export function invalidateSchoolDataCache(keySubstring?: string): void {
     }
   }
   if (isRealBrowserStorageAvailable()) {
-    try {
-      for (let i = window.sessionStorage.length - 1; i >= 0; i--) {
-        const storageKey = window.sessionStorage.key(i);
-        if (!storageKey || !storageKey.startsWith(STORAGE_PREFIX)) continue;
-        const innerKey = storageKey.slice(STORAGE_PREFIX.length);
-        if (innerKey.startsWith('unavail_')) continue;
-        if (!keySubstring || innerKey.includes(keySubstring)) {
-          window.sessionStorage.removeItem(storageKey);
+    const stores: Storage[] = [window.sessionStorage];
+    const localStore = getPersistentStorage();
+    if (localStore && localStore !== window.sessionStorage) {
+      stores.push(localStore);
+    }
+    for (const store of stores) {
+      try {
+        for (let i = store.length - 1; i >= 0; i--) {
+          const storageKey = store.key(i);
+          if (!storageKey || !storageKey.startsWith(STORAGE_PREFIX)) continue;
+          const innerKey = storageKey.slice(STORAGE_PREFIX.length);
+          if (innerKey.startsWith('unavail_')) continue;
+          if (!keySubstring || innerKey.includes(keySubstring)) {
+            store.removeItem(storageKey);
+          }
         }
-      }
-    } catch (_) {}
+      } catch (_) {}
+    }
   }
 }
 
@@ -162,6 +191,7 @@ if (typeof window !== 'undefined') {
 const TTL_5M = 15 * 60 * 1000;
 const TTL_10M = 30 * 60 * 1000;
 const TTL_3M = 10 * 60 * 1000;
+const TTL_LOCAL_MASTER = 4 * 60 * 60 * 1000; // 4 hours in localStorage; invalidated immediately on Realtime/mutation events
 
 export async function getCachedPengaturan(
   sekolahId?: string | null,
@@ -170,7 +200,7 @@ export async function getCachedPengaturan(
   const sid = sekolahId || 'global';
   return fetchWithCache(
     `pengaturan:${sid}`,
-    TTL_5M,
+    TTL_LOCAL_MASTER,
     async () => {
       let query = supabase
         .from('pengaturan')
@@ -187,7 +217,7 @@ export async function getCachedPengaturan(
       }
       return data || [];
     },
-    options
+    { ...options, persistLocal: true }
   );
 }
 
@@ -198,7 +228,7 @@ export async function getCachedSekolahProfile(
   if (!sekolahId) return null;
   return fetchWithCache(
     `sekolah:${sekolahId}`,
-    TTL_10M,
+    TTL_LOCAL_MASTER,
     async () => {
       const { data } = await supabase
         .from('sekolah')
@@ -207,7 +237,7 @@ export async function getCachedSekolahProfile(
         .maybeSingle();
       return data || null;
     },
-    options
+    { ...options, persistLocal: true }
   );
 }
 
@@ -219,7 +249,7 @@ export async function getCachedDataGuru(
   try {
     return await fetchWithCache(
       `data_guru:${sid}`,
-      TTL_5M,
+      TTL_LOCAL_MASTER,
       async () => {
         let query = supabase
           .from('data_guru')
@@ -244,7 +274,7 @@ export async function getCachedDataGuru(
         }
         return data || [];
       },
-      options
+      { ...options, persistLocal: true }
     );
   } catch (err) {
     console.warn('[schoolDataCache] Failed fetching data_guru (not cached):', err);
@@ -260,7 +290,7 @@ export async function getCachedJadwalPelajaran(
   try {
     return await fetchWithCache(
       `jadwal_pelajaran:${sid}`,
-      TTL_5M,
+      TTL_LOCAL_MASTER,
       async () => {
         let query = supabase
           .from('jadwal_pelajaran')
@@ -285,7 +315,7 @@ export async function getCachedJadwalPelajaran(
         }
         return data || [];
       },
-      options
+      { ...options, persistLocal: true }
     );
   } catch (err) {
     console.warn('[schoolDataCache] Failed fetching jadwal_pelajaran (not cached):', err);
@@ -301,7 +331,7 @@ export async function getCachedKalenderToday(
   const sid = sekolahId || 'global';
   return fetchWithCache(
     `kalender:${sid}:${todayStr}`,
-    TTL_10M,
+    TTL_LOCAL_MASTER,
     async () => {
       let query = supabase
         .from('kalender_pendidikan')
@@ -326,7 +356,7 @@ export async function getCachedKalenderToday(
       }
       return (data || []).filter((row: any) => isCalendarRowCoveringDate(row, todayStr));
     },
-    options
+    { ...options, persistLocal: true }
   );
 }
 
@@ -423,7 +453,7 @@ export async function getCachedWaliKelas(
   try {
     return await fetchWithCache(
       `wali_kelas:${sid}`,
-      TTL_10M,
+      TTL_LOCAL_MASTER,
       async () => {
         let query = supabase
           .from('wali_kelas')
@@ -444,7 +474,7 @@ export async function getCachedWaliKelas(
         }
         return data || [];
       },
-      options
+      { ...options, persistLocal: true }
     );
   } catch (err) {
     console.warn('[schoolDataCache] Failed fetching wali_kelas (not cached):', err);

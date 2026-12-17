@@ -17,6 +17,7 @@ import { formatKepalaSekolahLabel } from '@/utils/textUtils';
 import { filterStudentsBySubject } from '@/lib/agamaFilter';
 import { resolveKodeMapel } from '@/lib/mapelResolver';
 import { fetchPresensiSiswaRange, PRESENSI_SISWA_SELECT_COLS } from '@/lib/qrSiswa';
+import { evaluateStudentEws, buildStudentEwsWhatsAppUrl } from '@/lib/studentEws';
 
 export interface RekapSiswaViewProps {
   user: any; 
@@ -1861,6 +1862,70 @@ export default function RekapSiswaView({
                           <div className="text-base sm:text-lg font-black font-num text-[#0F172A] dark:text-[#F1F5F9]">{totalBolos}</div>
                       </div>
                   </div>
+
+                  {/* Early Warning System (EWS) Kehadiran Siswa — client-side, 0 extra DB queries */}
+                  {(() => {
+                    const ewsAlerts = evaluateStudentEws(rekapData);
+                    if (ewsAlerts.length === 0) return null;
+                    const periodLabel = startDate && endDate ? `${startDate} s.d. ${endDate}` : 'Periode berjalan';
+                    return (
+                      <div className="no-print portal-card border border-rose-200/80 dark:border-rose-500/30 bg-rose-50/60 dark:bg-rose-950/20 p-3 sm:p-4 space-y-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span className="w-7 h-7 rounded-lg bg-rose-100 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400 flex items-center justify-center text-xs shrink-0">
+                              <i className="fa-solid fa-triangle-exclamation"></i>
+                            </span>
+                            <div>
+                              <h4 className="text-xs sm:text-sm font-bold text-rose-900 dark:text-rose-200">
+                                Early Warning System (EWS) · {ewsAlerts.length} Siswa Perlu Perhatian
+                              </h4>
+                              <p className="text-[11px] text-rose-700/80 dark:text-rose-300/80">
+                                Ambang batas: Alpa ≥ 3x, Bolos ≥ 2x, atau Terlambat ≥ 4x
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-56 overflow-y-auto pr-1">
+                          {ewsAlerts.map((alert, idx) => (
+                            <div
+                              key={`${alert.nisn || alert.nama}-${idx}`}
+                              className="flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-white/85 dark:bg-slate-900/70 border border-rose-200/60 dark:border-rose-800/40"
+                            >
+                              <div className="min-w-0">
+                                <p className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
+                                  {alert.nama}
+                                </p>
+                                <div className="flex flex-wrap items-center gap-1 mt-0.5">
+                                  {alert.reasons.map((r) => (
+                                    <span
+                                      key={r}
+                                      className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                                        alert.severity === 'critical'
+                                          ? 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300'
+                                          : 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300'
+                                      }`}
+                                    >
+                                      {r}
+                                    </span>
+                                  ))}
+                                </div>
+                              </div>
+                              <a
+                                href={buildStudentEwsWhatsAppUrl(alert, periodLabel, user?.sekolah_nama || 'Sekolah')}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shrink-0 transition-colors"
+                                title="Hubungi Orang Tua via WhatsApp"
+                              >
+                                <i className="fa-brands fa-whatsapp text-xs"></i>
+                                <span>WA Ortu</span>
+                              </a>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })()}
 
                   {/* Student search input & Orientation Toolbar */}
                   <div className="flex flex-wrap items-center justify-between gap-3 no-print">

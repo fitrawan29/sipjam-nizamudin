@@ -31,6 +31,7 @@ const KolaborasiOrtuView = dynamic(() => import('./KolaborasiOrtuView'));
 import ClayCard from './ClayCard';
 import ClayButton from './ClayButton';
 import AccountSettingsModal from './AccountSettingsModal';
+import QuickCommandPalette from './QuickCommandPalette';
 import { renderUserAvatar } from '@/lib/avatars';
 import PWAInstallPrompt from './PWAInstallPrompt';
 import { OnboardingTutorial, STORAGE_KEY_GURU, STORAGE_KEY_ADMIN } from '@/components/Onboarding';
@@ -42,7 +43,7 @@ import {
   evaluateTabRBAC,
   VIEW_ALIASES
 } from '@/lib/navigation';
-import { startSchoolRealtimeHub } from '@/lib/realtimeHub';
+import { startSchoolRealtimeHub, subscribeRealtimeStatus } from '@/lib/realtimeHub';
 import {
   supabase,
   masterSupabase,
@@ -294,6 +295,18 @@ export default function AppScreen({
     return null;
   });
   const { theme, themePreference, toggleTheme } = useTheme();
+  const [cmdPaletteOpen, setCmdPaletteOpen] = useState(false);
+
+  useEffect(() => {
+    const onGlobalKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCmdPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onGlobalKeyDown);
+    return () => window.removeEventListener('keydown', onGlobalKeyDown);
+  }, []);
 
   const { isWaliKelas, assignedKelas } = useWaliKelas(user, isAdmin, syncKey);
   const { isPiketHariIni } = usePiket(user, isAdmin, isSuperadmin, syncKey);
@@ -417,58 +430,14 @@ export default function AppScreen({
     return startSchoolRealtimeHub(schoolId, user);
   }, [user?.sekolah_id, user?.id, user?.nama, user?.role]);
 
-  // Realtime subscription for school configuration and teacher data updates (R3)
+  // Consolidated config & resume sync via single realtimeHub channel (no extra WebSocket channel)
   useEffect(() => {
     const schoolId = user?.sekolah_id || 'a0000000-0000-0000-0000-000000000001';
-    const channelName = `school-config-${schoolId}`;
-
-    // Safely remove any pre-existing channel with this topic so callbacks can be registered cleanly
-    const existing = supabase.getChannels().find(
-      (ch: any) => ch.topic === `realtime:${channelName}` || ch.topic === channelName
-    );
-    if (existing) {
-      try {
-        (supabase as any).realtime?._remove?.(existing);
-        existing.unsubscribe();
-      } catch (_) {
-        supabase.removeChannel(existing);
+    const unsubscribeStatus = subscribeRealtimeStatus((status, wasDisconnected) => {
+      if (status === 'SUBSCRIBED' && wasDisconnected && typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('sipjam:config_updated', { detail: { sekolah_id: schoolId } }));
       }
-    }
-
-    const rtFilter = schoolId ? { filter: `sekolah_id=eq.${schoolId}` } : {};
-    let wasDisconnected = false;
-    const channel = supabase
-      .channel(channelName)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'pengaturan', ...rtFilter }, () => {
-        invalidateSchoolDataCache('pengaturan');
-        invalidateSchoolDataCache('sekolah');
-        if (typeof window !== 'undefined') {
-          window.dispatchEvent(new CustomEvent('sipjam:config_updated', { detail: { sekolah_id: schoolId, fromRealtime: true } }));
-        }
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'data_guru', ...rtFilter }, () => {
-        invalidateSchoolDataCache('data_guru');
-        if (typeof window !== 'undefined') {
-          window.dispatchEvent(new CustomEvent('sipjam:guru_updated', { detail: { sekolah_id: schoolId, fromRealtime: true } }));
-        }
-      })
-      .on('broadcast', { event: 'config_updated' }, () => {
-        invalidateSchoolDataCache('pengaturan');
-        invalidateSchoolDataCache('sekolah');
-        if (typeof window !== 'undefined') {
-          window.dispatchEvent(new CustomEvent('sipjam:config_updated', { detail: { sekolah_id: schoolId, fromRealtime: true } }));
-        }
-      })
-      .subscribe((status) => {
-        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
-          wasDisconnected = true;
-        } else if (status === 'SUBSCRIBED' && wasDisconnected) {
-          wasDisconnected = false;
-          if (typeof window !== 'undefined') {
-            window.dispatchEvent(new CustomEvent('sipjam:config_updated', { detail: { sekolah_id: schoolId } }));
-          }
-        }
-      });
+    });
 
     let lastResume = Date.now();
     const handleResumeSync = (e?: Event) => {
@@ -488,12 +457,7 @@ export default function AppScreen({
     document.addEventListener('visibilitychange', handleResumeSync);
 
     return () => {
-      try {
-        (supabase as any).realtime?._remove?.(channel);
-        channel.unsubscribe();
-      } catch (_) {
-        supabase.removeChannel(channel);
-      }
+      unsubscribeStatus();
       window.removeEventListener('focus', handleResumeSync);
       window.removeEventListener('online', handleResumeSync);
       document.removeEventListener('visibilitychange', handleResumeSync);
@@ -1302,6 +1266,19 @@ export default function AppScreen({
             {/* Broadcast Bell with Shake Animation and Unread Count Badge */}
             <button
               type="button"
+              onClick={() => setCmdPaletteOpen(true)}
+              className="inline-flex items-center gap-1.5 h-9 sm:h-10 px-2.5 sm:px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-200 text-xs font-semibold transition-colors cursor-pointer"
+              title="Pencarian Cepat (Ctrl+K)"
+              aria-label="Pencarian Cepat"
+            >
+              <i className="fa-solid fa-magnifying-glass text-xs"></i>
+              <span className="hidden lg:inline">Cari</span>
+              <kbd className="hidden xl:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono text-slate-400 bg-slate-100 dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-700">
+                Ctrl K
+              </kbd>
+            </button>
+            <button
+              type="button"
               onClick={() => setBroadcastModalOpen(true)}
               className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-200 transition-colors cursor-pointer"
               title="Pengumuman Siaran"
@@ -1396,10 +1373,13 @@ export default function AppScreen({
           <button
             type="button"
             onClick={() => setSidebarOpen(true)}
-            className="flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 min-h-[46px] sm:min-h-[52px] px-1 sm:px-1.5 py-1 rounded-xl sm:rounded-2xl text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-slate-200 font-semibold transition-colors cursor-pointer"
+            className="relative flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 min-h-[46px] sm:min-h-[52px] px-1 sm:px-1.5 py-1 rounded-xl sm:rounded-2xl text-slate-600 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-slate-200 font-semibold transition-colors cursor-pointer"
             aria-label="Menu Lengkap"
           >
             <i className="fa-solid fa-border-all text-[13px] sm:text-base"></i>
+            {unreadCount > 0 && (
+              <span className="absolute top-1.5 right-3 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-900" aria-hidden="true" />
+            )}
             <span className="text-[10px] sm:text-[11px] leading-tight">Menu</span>
           </button>
         </div>
@@ -1834,6 +1814,19 @@ export default function AppScreen({
         onClose={() => setTutorialModalOpen(false)}
         onNavigate={handleNavigation}
         currentRole={user?.role}
+      />
+      <QuickCommandPalette
+        isOpen={cmdPaletteOpen}
+        onClose={() => setCmdPaletteOpen(false)}
+        menuItems={consolidatedMenuItems}
+        onSelectView={handleNavigation}
+        onOpenSettings={() => setIsAccountModalOpen(true)}
+        onRefreshCache={() => {
+          invalidateSchoolDataCache();
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('sipjam:config_updated', { detail: { manualRefresh: true } }));
+          }
+        }}
       />
     </div>
   );

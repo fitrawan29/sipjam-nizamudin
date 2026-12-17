@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import { fetchWithCache, invalidateSchoolDataCache } from '@/lib/schoolDataCache';
+import { subscribeRealtimeTable } from '@/lib/realtimeHub';
 import { Pengumuman } from '@/types/database';
 import { AppUser } from '@/types/user';
 
@@ -100,18 +101,12 @@ export function useBroadcasts(
       }, 1500);
     };
 
-    const rtFilter = user?.sekolah_id ? { filter: `sekolah_id=eq.${user.sekolah_id}` } : {};
-    const channelName = `realtime-broadcasts-${user?.sekolah_id || 'global'}`;
-    // Subscribe ONLY to `pengumuman` (not `pengumuman_dibaca`) to prevent O(N^2) school-wide refetch storms
-    // whenever any teacher marks an announcement as read; local read state is updated optimistically.
-    const channel = supabase
-      .channel(channelName)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'pengumuman', ...rtFilter }, scheduleBroadcastRefresh)
-      .subscribe();
+    // Subscribe via consolidated realtimeHub (avoids opening a duplicate WebSocket channel per user)
+    const unsubscribePengumuman = subscribeRealtimeTable('pengumuman', scheduleBroadcastRefresh);
 
     return () => {
       if (broadcastTimer) clearTimeout(broadcastTimer);
-      supabase.removeChannel(channel);
+      unsubscribePengumuman();
     };
   }, [user?.sekolah_id, myUserId, isAdmin, isWaliKelas, syncKey]);
 

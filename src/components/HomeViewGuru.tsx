@@ -31,6 +31,7 @@ import { isWaliKelasIntervensiAllowed, fetchJadwalIntervensiWali, JadwalInterven
 import { fetchPersonalAttendanceStats } from '@/lib/personalAttendanceStats';
 import { resolveDashboardDayTheme } from '@/lib/dashboardDayTheme';
 import { DashboardDayBackdrop, DashboardDayBadge, DashboardDayCharacterScene, DashboardDayIcon } from './DashboardDayAtmosphere';
+import ClaySkeleton from './ClaySkeleton';
 
 export interface HomeViewGuruProps {
   user: AppUser;
@@ -742,6 +743,55 @@ export default function HomeViewGuru({
           );
         })()}
       </div>
+
+      {/* Action Center "Hari Ini" (0 extra DB queries — derived from dailyState) */}
+      {loadingState && !dailyState ? (
+        <ClaySkeleton variant="card" count={3} />
+      ) : (() => {
+        const pendingSteps = steps.filter((s) => s.status === 'active');
+        if (pendingSteps.length === 0) return null;
+        return (
+          <div className="portal-card p-3 sm:p-4 border-l-4 border-l-amber-500 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center text-xs">
+                  <i className="fa-solid fa-bolt"></i>
+                </span>
+                <div>
+                  <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100">
+                    Perlu Tindakan Hari Ini ({pendingSteps.length})
+                  </h3>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Aksi cepat berdasarkan jadwal dan status presensi Anda
+                  </p>
+                </div>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+              {pendingSteps.map((st, idx) => {
+                const target = getStepTargetView(st.label);
+                return (
+                  <button
+                    key={`${st.label}-${idx}`}
+                    type="button"
+                    onClick={() => target && setView(target)}
+                    className="flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-slate-50/90 dark:bg-slate-800/60 hover:bg-teal-50 dark:hover:bg-teal-500/15 border border-slate-200/70 dark:border-slate-700/70 text-left transition-colors cursor-pointer"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <i className={`fa-solid ${st.icon} text-amber-600 dark:text-amber-400 text-xs shrink-0`}></i>
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">{st.label}</p>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{st.detail}</p>
+                      </div>
+                    </div>
+                    <i className="fa-solid fa-chevron-right text-[10px] text-slate-400 shrink-0"></i>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Monthly Stats Summary (Compact Pill Strip) */}
       {teacherWarnings?.stats && (

@@ -1,5 +1,6 @@
 import { supabase } from './supabaseClient';
 import { notifyDailyStateMutated } from './workflow';
+import { invalidateSchoolDataCache } from './schoolDataCache';
 
 export type OperationalTable =
   | 'presensi_guru'
@@ -7,7 +8,10 @@ export type OperationalTable =
   | 'jurnal_bk'
   | 'laporan_piket'
   | 'presensi_siswa'
-  | 'absensi';
+  | 'absensi'
+  | 'pengaturan'
+  | 'data_guru'
+  | 'pengumuman';
 
 export type RealtimeEventType = 'INSERT' | 'UPDATE' | 'DELETE';
 
@@ -32,6 +36,9 @@ const OPERATIONAL_TABLES: OperationalTable[] = [
   'laporan_piket',
   'presensi_siswa',
   'absensi',
+  'pengaturan',
+  'data_guru',
+  'pengumuman',
 ];
 
 const DAILY_STATE_TABLES = new Set<OperationalTable>([
@@ -49,6 +56,10 @@ let activeSekolahId: string | null = null;
 let activeUserRef: { id?: string; nama?: string; role?: string } | null = null;
 let hubStatus: RealtimeHubStatus = 'IDLE';
 let refCount = 0;
+let hiddenPauseTimer: ReturnType<typeof setTimeout> | null = null;
+let isPausedForHidden = false;
+let visibilityBound = false;
+const HIDDEN_PAUSE_MS = 60_000;
 
 function setHubStatus(next: RealtimeHubStatus, reconnected = false) {
   hubStatus = next;
@@ -128,6 +139,19 @@ function dispatchTableEvent(table: OperationalTable, rawPayload: any, sekolahId:
     notifyDailyStateMutated({ table, eventType, fromRealtime: true });
   }
 
+  if (table === 'pengaturan') {
+    invalidateSchoolDataCache('pengaturan');
+    invalidateSchoolDataCache('sekolah');
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('sipjam:config_updated', { detail: { sekolah_id: sekolahId, fromRealtime: true } }));
+    }
+  } else if (table === 'data_guru') {
+    invalidateSchoolDataCache('data_guru');
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('sipjam:guru_updated', { detail: { sekolah_id: sekolahId, fromRealtime: true } }));
+    }
+  }
+
   const listeners = tableListeners.get(table);
   if (listeners && listeners.size > 0) {
     listeners.forEach((fn) => {
@@ -158,21 +182,7 @@ function teardownActiveChannel() {
   setHubStatus('IDLE', false);
 }
 
-export function startSchoolRealtimeHub(
-  sekolahId: string,
-  user?: { id?: string; nama?: string; role?: string } | null
-): () => void {
-  const normalizedSchoolId = sekolahId || 'a0000000-0000-0000-0000-000000000001';
-  activeUserRef = user || null;
-  refCount += 1;
-
-  if (activeChannel && activeSekolahId === normalizedSchoolId) {
-    return () => {
-      refCount = Math.max(0, refCount - 1);
-      if (refCount === 0) teardownActiveChannel();
-    };
-  }
-
+function openHubChannel(normalizedSchoolId: string) {
   teardownActiveChannel();
   activeSekolahId = normalizedSchoolId;
   setHubStatus('CONNECTING', false);
@@ -202,6 +212,14 @@ export function startSchoolRealtimeHub(
     );
   }
 
+  builder = builder.on('broadcast', { event: 'config_updated' }, () => {
+    invalidateSchoolDataCache('pengaturan');
+    invalidateSchoolDataCache('sekolah');
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('sipjam:config_updated', { detail: { sekolah_id: normalizedSchoolId, fromRealtime: true } }));
+    }
+  });
+
   activeChannel = builder.subscribe((status: string) => {
     if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
       wasDisconnected = true;
@@ -212,10 +230,63 @@ export function startSchoolRealtimeHub(
       setHubStatus('SUBSCRIBED', reconnected);
     }
   });
+}
+
+function handleHubVisibilityChange() {
+  if (typeof document === 'undefined') return;
+  if (document.visibilityState === 'hidden') {
+    if (hiddenPauseTimer) clearTimeout(hiddenPauseTimer);
+    hiddenPauseTimer = setTimeout(() => {
+      if (document.visibilityState === 'hidden' && activeChannel && refCount > 0) {
+        isPausedForHidden = true;
+        const savedSchoolId = activeSekolahId;
+        teardownActiveChannel();
+        activeSekolahId = savedSchoolId;
+      }
+    }, HIDDEN_PAUSE_MS);
+  } else if (document.visibilityState === 'visible') {
+    if (hiddenPauseTimer) {
+      clearTimeout(hiddenPauseTimer);
+      hiddenPauseTimer = null;
+    }
+    if (isPausedForHidden && refCount > 0 && activeSekolahId) {
+      isPausedForHidden = false;
+      openHubChannel(activeSekolahId);
+    }
+  }
+}
+
+export function startSchoolRealtimeHub(
+  sekolahId: string,
+  user?: { id?: string; nama?: string; role?: string } | null
+): () => void {
+  const normalizedSchoolId = sekolahId || 'a0000000-0000-0000-0000-000000000001';
+  activeUserRef = user || null;
+  refCount += 1;
+
+  if (typeof document !== 'undefined' && !visibilityBound) {
+    document.addEventListener('visibilitychange', handleHubVisibilityChange);
+    visibilityBound = true;
+  }
+
+  if (activeChannel && activeSekolahId === normalizedSchoolId) {
+    return () => {
+      refCount = Math.max(0, refCount - 1);
+      if (refCount === 0) teardownActiveChannel();
+    };
+  }
+
+  isPausedForHidden = false;
+  openHubChannel(normalizedSchoolId);
 
   return () => {
     refCount = Math.max(0, refCount - 1);
     if (refCount === 0) {
+      if (hiddenPauseTimer) {
+        clearTimeout(hiddenPauseTimer);
+        hiddenPauseTimer = null;
+      }
+      isPausedForHidden = false;
       teardownActiveChannel();
     }
   };

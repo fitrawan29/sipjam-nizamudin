@@ -1176,6 +1176,17 @@ html.dark[data-ui-preset="glass-teal"] .swal2-toast {
   }
 }
 
+/* Mode Hemat Daya (Lite Mode) — disable heavy GPU animations & blur on low-end devices */
+html[data-lite-mode="true"] *,
+html[data-lite-mode="true"] *::before,
+html[data-lite-mode="true"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.08s !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
 /* ============================================================================
    UI PRESET SYSTEM (Crisp Bento, Warm Academic Paper, Glass Teal, Neu Classic)
    Preserves :root & .dark base tokens for backward compatibility.
