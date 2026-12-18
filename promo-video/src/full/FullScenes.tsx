@@ -14,55 +14,49 @@ import {
   SipjamLogoMark,
 } from '../components/Chrome';
 import { RealPhoneShowcase } from '../components/RealPhoneShowcase';
+import { InteractivePhone } from './InteractivePhone';
+import {
+  DemoDashboardAnalitik,
+  DemoJurnalVerifBk,
+  DemoPresensiGpsQr,
+  DemoSmartTech,
+  DemoUjianRapor,
+} from './FeatureDemos';
 
 /* -------------------------------------------------------------------------- */
-/* Reusable Dual-Screen Swap Layout (keeps 2 real screenshots crisp & dry)    */
+/* Reusable Interactive Feature Demo Scene Wrapper                            */
 /* -------------------------------------------------------------------------- */
-interface DualScreenConfig {
+interface LiveDemoSceneProps {
   durationInFrames: number;
   swapAt: number;
   first: {
     kicker: string;
     title: string;
     subtitle: string;
-    src: string;
+    appBarTitle: string;
+    appBarBadge: string;
     highlights: string[];
   };
   second: {
     kicker: string;
     title: string;
     subtitle: string;
-    src: string;
+    appBarTitle: string;
+    appBarBadge: string;
     highlights: string[];
   };
+  children: React.ReactNode;
 }
 
-const DualScreenScene: React.FC<DualScreenConfig> = ({
+const LiveDemoScene: React.FC<LiveDemoSceneProps> = ({
   durationInFrames,
   swapAt,
   first,
   second,
+  children,
 }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-
-  const showSecond = frame >= swapAt;
-  const swapProgress = spring({
-    frame: Math.max(0, frame - swapAt),
-    fps,
-    config: { damping: 16, stiffness: 120 },
-  });
-
-  const firstOpacity = interpolate(frame, [swapAt - 8, swapAt + 6], [1, 0], {
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-  });
-  const secondOpacity = interpolate(frame, [swapAt - 2, swapAt + 12], [0, 1], {
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-  });
-
-  const active = showSecond ? second : first;
+  const active = frame >= swapAt ? second : first;
 
   return (
     <SceneTransition durationInFrames={durationInFrames}>
@@ -73,8 +67,8 @@ const DualScreenScene: React.FC<DualScreenConfig> = ({
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
-          padding: '182px 52px 68px',
-          gap: 30,
+          padding: '180px 52px 64px',
+          gap: 28,
         }}
       >
         <SectionHeader
@@ -83,48 +77,13 @@ const DualScreenScene: React.FC<DualScreenConfig> = ({
           subtitle={active.subtitle}
         />
 
-        <div
-          style={{
-            position: 'relative',
-            width: '100%',
-            display: 'flex',
-            justifyContent: 'center',
-          }}
+        <InteractivePhone
+          appBarTitle={active.appBarTitle}
+          appBarBadge={active.appBarBadge}
+          highlights={active.highlights}
         >
-          <div
-            style={{
-              opacity: firstOpacity,
-              transform: `translateX(${interpolate(swapProgress, [0, 1], [0, -85])}px)`,
-            }}
-          >
-            <RealPhoneShowcase
-              src={first.src}
-              width={540}
-              height={1040}
-              delay={6}
-              cropBottomPx={64}
-              highlights={first.highlights}
-            />
-          </div>
-
-          <div
-            style={{
-              position: 'absolute',
-              top: 0,
-              opacity: secondOpacity,
-              transform: `translateX(${interpolate(swapProgress, [0, 1], [85, 0])}px)`,
-            }}
-          >
-            <RealPhoneShowcase
-              src={second.src}
-              width={540}
-              height={1040}
-              delay={swapAt}
-              cropBottomPx={64}
-              highlights={second.highlights}
-            />
-          </div>
-        </div>
+          {children}
+        </InteractivePhone>
       </div>
     </SceneTransition>
   );
@@ -395,15 +354,16 @@ export const FullScene1Hook: React.FC = () => {
 /* SCENE 2: Presensi GPS Selfie & QR Gerbang + WA Ortu (6 - 15s, 270 frames)  */
 /* -------------------------------------------------------------------------- */
 export const FullScene2Presensi: React.FC = () => (
-  <DualScreenScene
+  <LiveDemoScene
     durationInFrames={270}
     swapAt={135}
     first={{
       kicker: '01 • PRESENSI GURU & TU',
       title: 'GPS Geofencing + Selfie',
       subtitle:
-        'Presensi datang, pulang, izin, sakit & dinas luar tervalidasi lokasi & foto real-time',
-      src: 'screens/guru/02-presensi.png',
+        'Kunci lokasi sekolah otomatis, ambil selfie anti-titip & presensi langsung tercatat',
+      appBarTitle: 'Presensi Guru',
+      appBarBadge: 'GPS LOCK',
       highlights: [
         'Validasi Koordinat GPS',
         'Kamera Selfie Anti-Titip',
@@ -414,30 +374,34 @@ export const FullScene2Presensi: React.FC = () => (
       kicker: '01 • GERBANG QR & WA ORTU',
       title: 'Scan Gerbang & Notif WA',
       subtitle:
-        'Pemindai QR Kiosk siswa otomatis sinkron ke wali kelas, jurnal mapel & WhatsApp orang tua',
-      src: 'screens/03-presensi-siswa.png',
+        'Scan QR siswa di gerbang — orang tua langsung terima WhatsApp & jurnal terisi otomatis',
+      appBarTitle: 'Scanner Gerbang',
+      appBarBadge: 'KIOSK QR',
       highlights: [
         'QR Scanner Gerbang Kiosk',
         'Notifikasi WhatsApp Orang Tua',
         'Sinkron Wali Kelas & Mapel',
       ],
     }}
-  />
+  >
+    <DemoPresensiGpsQr />
+  </LiveDemoScene>
 );
 
 /* -------------------------------------------------------------------------- */
 /* SCENE 3: Jurnal KBM, Perangkat & Verifikasi BK (15 - 24s, 270 frames)      */
 /* -------------------------------------------------------------------------- */
 export const FullScene3Jurnal: React.FC = () => (
-  <DualScreenScene
+  <LiveDemoScene
     durationInFrames={270}
     swapAt={135}
     first={{
       kicker: '02 • JURNAL KBM & PERANGKAT',
-      title: 'Jurnal Cepat & Sistem Blok',
+      title: 'Isi Jurnal 10 Detik',
       subtitle:
-        'Absensi siswa terisi otomatis dari gerbang — lengkap jadwal blok & unggah perangkat ajar',
-      src: 'screens/guru/03-jurnal.png',
+        'Absensi siswa sudah terisi otomatis dari gerbang — ketik materi, simpan & beres',
+      appBarTitle: 'Jurnal Pembelajaran',
+      appBarBadge: 'SISTEM BLOK',
       highlights: [
         'Absen Otomatis dari Gerbang',
         'Dukungan Jadwal Sistem Blok',
@@ -446,66 +410,74 @@ export const FullScene3Jurnal: React.FC = () => (
     }}
     second={{
       kicker: '02 • SUPERVISI & BIMBINGAN BK',
-      title: 'Pusat Verifikasi 1 Klik',
+      title: 'Verifikasi Kepsek 1 Klik',
       subtitle:
-        'Validasi presensi GPS, jurnal KBM, piket, perangkat & catatan konseling BK terpadu',
-      src: 'screens/04-pusat-verifikasi.png',
+        'Pantau dan setujui presensi GPS, jurnal KBM, piket & tindak lanjut BK dalam 1 layar',
+      appBarTitle: 'Pusat Verifikasi',
+      appBarBadge: 'SUPERVISI',
       highlights: [
-        'Verifikasi Kepsek & Admin',
+        'Approve Massal 1 Klik',
         'Jurnal & Tindak Lanjut BK',
         'Monitoring Guru Piket',
       ],
     }}
-  />
+  >
+    <DemoJurnalVerifBk />
+  </LiveDemoScene>
 );
 
 /* -------------------------------------------------------------------------- */
 /* SCENE 4: Ujian Anti-Cheat, Gradebook & E-Rapor (24 - 33s, 270 frames)      */
 /* -------------------------------------------------------------------------- */
 export const FullScene4Rapor: React.FC = () => (
-  <DualScreenScene
+  <LiveDemoScene
     durationInFrames={270}
     swapAt={135}
     first={{
       kicker: '03 • UJIAN CBT & GRADEBOOK',
       title: 'Ujian Anti-Cheat & Nilai',
       subtitle:
-        'Ujian siswa dengan deteksi pindah tab + kalkulasi otomatis TP, Formatif & Sumatif',
-      src: 'screens/05-asesmen-rapor.png',
+        'Deteksi pindah tab otomatis saat ujian + kalkulasi bobot Kurikulum Merdeka instan',
+      appBarTitle: 'Asesmen & Ujian',
+      appBarBadge: 'ANTI-CHEAT',
       highlights: [
-        'Mode Ujian Anti-Cheat',
-        'Bobot Otomatis Kurikulum Merdeka',
+        'Deteksi Pindah Tab Otomatis',
+        'Bobot H 40% / F 30% / S 30%',
         'Buku Nilai Per Mapel',
       ],
     }}
     second={{
       kicker: '03 • E-RAPOR & VERIFIKASI QR',
-      title: 'E-Rapor & Unduh Massal',
+      title: 'E-Rapor QR & Unduh ZIP',
       subtitle:
-        'Terbitkan rapor Kurikulum Merdeka ber-QR verifikasi keaslian & unduh 1 kelas dalam ZIP',
-      src: 'screens/guru/04-rapor.png',
+        'Terbitkan rapor ber-QR verifikasi keaslian & unduh 1 kelas sekaligus dalam 1 klik',
+      appBarTitle: 'E-Rapor Merdeka',
+      appBarBadge: 'QR VERIFIED',
       highlights: [
         'QR Verifikasi Keaslian Rapor',
         'Bulk Download Rapor ZIP',
         'Arsip Lintas Tahun Ajaran',
       ],
     }}
-  />
+  >
+    <DemoUjianRapor />
+  </LiveDemoScene>
 );
 
 /* -------------------------------------------------------------------------- */
 /* SCENE 5: Dashboard Live, EWS & Analitik (33 - 42s, 270 frames)             */
 /* -------------------------------------------------------------------------- */
 export const FullScene5Analitik: React.FC = () => (
-  <DualScreenScene
+  <LiveDemoScene
     durationInFrames={270}
     swapAt={135}
     first={{
       kicker: '04 • DASHBOARD & EWS',
-      title: 'Pantau Live & Deteksi Dini',
+      title: 'Deteksi Dini & Tindak Cepat',
       subtitle:
-        'Early Warning System (EWS) kehadiran, Action Center prioritas & matriks harian real-time',
-      src: 'screens/02-dashboard.png',
+        'Early Warning System (EWS) otomatis mendeteksi siswa rawan & langsung terhubung ke BK',
+      appBarTitle: 'Dashboard Live',
+      appBarBadge: 'EWS AKTIF',
       highlights: [
         'Early Warning System (EWS)',
         'Action Center & Matriks Live',
@@ -514,166 +486,59 @@ export const FullScene5Analitik: React.FC = () => (
     }}
     second={{
       kicker: '04 • ANALITIK & LAPORAN',
-      title: 'Leaderboard & Ekspor Cepat',
+      title: 'Grafik, Leaderboard & PDF',
       subtitle:
-        'Analitik kedisiplinan dewan guru, rekap kehadiran siswa & ekspor laporan bulanan 1 klik',
-      src: 'screens/06-laporan-analitik.png',
+        'Pantau tren kedisiplinan mingguan, peringkat kinerja guru & ekspor laporan kop resmi',
+      appBarTitle: 'Analitik & Rekap',
+      appBarBadge: 'EKSPOR 1 KLIK',
       highlights: [
-        'Analitik & Leaderboard Kinerja',
+        'Grafik & Leaderboard Live',
         'Rekap Bulanan Siap Cetak',
-        'Ekspor CSV & Dokumen Resmi',
+        'Ekspor PDF & CSV Resmi',
       ],
     }}
-  />
+  >
+    <DemoDashboardAnalitik />
+  </LiveDemoScene>
 );
 
 /* -------------------------------------------------------------------------- */
-/* SCENE 6: Smart Features Bento Showcase (42 - 50s, 240 frames)              */
+/* SCENE 6: Smart Features Live Demo (42 - 50s, 240 frames)                   */
 /* -------------------------------------------------------------------------- */
-const SMART_FEATURES = [
-  {
-    badge: 'AI',
-    color: '#2DD4BF',
-    title: 'Asisten AI Cerdas',
-    desc: 'Bantuan instan, panduan fitur & tanya data sekolah langsung di dalam aplikasi.',
-  },
-  {
-    badge: '⌘K',
-    color: '#38BDF8',
-    title: 'Quick Command Palette',
-    desc: 'Lompat ke menu, kelas, atau aksi apa pun dalam hitungan milidetik.',
-  },
-  {
-    badge: 'WITA',
-    color: '#F59E0B',
-    title: 'Tema Waktu & 14 Hari Besar SKB',
-    desc: 'Atmosfer visual pagi–malam & perayaan nasional otomatis dengan 0-egress.',
-  },
-  {
-    badge: 'PWA',
-    color: '#10B981',
-    title: 'Mode Ringan & Multi-Platform',
-    desc: 'Hemat kuota & cepat di HP spek rendah — Android, iOS, Web & Desktop.',
-  },
-  {
-    badge: 'DB',
-    color: '#A78BFA',
-    title: 'Multi-Database Auto-Sync',
-    desc: 'Isolasi data multi-tenant aman dengan sinkronisasi cloud otomatis & backup.',
-  },
-];
-
-export const FullScene6Smart: React.FC = () => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-
-  return (
-    <SceneTransition durationInFrames={240}>
-      <div
-        style={{
-          position: 'absolute',
-          inset: 0,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          padding: '186px 56px 90px',
-          gap: 34,
-        }}
-      >
-        <SectionHeader
-          kicker="05 • TEKNOLOGI MODERN"
-          title="Cepat, Pintar & Menyenangkan"
-          subtitle="Dirancang ringan untuk keseharian guru sekaligus tangguh untuk skala dinas"
-        />
-
-        <div
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 22,
-            width: '100%',
-            maxWidth: 940,
-            marginTop: 10,
-          }}
-        >
-          {SMART_FEATURES.map((feat, idx) => {
-            const cardSpring = spring({
-              frame: Math.max(0, frame - (14 + idx * 14)),
-              fps,
-              config: { damping: 14, stiffness: 125 },
-            });
-            const tx = interpolate(
-              cardSpring,
-              [0, 1],
-              [idx % 2 === 0 ? -70 : 70, 0]
-            );
-            return (
-              <div
-                key={feat.title}
-                style={{
-                  transform: `translateX(${tx}px)`,
-                  opacity: cardSpring,
-                  background:
-                    'linear-gradient(135deg, rgba(19, 32, 53, 0.94), rgba(15, 23, 42, 0.9))',
-                  border: `1.5px solid ${feat.color}44`,
-                  borderRadius: 30,
-                  padding: '28px 34px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 26,
-                  boxShadow: `0 20px 44px rgba(0, 0, 0, 0.35), inset 0 1px 0 ${feat.color}33`,
-                }}
-              >
-                <div
-                  style={{
-                    width: 86,
-                    height: 86,
-                    borderRadius: 24,
-                    background: `${feat.color}20`,
-                    border: `2px solid ${feat.color}66`,
-                    color: feat.color,
-                    fontFamily: FONT_MONO,
-                    fontSize: 26,
-                    fontWeight: 800,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0,
-                    boxShadow: `0 0 28px ${feat.color}28`,
-                  }}
-                >
-                  {feat.badge}
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  <div
-                    style={{
-                      fontSize: 33,
-                      fontWeight: 800,
-                      color: COLORS.textLight,
-                      lineHeight: 1.15,
-                    }}
-                  >
-                    {feat.title}
-                  </div>
-                  <div
-                    style={{
-                      fontSize: 23,
-                      fontWeight: 500,
-                      color: COLORS.textMuted,
-                      lineHeight: 1.35,
-                    }}
-                  >
-                    {feat.desc}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    </SceneTransition>
-  );
-};
+export const FullScene6Smart: React.FC = () => (
+  <LiveDemoScene
+    durationInFrames={240}
+    swapAt={120}
+    first={{
+      kicker: '05 • ASISTEN AI & ⌘K',
+      title: 'Tanya AI & Navigasi Kilat',
+      subtitle:
+        'Cari menu dengan ⌘K atau tanya langsung ke Asisten AI untuk cek data kehadiran instan',
+      appBarTitle: 'Asisten AI & ⌘K',
+      appBarBadge: 'SMART AI',
+      highlights: [
+        'Asisten AI Data Sekolah',
+        'Quick Command Palette (⌘K)',
+        'Jawaban Real-Time',
+      ],
+    }}
+    second={{
+      kicker: '05 • TEMA WITA, SKB & LITE PWA',
+      title: 'Dinamis, Ringan & 0-Egress',
+      subtitle:
+        'Tema berubah otomatis ikut waktu WITA & 14 hari besar SKB, tetap ngebut di HP spek rendah',
+      appBarTitle: 'Pengaturan & Tema',
+      appBarBadge: '0-EGRESS',
+      highlights: [
+        'Tema Waktu WITA & 14 SKB',
+        'Mode Ringan (Lite PWA)',
+        'Multi-DB Cloud Auto-Sync',
+      ],
+    }}
+  >
+    <DemoSmartTech />
+  </LiveDemoScene>
+);
 
 /* -------------------------------------------------------------------------- */
 /* SCENE 7: Multi-Role & Multi-School Ecosystem (50 - 58s, 240 frames)        */
