@@ -4,7 +4,9 @@
   "private": true,
   "scripts": {
     "studio": "remotion studio src/index.ts",
-    "render": "remotion render src/index.ts SipjamPromo out/sipjam-promo-9x16.mp4 --codec=h264 --crf=18 --pixel-format=yuv420p"
+    "render": "remotion render src/index.ts SipjamPromo out/sipjam-promo-9x16.mp4 --codec=h264 --crf=18 --pixel-format=yuv420p",
+    "bgm:full": "node scripts/generate-bgm-full.mjs",
+    "render:full": "remotion render src/index.ts SipjamFullPromo out/sipjam-full-promo-9x16.mp4 --codec=h264 --crf=18 --pixel-format=yuv420p"
   },
   "dependencies": {
     "@remotion/cli": "^4.0.280",
